@@ -1,0 +1,6 @@
+{
+  "name": "WurieAI — Sovereign AI Research Lab",
+  "description": "Sovereign AI Research Lab, Developer Platform, and Applied Software Suite for multilingual speech, document vision, edge AI, and enterprise operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

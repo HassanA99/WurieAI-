@@ -1,0 +1,63 @@
+{
+  "pilotRequests": [
+    {
+      "id": "WR-2026-0104",
+      "fullName": "Aissatou Bah",
+      "organization": "Meridian Rail & Port Logistics",
+      "email": "a.bah@meridian-port.example",
+      "focus": "WurieOps (Mining, Rail & Port)",
+      "deployment": "Air-Gapped On-Premise",
+      "notes": "Trilingual port manifest extraction and heavy-haul fleet voice safety reporting.",
+      "status": "Engineering Review",
+      "createdAt": "2026-11-18T14:22:00.000Z"
+    },
+    {
+      "id": "WR-2026-0109",
+      "fullName": "Dr. Ibrahima Camara",
+      "organization": "Regional Clinical Network",
+      "email": "i.camara@clinical-net.example",
+      "focus": "WurieMed (Clinical & Offline Edge)",
+      "deployment": "Android / Clinic Edge Pack",
+      "notes": "Offline multilingual maternal triage deployment across 14 rural clinics.",
+      "status": "Queued",
+      "createdAt": "2026-11-19T09:15:00.000Z"
+    }
+  ],
+  "chatSessions": [
+    {
+      "id": "sess-sector4-safety",
+      "title": "Sector 4 Haul Truck Incident",
+      "language": "French",
+      "updatedAt": "2026-11-20T08:30:00.000Z",
+      "messages": [
+        {
+          "id": "msg-1",
+          "role": "user",
+          "language": "French",
+          "content": "Rapport vocal secteur Nord-4 : fuite hydraulique détectée sur le tombereau HT-408 près de la rampe 3. Action immédiate ?",
+          "createdAt": "2026-11-20T08:30:00.000Z"
+        },
+        {
+          "id": "msg-2",
+          "role": "assistant",
+          "language": "French",
+          "model": "wurie-llm-70b",
+          "latencyMs": 228,
+          "content": "### Alerte Critique Enregistrée (Secteur Nord-4 · HT-408)\n\n1. **Immobilisation immédiate** : Coupez le moteur du tombereau HT-408, enclenchez le frein de stationnement et posez les cales de roue.\n2. **Périmètre Rampe 3** : Délimitez une zone de sécurité de 25 m en amont et déviez les convois vers la voie B.\n3. **Dispatch Maintenance** : Bon d'intervention `#MNT-408` généré pour l'équipe hydraulique avec kit absorbant hydrocarbures.\n4. **Journal HSE** : Incident horodaté localement en mode hors-ligne et prêt pour synchronisation superviseur.",
+          "createdAt": "2026-11-20T08:30:01.000Z"
+        }
+      ]
+    }
+  ],
+  "docExtractions": [],
+  "sandboxTokens": [
+    {
+      "id": "tok-default-1",
+      "label": "Default Evaluation Key",
+      "prefix": "wurie_sk_live_7f4a",
+      "fullToken": "wurie_sk_live_7f4a9c2e81b04d318a91",
+      "scope": "chat · audio · documents",
+      "createdAt": "2026-11-20T08:00:00.000Z"
+    }
+  ]
+}
