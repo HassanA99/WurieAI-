@@ -29,30 +29,30 @@ export function OfflineIndicator() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-4 z-50 flex items-center gap-2.5 rounded-xl border border-zinc-200 dark:border-white/15 bg-white/95 dark:bg-[#16161D]/95 px-3.5 py-2 text-xs shadow-lg backdrop-blur-md"
+      className="fixed bottom-4 left-4 z-50 flex items-center gap-2.5 rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF]/95 dark:bg-[#11131A]/95 px-3.5 py-2 text-xs shadow-lg backdrop-blur-md"
     >
       {!isOnline ? (
         <>
-          <CloudOff className="h-4 w-4 shrink-0 text-amber-500" />
+          <CloudOff className="h-4 w-4 shrink-0 text-[#2836D8] dark:text-[#5B76FF]" />
           <div>
-            <p className="font-medium text-zinc-950 dark:text-white">
+            <p className="font-medium text-[#0F1420] dark:text-[#F4F6FA]">
               Offline Field Mode
             </p>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+            <p className="text-[11px] text-[#4E5668] dark:text-[#9CA5B8]">
               {queuedCount > 0
                 ? `${queuedCount} item${queuedCount > 1 ? "s" : ""} queued for sync`
-                : "Prompts & voice notes will queue automatically"}
+                : "Prompts & voice notes queue automatically"}
             </p>
           </div>
         </>
       ) : (
         <>
-          <Wifi className="h-4 w-4 shrink-0 text-emerald-500" />
+          <Wifi className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <div className="flex items-center gap-2">
-            <span className="font-medium text-zinc-900 dark:text-zinc-100">
+            <span className="font-medium text-[#0F1420] dark:text-[#F4F6FA]">
               Back online · {queuedCount} queued
             </span>
-            <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#45148E] dark:text-violet-400" />
+            <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#2836D8] dark:text-[#5B76FF]" />
           </div>
         </>
       )}

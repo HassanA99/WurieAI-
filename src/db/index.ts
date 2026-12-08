@@ -13,15 +13,27 @@ export const createPool = () => {
       user: process.env.SQL_USER,
       password: process.env.SQL_PASSWORD,
       database: process.env.SQL_DB_NAME,
-      max: 5,
+      max: 20,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 15_000,
+      connectionTimeoutMillis: 8_000,
       statement_timeout: 15_000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
       allowExitOnIdle: false,
     });
 
     global._postgresPool.on("error", (err) => {
-      console.error("Unexpected error on idle SQL pool client:", err);
+      const message = String(err?.message || "");
+      // Harmless remote idle socket cleanup by Cloud SQL proxy; node-postgres automatically creates a fresh client on next query.
+      if (
+        message.includes("Connection terminated unexpectedly") ||
+        message.includes("ECONNRESET") ||
+        message.includes("EPIPE") ||
+        message.includes("socket closed")
+      ) {
+        return;
+      }
+      console.warn("SQL pool notice:", message);
     });
   }
   return global._postgresPool;

@@ -30,21 +30,20 @@ export function WurieLogo({
     >
       <span
         className={cn(
-          "relative inline-flex shrink-0 overflow-hidden bg-white ring-1 ring-[#45148E]/25 dark:ring-violet-400/30 shadow-[0_3px_12px_-3px_rgba(69,20,142,0.28)]",
+          "relative inline-flex shrink-0 overflow-hidden bg-white ring-1 ring-[#CDD3E0] dark:ring-white/20 shadow-xs",
           iconDimensions
         )}
       >
         <img
           src="/assets/aistudio/FB_IMG_1795201146067__1__ea8bfb31.jpg"
-          alt="WurieAI Shield Emblem"
+          alt="WurieAI Crest"
           referrerPolicy="no-referrer"
           className="h-full w-full object-cover object-center origin-[50%_59%] scale-[1.34]"
         />
       </span>
       {showWordmark && (
-        <span className="font-display text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
-          <span className="text-[#45148E] dark:text-violet-400">Wurie</span>
-          <span>AI</span>
+        <span className="font-display text-lg font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA]">
+          wurie<span className="text-[#2836D8] dark:text-[#5B76FF]">.ai</span>
         </span>
       )}
     </span>

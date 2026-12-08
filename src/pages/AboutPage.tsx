@@ -1,13 +1,5 @@
 import * as React from "react";
-import {
-  ArrowRight,
-  BookOpen,
-  Building2,
-  Compass,
-  Lock,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -151,26 +143,26 @@ export function AboutPage() {
       : adminRequests.filter((r) => r.status === statusFilter);
 
   return (
-    <div>
-      <section className="border-b border-zinc-200 dark:border-white/10">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
+    <div className="bg-[#FAFAFB] text-[#0F1420] dark:bg-[#090A0E] dark:text-[#F4F6FA]">
+      <section className="border-b border-[#E3E6EE] dark:border-white/10">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-8">
-              <p className="text-xs font-medium text-[#45148E] dark:text-violet-400">
-                Company · WurieAI
+              <p className="text-xs font-medium text-[#2836D8] dark:text-[#5B76FF]">
+                Company · WurieAI · Conakry
               </p>
-              <h1 className="mt-3 max-w-3xl text-balance font-display text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
-                General intelligence built to stay clear, capable, and human
+              <h1 className="mt-3 max-w-3xl text-balance font-display text-3xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-5xl">
+                Built by West African engineers for teams who want to own their tools.
               </h1>
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                WurieAI brings together foundation model researchers, systems engineers, and domain specialists building full-spectrum AI—from Wuuri, our conversational assistant, to private APIs and air-gapped enterprise deployments.
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#4E5668] dark:text-[#9CA5B8] sm:text-lg">
+                Started under WurieGroup SAS in Conakry, WurieAI brings together speech researchers, software engineers, and linguists building Wuuri, Adlam and N&apos;Ko writing tools, and offline-ready clinic and port systems.
               </p>
             </div>
 
             <div className="flex justify-start lg:col-span-4 lg:justify-end">
-              <div className="relative overflow-hidden rounded-2xl border border-[#45148E]/20 dark:border-violet-400/25 bg-gradient-to-br from-white via-zinc-50 to-violet-50/60 dark:from-[#0E0D14] dark:via-[#0B0A10] dark:to-[#18102A] p-6 shadow-[0_18px_50px_-24px_rgba(69,20,142,0.45)]">
+              <div className="relative overflow-hidden rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6">
                 <div className="flex items-center gap-5">
-                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-white ring-1 ring-[#45148E]/25 shadow-md">
+                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-white ring-1 ring-[#CDD3E0] shadow-sm">
                     <img
                       src="/assets/aistudio/FB_IMG_1795201146067__1__ea8bfb31.jpg"
                       alt="Official WurieAI Shield Crest"
@@ -179,14 +171,14 @@ export function AboutPage() {
                     />
                   </div>
                   <div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#45148E] dark:text-violet-400">
+                    <p className="text-[11px] font-semibold tracking-wide text-[#2836D8] dark:text-[#5B76FF]">
                       Official Crest
                     </p>
-                    <p className="mt-1 font-display text-xl font-bold tracking-tight text-zinc-950 dark:text-white">
-                      <span className="text-[#45148E] dark:text-violet-400">Wurie</span>AI
+                    <p className="mt-1 font-display text-xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA]">
+                      wurie<span className="text-[#2836D8] dark:text-[#5B76FF]">.ai</span>
                     </p>
-                    <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                      WurieGroup Intelligence Division · Sovereign Neural Shield
+                    <p className="mt-1 text-xs text-[#6B7280] dark:text-[#7B8498]">
+                      WurieGroup SAS · Conakry
                     </p>
                   </div>
                 </div>
@@ -196,72 +188,72 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="border-b border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-[#050507]">
+      <section className="border-b border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#0D0F16]">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-200 dark:bg-white/10 md:grid-cols-2 lg:grid-cols-4">
-            <div className="bg-white dark:bg-[#0A0A0C] p-6">
-              <Compass className="h-5 w-5 text-[#45148E] dark:text-violet-400" />
-              <h2 className="mt-4 text-base font-semibold text-zinc-950 dark:text-white">
-                Sovereign by Design
+          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-[#E3E6EE] dark:bg-white/10 md:grid-cols-2 lg:grid-cols-4">
+            <div className="bg-white dark:bg-[#11131A] p-7">
+              <span className="font-mono text-xs font-bold text-[#2836D8] dark:text-[#5B76FF]">01</span>
+              <h2 className="mt-4 font-display text-lg font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                Private by Default
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                Teams keep complete custody of their prompts, code, documents, and weights across cloud VPC or air-gapped infrastructure.
+              <p className="mt-2 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                Clinics and companies keep control of their prompts, charts, and hosting on private cloud or local site servers.
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#0A0A0C] p-6">
-              <BookOpen className="h-5 w-5 text-[#45148E] dark:text-violet-400" />
-              <h2 className="mt-4 text-base font-semibold text-zinc-950 dark:text-white">
-                Borderless Language Fluency
+            <div className="bg-white dark:bg-[#11131A] p-7">
+              <span className="font-mono text-xs font-bold text-[#2836D8] dark:text-[#5B76FF]">02</span>
+              <h2 className="mt-4 font-display text-lg font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                Real Spoken Speech
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                In partnership with linguists and community archives, we train models that understand global languages, regional dialects, and natural code-switching.
+              <p className="mt-2 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                Working with linguists and community archives, we train software for real Guinean accents and mixed-language conversation.
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#0A0A0C] p-6">
-              <Building2 className="h-5 w-5 text-emerald-500" />
-              <h2 className="mt-4 text-base font-semibold text-zinc-950 dark:text-white">
-                Real-World Reliability
+            <div className="bg-white dark:bg-[#11131A] p-7">
+              <span className="font-mono text-xs font-bold text-[#2836D8] dark:text-[#5B76FF]">03</span>
+              <h2 className="mt-4 font-display text-lg font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                Built for Weak Signal
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                Engineered to run consistently across high-throughput APIs, industrial edge environments, and intermittent field connectivity.
+              <p className="mt-2 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                Compact page loads, local caching, and quantized offline models for sites where mobile data drops out.
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#0A0A0C] p-6">
-              <Users className="h-5 w-5 text-emerald-500" />
-              <h2 className="mt-4 text-base font-semibold text-zinc-950 dark:text-white">
-                Open Benchmarks & Safety
+            <div className="bg-white dark:bg-[#11131A] p-7">
+              <span className="font-mono text-xs font-bold text-[#2836D8] dark:text-[#5B76FF]">04</span>
+              <h2 className="mt-4 font-display text-lg font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                Open Benchmarks
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                We publish reproducible evaluations and partner with academic and clinical researchers to verify safety before deployment.
+              <p className="mt-2 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                We test live latency and accuracy openly alongside researchers and let users compare answers side by side.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="border-b border-zinc-200 dark:border-white/10">
+      <section className="border-b border-[#E3E6EE] dark:border-white/10">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-10 rounded-2xl border border-zinc-200 dark:border-white/10 bg-gradient-to-br from-white via-zinc-50/70 to-violet-50/30 dark:from-[#0A0A0E] dark:via-[#09090D] dark:to-[#130D22] p-6 sm:p-10 lg:grid-cols-12 lg:items-center">
+          <div className="grid grid-cols-1 gap-10 rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6 sm:p-10 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-5 flex justify-center lg:justify-start">
               <div className="relative w-full max-w-[300px]">
-                <div className="relative overflow-hidden rounded-2xl border border-[#45148E]/25 dark:border-violet-400/25 bg-zinc-950 shadow-[0_24px_60px_-24px_rgba(69,20,142,0.55)]">
+                <div className="relative overflow-hidden rounded-2xl border border-[#CDD3E0] dark:border-white/15 bg-[#0F1420]">
                   <div className="aspect-[4/5] w-full overflow-hidden">
                     <img
                       src="/assets/aistudio/FB_IMG_1794265359780_654c77fb.jpg"
-                      alt="Hassana Diallo — Founder & Chief Architect of WurieAI"
+                      alt="Hassana Diallo, Founder of WurieAI"
                       referrerPolicy="no-referrer"
                       className="h-full w-full object-cover object-top"
                     />
                   </div>
-                  <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-zinc-950/95 px-4 py-3.5 text-white">
+                  <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-[#0F1420] px-4 py-3.5 text-[#F4F6FA]">
                     <div className="min-w-0">
-                      <p className="truncate font-display text-sm font-bold tracking-tight">
+                      <p className="truncate font-display text-sm font-semibold tracking-tight">
                         Hassana Diallo
                       </p>
-                      <p className="truncate text-[11px] text-zinc-400">
+                      <p className="truncate text-[11px] text-[#9CA5B8]">
                         Founder · Chief Architect
                       </p>
                     </div>
@@ -280,51 +272,48 @@ export function AboutPage() {
 
             <div className="lg:col-span-7 space-y-5">
               <div>
-                <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#45148E] dark:text-violet-400">
+                <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
                   Founder &amp; Group Lineage
                 </p>
-                <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-                  Built under WurieGroup
+                <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
+                  Built under WurieGroup in Conakry
                 </h2>
-                <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA] sm:text-base">
+                <p className="mt-3 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8] sm:text-base">
                   WurieAI was founded by{" "}
-                  <span className="font-semibold text-zinc-950 dark:text-white">
+                  <span className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                     Hassana Diallo
                   </span>{" "}
-                  and operates as the sovereign artificial intelligence research
-                  and deployment division of{" "}
-                  <span className="font-semibold text-zinc-950 dark:text-white">
-                    WurieGroup
+                  under{" "}
+                  <span className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                    WurieGroup SAS
                   </span>
-                  —engineering frontier reasoning, multilingual speech, and
-                  autonomous field agent systems alongside open dialect
-                  preservation initiatives published with{" "}
-                  <span className="font-mono text-xs text-zinc-900 dark:text-zinc-200">
+                  . We build voice tools, document scanning, and Adlam/N&apos;Ko writing software alongside open language archives published with{" "}
+                  <span className="font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA]">
                     Pullo-Africa-Protagonist
                   </span>
                   .
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 border-t border-zinc-200 dark:border-white/10 pt-5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 border-t border-[#E3E6EE] dark:border-white/10 pt-5 sm:grid-cols-2">
                 <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  <p className="text-[11px] font-semibold text-[#6B7280] dark:text-[#7B8498]">
                     Founder Desk
                   </p>
                   <a
                     href="mailto:hassana.diallo.wuuri@gmail.com"
-                    className="mt-1 block font-mono text-xs text-zinc-950 dark:text-zinc-100 hover:text-[#45148E] dark:hover:text-violet-400 transition-colors"
+                    className="mt-1 block font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA] hover:text-[#2836D8] dark:hover:text-[#5B76FF] transition-colors"
                   >
                     hassana.diallo.wuuri@gmail.com
                   </a>
                 </div>
                 <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  <p className="text-[11px] font-semibold text-[#6B7280] dark:text-[#7B8498]">
                     Research &amp; Engineering Lab
                   </p>
                   <a
                     href="mailto:lab@wurieai.com"
-                    className="mt-1 block font-mono text-xs text-zinc-950 dark:text-zinc-100 hover:text-[#45148E] dark:hover:text-violet-400 transition-colors"
+                    className="mt-1 block font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA] hover:text-[#2836D8] dark:hover:text-[#5B76FF] transition-colors"
                   >
                     lab@wurieai.com
                   </a>
@@ -335,10 +324,9 @@ export function AboutPage() {
                 <div className="pt-1">
                   <Link
                     to="/admin"
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#45148E] px-4 py-2.5 text-xs font-medium text-white hover:bg-[#381076] transition-colors"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#2836D8] px-4 py-2.5 text-xs font-medium text-white hover:bg-[#1F2BB8] transition-colors"
                   >
-                    <ShieldCheck className="h-4 w-4" />
-                    <span>Open Founder Command &amp; Dialect Dataset Console</span>
+                    <span>Open Founder Desk &amp; Dataset Console</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
@@ -352,27 +340,25 @@ export function AboutPage() {
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5 space-y-6">
             <div>
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                Direct Engineering Desk
+              <p className="text-xs font-medium text-[#6B7280] dark:text-[#7B8498]">
+                Direct Inquiries
               </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-                Request an Enterprise Pilot or API Access
+              <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
+                Request Private Hosting or API Access
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                Share your target languages, document pipelines, or air-gapped
-                site requirements. Submissions are privacy-scoped and reviewed
-                directly by WurieAI solutions engineers.
+              <p className="mt-3 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                Share your languages, document needs, or on-premise requirements. Inquiries go directly to WurieAI engineers.
               </p>
 
-              <div className="mt-6 space-y-2.5 border-t border-zinc-200 dark:border-white/10 pt-5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+              <div className="mt-6 space-y-2.5 border-t border-[#E3E6EE] dark:border-white/10 pt-5 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                 <p>
-                  <span className="font-semibold text-zinc-950 dark:text-white">
-                    Research & Enterprise:
+                  <span className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                    Email:
                   </span>{" "}
                   <span className="font-mono">lab@wurieai.com</span>
                 </p>
                 <p>
-                  <span className="font-semibold text-zinc-950 dark:text-white">
+                  <span className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                     API Endpoint:
                   </span>{" "}
                   <span className="font-mono">https://api.wurieai.com/v1</span>
@@ -381,30 +367,28 @@ export function AboutPage() {
             </div>
 
             {/* Anonymized Aggregate Pilot Demand */}
-            <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-5">
+            <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  Anonymized Intake Pipeline
+                <h3 className="text-xs font-semibold text-[#6B7280] dark:text-[#7B8498]">
+                  Intake Queue
                 </h3>
-                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-600 dark:text-emerald-400 tabular-nums">
-                  <Lock className="h-3 w-3" />
+                <span className="font-mono text-[11px] text-[#2836D8] dark:text-[#5B76FF] tabular-nums">
                   {summary ? `${summary.activeCount} active` : "Loading"}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Customer names and briefs remain confidential. Aggregate
-                engineering queue by vertical:
+              <p className="mt-1.5 text-xs text-[#6B7280] dark:text-[#7B8498]">
+                Organization names stay confidential. Current engineering queue by sector:
               </p>
-              <div className="mt-3 divide-y divide-zinc-200 dark:divide-white/10">
+              <div className="mt-3 divide-y divide-[#E3E6EE] dark:divide-white/10">
                 {(summary?.byFocus ?? []).slice(0, 4).map((item) => (
                   <div
                     key={item.focus}
                     className="flex items-center justify-between gap-3 py-2 text-xs"
                   >
-                    <span className="truncate text-zinc-800 dark:text-zinc-200">
+                    <span className="truncate text-[#0F1420] dark:text-[#F4F6FA]">
                       {item.focus}
                     </span>
-                    <span className="font-mono text-[11px] text-violet-600 dark:text-violet-400 tabular-nums shrink-0">
+                    <span className="font-mono text-[11px] text-[#2836D8] dark:text-[#5B76FF] tabular-nums shrink-0">
                       {item.count} {item.count === 1 ? "brief" : "briefs"}
                     </span>
                   </div>
@@ -412,27 +396,26 @@ export function AboutPage() {
               </div>
             </div>
 
-            {/* Signed-in User's Own Pilot Submissions */}
             {user && myRequests.length > 0 && (
-              <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-5">
+                <h3 className="text-xs font-semibold text-[#6B7280] dark:text-[#7B8498]">
                   Your Submitted Briefs
                 </h3>
-                <div className="mt-3 divide-y divide-zinc-200 dark:divide-white/10">
+                <div className="mt-3 divide-y divide-[#E3E6EE] dark:divide-white/10">
                   {myRequests.map((item) => (
                     <div
                       key={item.id}
                       className="flex items-center justify-between gap-3 py-2.5 text-xs"
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-zinc-950 dark:text-white">
+                        <p className="truncate font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                           {item.focus}
                         </p>
-                        <p className="truncate font-mono text-[11px] text-zinc-500 tabular-nums">
+                        <p className="truncate font-mono text-[11px] text-[#6B7280] tabular-nums">
                           {item.id} · {item.deployment}
                         </p>
                       </div>
-                      <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 shrink-0">
+                      <span className="font-mono text-[11px] text-[#2836D8] dark:text-[#5B76FF] shrink-0">
                         {item.status}
                       </span>
                     </div>
@@ -442,22 +425,20 @@ export function AboutPage() {
             )}
           </div>
 
-          <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6 sm:p-8 lg:col-span-7">
+          <div className="rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6 sm:p-8 lg:col-span-7">
             <PilotRequestForm onSuccess={handleNewPilot} />
           </div>
         </div>
 
-        {/* Authenticated Lab Operator Pilot Triage Desk */}
         {isOperator && (
-          <div className="mt-12 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6">
-            <div className="flex flex-col justify-between gap-4 border-b border-zinc-200 dark:border-white/10 pb-4 sm:flex-row sm:items-center">
+          <div className="mt-12 rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6">
+            <div className="flex flex-col justify-between gap-4 border-b border-[#E3E6EE] dark:border-white/10 pb-4 sm:flex-row sm:items-center">
               <div>
-                <p className="flex items-center gap-1.5 font-mono text-xs text-violet-600 dark:text-violet-400">
-                  <ShieldCheck className="h-4 w-4" />
-                  Authenticated Lab Operator Console
+                <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                  Operator Desk
                 </p>
-                <h3 className="mt-1 text-lg font-semibold text-zinc-950 dark:text-white">
-                  Enterprise Pilot Triage Desk
+                <h3 className="mt-1 font-display text-lg font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                  Pilot Triage Queue
                 </h3>
               </div>
 
@@ -468,10 +449,10 @@ export function AboutPage() {
                     type="button"
                     onClick={() => setStatusFilter(status)}
                     className={cn(
-                      "rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+                      "rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
                       statusFilter === status
-                        ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950"
-                        : "border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
+                        ? "bg-[#0F1420] text-white dark:bg-[#F4F6FA] dark:text-[#0F1420]"
+                        : "border border-[#CDD3E0] dark:border-white/10 text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
                     )}
                   >
                     {status}
@@ -480,10 +461,10 @@ export function AboutPage() {
               </div>
             </div>
 
-            <div className="mt-4 divide-y divide-zinc-200 dark:divide-white/10">
+            <div className="mt-4 divide-y divide-[#E3E6EE] dark:divide-white/10">
               {visibleAdminRequests.length === 0 ? (
-                <p className="py-6 text-xs text-zinc-500">
-                  No pilot requests match the selected filter.
+                <p className="py-6 text-xs text-[#6B7280]">
+                  No requests match the selected filter.
                 </p>
               ) : (
                 visibleAdminRequests.map((reqItem) => (
@@ -492,17 +473,17 @@ export function AboutPage() {
                     className="grid grid-cols-1 gap-4 py-4 lg:grid-cols-12 lg:items-center"
                   >
                     <div className="lg:col-span-5">
-                      <p className="font-mono text-xs text-violet-600 dark:text-violet-400 tabular-nums">
+                      <p className="font-mono text-xs text-[#2836D8] dark:text-[#5B76FF] tabular-nums">
                         {reqItem.id} · {reqItem.deployment}
                       </p>
-                      <p className="mt-1 text-sm font-semibold text-zinc-950 dark:text-white">
+                      <p className="mt-1 text-sm font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                         {reqItem.organization}
                       </p>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                      <p className="text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                         {reqItem.fullName} · {reqItem.email} · {reqItem.focus}
                       </p>
                       {reqItem.notes && (
-                        <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                        <p className="mt-1.5 text-xs text-[#6B7280] dark:text-[#7B8498]">
                           “{reqItem.notes}”
                         </p>
                       )}
@@ -520,7 +501,7 @@ export function AboutPage() {
                         }
                         placeholder="Internal scoping notes..."
                         aria-label={`Operator notes for ${reqItem.organization}`}
-                        className="w-full rounded-lg border border-zinc-200 dark:border-white/15 bg-zinc-50 dark:bg-[#050507] px-3 py-2 text-xs text-zinc-950 dark:text-white placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
+                        className="w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#0D0F16] px-3 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] placeholder:text-[#7B8498] focus:border-[#2836D8] focus:outline-none"
                       />
                     </div>
 
@@ -536,7 +517,7 @@ export function AboutPage() {
                           )
                         }
                         disabled={savingId === reqItem.id}
-                        className="rounded-lg border border-zinc-200 dark:border-white/15 bg-zinc-50 dark:bg-[#050507] px-2.5 py-2 text-xs text-zinc-950 dark:text-white focus:border-violet-500 focus:outline-none"
+                        className="rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#0D0F16] px-2.5 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] focus:outline-none"
                       >
                         {PILOT_STATUS_OPTIONS.map((opt) => (
                           <option key={opt} value={opt}>

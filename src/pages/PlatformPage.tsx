@@ -1,28 +1,16 @@
 import * as React from "react";
 import {
-  Activity,
   ArrowRight,
-  BarChart3,
-  Bot,
-  Building2,
   Check,
-  Clock,
   Copy,
-  Globe,
-  KeyRound,
   Link2,
-  Lock,
   LogIn,
   Play,
   Plus,
   Power,
   RefreshCw,
-  Server,
-  ShieldCheck,
   Trash2,
   UserPlus,
-  Users,
-  Workflow,
 } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { motion } from "motion/react";
@@ -34,6 +22,10 @@ import {
 } from "@/src/data/wurieData";
 import { Button } from "@/src/components/ui/button";
 import { WhatsappChannelPanel } from "@/src/components/WhatsappChannelPanel";
+import { ApiExplorerPanel } from "@/src/components/ApiExplorerPanel";
+import { KnowledgeBasePanel } from "@/src/components/KnowledgeBasePanel";
+import { PublicAgentLinksPanel } from "@/src/components/PublicAgentLinksPanel";
+import { OrangeMoneyCheckoutPanel } from "@/src/components/OrangeMoneyCheckoutPanel";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { cn } from "@/src/lib/utils";
 
@@ -57,6 +49,7 @@ interface DeveloperApiKey {
 interface QuotaStatus {
   plan: string;
   monthlyQuotaTokens: number;
+  paidTokensBalance?: number;
   monthlyTokensUsed: number;
   remainingTokens: number;
   percentUsed: number;
@@ -183,6 +176,7 @@ type EndpointTab = "chat" | "audio";
 type PlatformTab =
   | "quickstart"
   | "keys"
+  | "knowledge"
   | "whatsapp"
   | "pricing"
   | "agents"
@@ -191,6 +185,7 @@ type PlatformTab =
 const PLATFORM_TABS: Array<{ id: PlatformTab; label: string }> = [
   { id: "quickstart", label: "API Quickstart" },
   { id: "keys", label: "API Keys & Usage" },
+  { id: "knowledge", label: "Knowledge Bases" },
   { id: "whatsapp", label: "WhatsApp Channel" },
   { id: "pricing", label: "Pricing & Infrastructure" },
   { id: "agents", label: "Work Agents" },
@@ -236,9 +231,22 @@ const PRICING_TIERS = [
   },
 ];
 
-function resolveTabFromHash(hash: string): PlatformTab {
-  if (hash === "#pricing") return "pricing";
+function resolveTabFromLocation(search: string, hash: string): PlatformTab {
+  const queryTab = new URLSearchParams(search).get("tab");
+  if (
+    queryTab === "pricing" ||
+    queryTab === "keys" ||
+    queryTab === "knowledge" ||
+    queryTab === "whatsapp" ||
+    queryTab === "agents" ||
+    queryTab === "orgs" ||
+    queryTab === "quickstart"
+  ) {
+    return queryTab;
+  }
+  if (hash === "#pricing" || hash === "#orange-money") return "pricing";
   if (hash === "#keys") return "keys";
+  if (hash === "#knowledge-bases" || hash === "#knowledge") return "knowledge";
   if (hash === "#whatsapp") return "whatsapp";
   if (hash === "#work-agents") return "agents";
   if (hash === "#orgs") return "orgs";
@@ -246,20 +254,27 @@ function resolveTabFromHash(hash: string): PlatformTab {
 }
 
 export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
-  const { hash } = useLocation();
+  const { search, hash } = useLocation();
   const { user, signingIn, signInWithGoogle, getFreshToken } = useAuth();
   const [activeTab, setActiveTab] = React.useState<PlatformTab>(() =>
-    resolveTabFromHash(hash)
+    resolveTabFromLocation(search, hash)
   );
   const [endpoint, setEndpoint] = React.useState<EndpointTab>("chat");
   const [lang, setLang] = React.useState<LangTab>("python");
   const [copied, setCopied] = React.useState(false);
 
   React.useEffect(() => {
-    if (hash) {
-      setActiveTab(resolveTabFromHash(hash));
+    if (search || hash) {
+      setActiveTab(resolveTabFromLocation(search, hash));
     }
-  }, [hash]);
+    if (hash === "#orange-money") {
+      window.setTimeout(() => {
+        document
+          .getElementById("orange-money")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 100);
+    }
+  }, [search, hash]);
 
   const [keys, setKeys] = React.useState<DeveloperApiKey[]>([]);
   const [usage, setUsage] = React.useState<UsageSummary | null>(null);
@@ -925,27 +940,26 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
   return (
     <div>
       {/* Header + Clean Section Switcher */}
-      <section className="border-b border-zinc-200 dark:border-white/10">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8">
-          <p className="text-xs font-medium text-[#45148E] dark:text-violet-400">
+      <section className="border-b border-[#CDD3E0] dark:border-white/10">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+          <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
             Developer Platform · Wurie Token Factory
           </p>
-          <h1 className="mt-3 max-w-3xl text-balance font-display text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
-            One API for frontier reasoning, voice, vision, and private deployment
+          <h1 className="mt-3 max-w-3xl text-balance font-display text-3xl font-medium tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-5xl leading-[1.08]">
+            One sovereign API for speech, native scripts, document parsing, and private clusters
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
             Point your existing SDK to{" "}
-            <code className="font-mono text-sm text-zinc-950 dark:text-white">
+            <code className="font-mono text-sm text-[#0F1420] dark:text-[#F4F6FA]">
               https://api.wurieai.com/v1
             </code>{" "}
-            for zero-retention inference, or deploy containerized clusters
-            inside your own infrastructure.
+            for zero-retention inference, script transliteration, and document extraction—or deploy air-gapped containers on-site.
           </p>
 
           <div
             role="tablist"
             aria-label="Developer Platform Sections"
-            className="mt-8 inline-flex flex-wrap gap-1 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-100 dark:bg-[#111116] p-1"
+            className="mt-8 inline-flex flex-wrap gap-1 rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-[#F3F4F8]/70 dark:bg-[#11131A] p-1"
           >
             {PLATFORM_TABS.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -957,17 +971,17 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                   aria-selected={isActive}
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    "relative rounded-md px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer",
+                    "relative rounded-xl px-4 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer",
                     isActive
-                      ? "text-zinc-950 dark:text-white font-semibold"
-                      : "text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
+                      ? "text-[#0F1420] dark:text-[#F4F6FA] font-semibold"
+                      : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
                   )}
                 >
                   {isActive && (
                     <motion.span
                       layoutId="platform-tab-active"
                       transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                      className="absolute inset-0 rounded-md bg-white dark:bg-zinc-950 shadow-xs"
+                      className="absolute inset-0 rounded-xl bg-white dark:bg-[#1A1E2B] shadow-xs"
                     />
                   )}
                   <span className="relative z-10">{tab.label}</span>
@@ -982,18 +996,18 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
       {activeTab === "quickstart" && (
         <section
           id="api-docs"
-          className="border-b border-zinc-200 dark:border-white/10"
+          className="border-b border-[#CDD3E0] dark:border-white/10"
         >
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
               <div className="lg:col-span-5">
-                <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs font-semibold text-[#6B7280] dark:text-[#7B8498]">
                   SDK Quickstart
                 </p>
-                <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
-                  Drop-In API Compatibility
+                <h2 className="mt-2 font-display text-2xl font-medium tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
+                  Drop-in compatibility with your stack
                 </h2>
-                <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+                <p className="mt-3 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
                   Use standard OpenAI client libraries in Python, Node.js, or raw
                   HTTPS. Swap the base URL and model ID to run multilingual chat,
                   streaming speech transcription, and strict JSON extraction.
@@ -1004,17 +1018,17 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                   type="button"
                   onClick={() => setEndpoint("chat")}
                   className={cn(
-                    "w-full rounded-lg border p-4 text-left transition-colors cursor-pointer",
+                    "w-full rounded-2xl border p-4 text-left transition-colors cursor-pointer",
                     endpoint === "chat"
-                      ? "border-violet-500/70 bg-violet-500/5 dark:bg-violet-500/10"
-                      : "border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] hover:border-zinc-300 dark:hover:border-white/20"
+                      ? "border-[#2836D8]/70 dark:border-[#5B76FF]/60 bg-[#2836D8]/[0.04] dark:bg-[#5B76FF]/[0.08]"
+                      : "border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] hover:border-[#8F98AD] dark:hover:border-white/20"
                   )}
                 >
-                  <p className="font-mono text-xs font-semibold text-zinc-950 dark:text-white">
+                  <p className="font-mono text-xs font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                     POST /v1/chat/completions
                   </p>
-                  <p className="mt-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">
-                    Multilingual reasoning & tool calling via wurie-llm-70b with
+                  <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
+                    Multilingual reasoning &amp; tool calling via wurie-llm-70b with
                     zero-retention headers.
                   </p>
                 </button>
@@ -1023,16 +1037,16 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                   type="button"
                   onClick={() => setEndpoint("audio")}
                   className={cn(
-                    "w-full rounded-lg border p-4 text-left transition-colors cursor-pointer",
+                    "w-full rounded-2xl border p-4 text-left transition-colors cursor-pointer",
                     endpoint === "audio"
-                      ? "border-violet-500/70 bg-violet-500/5 dark:bg-violet-500/10"
-                      : "border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] hover:border-zinc-300 dark:hover:border-white/20"
+                      ? "border-[#2836D8]/70 dark:border-[#5B76FF]/60 bg-[#2836D8]/[0.04] dark:bg-[#5B76FF]/[0.08]"
+                      : "border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] hover:border-[#8F98AD] dark:hover:border-white/20"
                   )}
                 >
-                  <p className="font-mono text-xs font-semibold text-zinc-950 dark:text-white">
+                  <p className="font-mono text-xs font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                     POST /v1/audio/transcriptions
                   </p>
-                  <p className="mt-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                  <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                     Automatic language detection and real-time voice
                     transcription across global and regional speech.
                   </p>
@@ -1041,8 +1055,8 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
             </div>
 
             <div className="lg:col-span-7">
-              <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-950 text-zinc-100">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0D0D10] px-4 py-3">
+              <div className="overflow-hidden rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-[#0F1420] text-[#F4F6FA]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#1C1D22] px-4 py-3">
                   <div
                     role="tablist"
                     aria-label="SDK Language"
@@ -1057,10 +1071,10 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                           aria-selected={lang === tab}
                           onClick={() => setLang(tab)}
                           className={cn(
-                            "rounded-md px-3 py-1.5 font-mono text-xs capitalize transition-colors cursor-pointer",
+                            "rounded-lg px-3 py-1.5 font-mono text-xs capitalize transition-colors cursor-pointer",
                             lang === tab
-                              ? "bg-white text-zinc-950 font-semibold"
-                              : "text-zinc-400 hover:text-zinc-100"
+                              ? "bg-[#F4F6FA] text-[#0F1420] font-semibold"
+                              : "text-[#9CA5B8] hover:text-[#F4F6FA]"
                           )}
                         >
                           {tab === "curl" ? "cURL" : tab}
@@ -1072,7 +1086,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-xs text-zinc-200 hover:bg-white/10 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-xs text-[#F4F6FA] hover:bg-white/10 transition-colors cursor-pointer"
                   >
                     {copied ? (
                       <>
@@ -1088,46 +1102,60 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                   </button>
                 </div>
 
-                <pre className="overflow-x-auto p-5 font-mono text-xs leading-relaxed text-zinc-200 sm:text-[13px]">
+                <pre className="overflow-x-auto p-5 font-mono text-xs leading-relaxed text-[#E3E6EE] sm:text-[13px]">
                   <code>{code}</code>
                 </pre>
               </div>
             </div>
             </div>
-            <div className="mt-10 flex items-center justify-between rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#111116] p-5">
+            <ApiExplorerPanel newlyMintedSecret={newlyMintedSecret} />
+
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6">
               <div>
-                <p className="text-sm font-semibold text-zinc-950 dark:text-white">
-                  Ready to authenticate requests?
+                <p className="font-display text-base font-medium text-[#0F1420] dark:text-[#F4F6FA]">
+                  Ready to authenticate live requests?
                 </p>
-                <p className="mt-0.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
-                  Mint your personal Bearer API key and test gateway latency live.
+                <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
+                  Mint your personal Bearer API key and measure gateway latency directly from your workspace.
                 </p>
               </div>
               <Button type="button" variant="accent" onClick={() => setActiveTab("keys")}>
-                Open API Keys & Usage
+                Open API Keys &amp; Usage
               </Button>
             </div>
           </div>
         </section>
       )}
 
+      {/* Tab 2b: Workspace Knowledge Bases (RAG) */}
+      {activeTab === "knowledge" && (
+        <section
+          id="knowledge-bases"
+          className="border-b border-[#CDD3E0] dark:border-white/10"
+        >
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+            <KnowledgeBasePanel />
+          </div>
+        </section>
+      )}
+
       {/* Tab 2: Authenticated Token Factory API Key & Telemetry Console */}
       {activeTab === "keys" && (
-        <section id="keys" className="border-b border-zinc-200 dark:border-white/10">
+        <section id="keys" className="border-b border-[#CDD3E0] dark:border-white/10">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-            <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6">
+            <div className="rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6 sm:p-8">
             {!user ? (
               <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <KeyRound className="h-4 w-4 text-violet-500" />
-                    <h3 className="text-base font-semibold text-zinc-950 dark:text-white">
-                      Developer API Keys & Metered Telemetry
-                    </h3>
-                  </div>
-                  <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+                  <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                    Authentication Required
+                  </p>
+                  <h3 className="mt-2 font-display text-xl font-medium text-[#0F1420] dark:text-[#F4F6FA]">
+                    Developer API Keys &amp; Metered Telemetry
+                  </h3>
+                  <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
                     Sign in to mint personal{" "}
-                    <code className="font-mono text-zinc-900 dark:text-zinc-200">
+                    <code className="font-mono text-[#0F1420] dark:text-[#F4F6FA]">
                       wurie_sk_live_...
                     </code>{" "}
                     Bearer credentials, enforce key revocation, and monitor real
@@ -1149,15 +1177,17 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
             ) : (
               <div className="space-y-8">
                 {/* Key Minting Header */}
-                <div className="flex flex-col justify-between gap-4 border-b border-zinc-200 dark:border-white/10 pb-5 sm:flex-row sm:items-center">
+                <div className="flex flex-col justify-between gap-4 border-b border-[#E3E6EE] dark:border-white/10 pb-5 sm:flex-row sm:items-center">
                   <div>
-                    <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-950 dark:text-white">
-                      <KeyRound className="h-4 w-4 text-violet-500" />
+                    <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                      Credentials
+                    </p>
+                    <h3 className="mt-1 font-display text-xl font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                       Token Factory API Keys
                     </h3>
-                    <p className="mt-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                    <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                       Signed in as{" "}
-                      <span className="font-medium text-zinc-900 dark:text-zinc-200">
+                      <span className="font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                         {user.email}
                       </span>
                       . Keys are SHA-256 hashed at rest and metered per gateway
@@ -1172,7 +1202,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                         value={newKeyLabel}
                         onChange={(e) => setNewKeyLabel(e.target.value)}
                         placeholder="Key label (e.g. Staging IVR)"
-                        className="rounded-lg border border-zinc-200 dark:border-white/15 bg-zinc-50 dark:bg-[#050507] px-3 py-2 text-xs text-zinc-950 dark:text-white placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
+                        className="rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E] px-3.5 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] placeholder:text-[#6B7280] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                       />
                       <Button type="submit" size="sm" disabled={creatingKey}>
                         <Plus className="h-3.5 w-3.5" />
@@ -1182,7 +1212,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                         type="button"
                         onClick={loadDeveloperConsole}
                         aria-label="Refresh telemetry"
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/5 cursor-pointer"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#CDD3E0] dark:border-white/10 text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/5 cursor-pointer"
                       >
                         <RefreshCw
                           className={cn(
@@ -1193,13 +1223,13 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                       </button>
                     </form>
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                      <span className="font-mono text-zinc-500">Scopes:</span>
+                      <span className="font-mono text-[#6B7280] dark:text-[#7B8498]">Scopes:</span>
                       {(["chat", "audio", "documents"] as const).map((sc) => {
                         const checked = newKeyScopes.includes(sc);
                         return (
                           <label
                             key={sc}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] px-2 py-0.5 font-mono text-[11px] text-zinc-700 dark:text-zinc-300 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] px-2.5 py-0.5 font-mono text-[11px] text-[#0F1420] dark:text-[#F4F6FA] cursor-pointer"
                           >
                             <input
                               type="checkbox"
@@ -1214,7 +1244,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                                   return [...prev, sc];
                                 });
                               }}
-                              className="h-3 w-3 accent-violet-600"
+                              className="h-3 w-3 accent-[#2836D8] dark:accent-[#5B76FF]"
                             />
                             <span>{sc}</span>
                           </label>
@@ -1226,14 +1256,13 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
 
                 {/* One-time Secret Reveal + Live End-to-End Key Test */}
                 {newlyMintedSecret && (
-                  <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-4">
+                  <div className="rounded-2xl border border-emerald-700/30 dark:border-emerald-400/30 bg-emerald-500/5 p-5">
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                       <div className="min-w-0">
-                        <p className="flex items-center gap-1.5 font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                          <ShieldCheck className="h-4 w-4" />
-                          One-Time Secret Key (Copy Now)
+                        <p className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                          One-Time Secret Key — Copy Now
                         </p>
-                        <p className="mt-1.5 break-all font-mono text-xs text-zinc-950 dark:text-white">
+                        <p className="mt-1.5 break-all font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA]">
                           {newlyMintedSecret}
                         </p>
                       </div>
@@ -1267,12 +1296,12 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                     </div>
 
                     {gatewayTestOutput && (
-                      <div className="mt-3 rounded-lg border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#050507] p-3 text-xs">
-                        <p className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      <div className="mt-3 rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-3.5 text-xs">
+                        <p className="font-mono text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums">
                           200 OK · {gatewayTestOutput.model} ·{" "}
                           {gatewayTestOutput.latencyMs} ms
                         </p>
-                        <p className="mt-1 text-zinc-700 dark:text-zinc-300">
+                        <p className="mt-1 text-[#4E5668] dark:text-[#9CA5B8]">
                           {gatewayTestOutput.reply}
                         </p>
                       </div>
@@ -1281,9 +1310,9 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                 )}
 
                 {/* Keys Table */}
-                <div className="divide-y divide-zinc-200 dark:divide-white/10">
+                <div className="divide-y divide-[#E3E6EE] dark:divide-white/10">
                   {keys.length === 0 ? (
-                    <p className="py-4 text-xs text-zinc-500">
+                    <p className="py-4 text-xs text-[#6B7280] dark:text-[#7B8498]">
                       No API keys minted yet. Create one above to authenticate
                       external SDK calls.
                     </p>
@@ -1291,25 +1320,25 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                     keys.map((tok) => (
                       <div
                         key={tok.id}
-                        className="flex flex-wrap items-center justify-between gap-4 py-3 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-4 py-3.5 text-xs"
                       >
                         <div>
                           <div className="flex items-center gap-2">
-                            <p className="font-medium text-zinc-950 dark:text-white">
+                            <p className="font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                               {tok.label}
                             </p>
                             <span
                               className={cn(
-                                "font-mono text-[10px] uppercase",
+                                "font-mono text-[11px]",
                                 tok.status === "active"
-                                  ? "text-emerald-600 dark:text-emerald-400"
-                                  : "text-rose-500"
+                                  ? "text-emerald-700 dark:text-emerald-400"
+                                  : "text-rose-600 dark:text-rose-400"
                               )}
                             >
                               {tok.status}
                             </span>
                           </div>
-                          <p className="mt-0.5 font-mono text-[11px] text-zinc-500 tabular-nums">
+                          <p className="mt-0.5 font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                             {tok.keyPreview} · scope: {tok.scope} ·{" "}
                             {tok.requestCount} requests ·{" "}
                             {tok.tokensConsumed.toLocaleString()} tokens
@@ -1321,7 +1350,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                               type="button"
                               onClick={() => handleRevokeKey(tok.id)}
                               aria-label={`Revoke ${tok.label}`}
-                              className="inline-flex items-center gap-1 rounded-md border border-zinc-200 dark:border-white/10 px-2.5 py-1 font-mono text-[11px] text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#CDD3E0] dark:border-white/10 px-2.5 py-1 font-mono text-[11px] text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                             >
                               <Trash2 className="h-3 w-3" />
                               Revoke
@@ -1335,19 +1364,23 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
 
                 {/* Monthly Quota & Inference Routing Bar */}
                 {usage?.quota && (
-                  <div className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#050507] p-4 space-y-4">
+                  <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-5 space-y-4">
                     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                       <div>
-                        <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                        <p className="text-xs font-semibold text-[#6B7280] dark:text-[#7B8498]">
                           Workspace Quota ·{" "}
-                          <span className="text-zinc-950 dark:text-white font-semibold">
+                          <span className="text-[#0F1420] dark:text-[#F4F6FA] font-semibold">
                             {usage.quota.plan}
                           </span>
                         </p>
-                        <p className="mt-1 font-mono text-sm font-semibold text-zinc-950 dark:text-white tabular-nums">
+                        <p className="mt-1 font-mono text-sm font-semibold text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                           {usage.quota.monthlyTokensUsed.toLocaleString()} /{" "}
                           {usage.quota.monthlyQuotaTokens.toLocaleString()} tokens
                           used this month
+                          {usage.quota.paidTokensBalance &&
+                          usage.quota.paidTokensBalance > 0
+                            ? ` · includes +${usage.quota.paidTokensBalance.toLocaleString()} Orange Money tokens`
+                            : ""}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
@@ -1355,24 +1388,24 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                           className={cn(
                             "font-medium",
                             usage.quota.quotaState === "Limit Reached"
-                              ? "text-rose-500"
+                              ? "text-rose-600 dark:text-rose-400"
                               : usage.quota.quotaState === "Approaching Cap"
-                              ? "text-amber-500"
-                              : "text-emerald-600 dark:text-emerald-400"
+                              ? "text-[#2836D8] dark:text-[#5B76FF]"
+                              : "text-emerald-700 dark:text-emerald-400"
                           )}
                         >
                           State: {usage.quota.quotaState}
                         </span>
-                        <span className="text-zinc-400" aria-hidden="true">
+                        <span className="text-[#6B7280]" aria-hidden="true">
                           ·
                         </span>
-                        <span className="text-zinc-500">
+                        <span className="text-[#6B7280] dark:text-[#7B8498]">
                           Resets {usage.quota.resetDate}
                         </span>
                       </div>
                     </div>
 
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#E3E6EE] dark:bg-white/10">
                       <div
                         style={{ width: `${Math.max(2, usage.quota.percentUsed)}%` }}
                         className={cn(
@@ -1380,17 +1413,17 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                           usage.quota.quotaState === "Limit Reached"
                             ? "bg-rose-500"
                             : usage.quota.quotaState === "Approaching Cap"
-                            ? "bg-amber-500"
-                            : "bg-violet-600 dark:bg-violet-500"
+                            ? "bg-[#2836D8]"
+                            : "bg-[#2836D8] dark:bg-[#4F68F6]"
                         )}
                       />
                     </div>
 
                     {workersHealth && (
-                      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-zinc-200 dark:border-white/10 pt-3 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-[#E3E6EE] dark:border-white/10 pt-3 font-mono text-[11px] text-[#4E5668] dark:text-[#9CA5B8]">
                         <span>
                           Wurie3n LLM:{" "}
-                          <strong className="font-medium text-zinc-950 dark:text-zinc-200">
+                          <strong className="font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                             {workersHealth.llmConfigured
                               ? "Custom Worker Active"
                               : "Sovereign Fallback"}
@@ -1398,7 +1431,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                         </span>
                         <span>
                           WurieSpeech STT:{" "}
-                          <strong className="font-medium text-zinc-950 dark:text-zinc-200">
+                          <strong className="font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                             {workersHealth.sttConfigured
                               ? "Custom Worker Active"
                               : "Sovereign Fallback"}
@@ -1406,7 +1439,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                         </span>
                         <span>
                           WurieSpeech TTS:{" "}
-                          <strong className="font-medium text-zinc-950 dark:text-zinc-200">
+                          <strong className="font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                             {workersHealth.ttsConfigured
                               ? "Custom Worker Active"
                               : "Sovereign Fallback"}
@@ -1419,47 +1452,46 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
 
                 {/* Live Usage & Latency Telemetry */}
                 {usage && (
-                  <div className="border-t border-zinc-200 dark:border-white/10 pt-6 space-y-6">
+                  <div className="border-t border-[#E3E6EE] dark:border-white/10 pt-6 space-y-6">
                     <div className="flex items-center justify-between">
-                      <h4 className="flex items-center gap-2 text-sm font-semibold text-zinc-950 dark:text-white">
-                        <BarChart3 className="h-4 w-4 text-violet-500" />
-                        Usage & Gateway Latency Telemetry
+                      <h4 className="font-display text-base font-medium text-[#0F1420] dark:text-[#F4F6FA]">
+                        Usage &amp; Gateway Latency Telemetry
                       </h4>
-                      <span className="font-mono text-[11px] text-zinc-500">
+                      <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                         7-Day Rolling Window
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                      <div className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#050507] p-4">
-                        <p className="font-mono text-[11px] text-zinc-500">
+                      <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-4">
+                        <p className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                           Total Requests
                         </p>
-                        <p className="mt-1 font-mono text-2xl font-bold text-zinc-950 dark:text-white tabular-nums">
+                        <p className="mt-1 font-mono text-2xl font-bold text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                           {usage.totals.totalRequests.toLocaleString()}
                         </p>
                       </div>
-                      <div className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#050507] p-4">
-                        <p className="font-mono text-[11px] text-zinc-500">
+                      <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-4">
+                        <p className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                           Tokens Metered
                         </p>
-                        <p className="mt-1 font-mono text-2xl font-bold text-zinc-950 dark:text-white tabular-nums">
+                        <p className="mt-1 font-mono text-2xl font-bold text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                           {usage.totals.totalTokens.toLocaleString()}
                         </p>
                       </div>
-                      <div className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#050507] p-4">
-                        <p className="font-mono text-[11px] text-zinc-500">
+                      <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-4">
+                        <p className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                           Avg Latency
                         </p>
-                        <p className="mt-1 font-mono text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                           {usage.totals.avgLatencyMs} ms
                         </p>
                       </div>
-                      <div className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#050507] p-4">
-                        <p className="font-mono text-[11px] text-zinc-500">
+                      <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-4">
+                        <p className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                           Active Keys
                         </p>
-                        <p className="mt-1 font-mono text-2xl font-bold text-violet-600 dark:text-violet-400 tabular-nums">
+                        <p className="mt-1 font-mono text-2xl font-bold text-[#2836D8] dark:text-[#5B76FF] tabular-nums">
                           {usage.totals.activeKeys}
                         </p>
                       </div>
@@ -1467,9 +1499,9 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
 
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                       {/* 7-Day Request Bar Chart */}
-                      <div className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#050507] p-4 lg:col-span-7">
-                        <p className="font-mono text-[11px] text-zinc-500">
-                          Daily Gateway Requests & Tokens
+                      <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-5 lg:col-span-7">
+                        <p className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
+                          Daily Gateway Requests &amp; Tokens
                         </p>
                         <div className="mt-5 grid h-36 grid-cols-7 items-end gap-2">
                           {usage.dailySeries.map((day) => {
@@ -1487,7 +1519,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                                 key={day.date}
                                 className="flex h-full flex-col items-center justify-end gap-1.5"
                               >
-                                <span className="font-mono text-[10px] text-zinc-500 tabular-nums">
+                                <span className="font-mono text-[10px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                                   {day.requests > 0 ? day.requests : ""}
                                 </span>
                                 <div
@@ -1496,11 +1528,11 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                                   className={cn(
                                     "w-full max-w-[32px] rounded-t transition-all",
                                     day.requests > 0
-                                      ? "bg-violet-600 dark:bg-violet-500"
-                                      : "bg-zinc-200 dark:bg-white/10"
+                                      ? "bg-[#2836D8] dark:bg-[#4F68F6]"
+                                      : "bg-[#E3E6EE] dark:bg-white/10"
                                   )}
                                 />
-                                <span className="font-mono text-[10px] text-zinc-500 tabular-nums">
+                                <span className="font-mono text-[10px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                                   {day.label}
                                 </span>
                               </div>
@@ -1510,13 +1542,12 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                       </div>
 
                       {/* Endpoint Latency Breakdown */}
-                      <div className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#050507] p-4 lg:col-span-5">
-                        <p className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-500">
-                          <Activity className="h-3.5 w-3.5 text-emerald-500" />
+                      <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-5 lg:col-span-5">
+                        <p className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                           Endpoint Breakdown
                         </p>
                         {usage.byEndpoint.length === 0 ? (
-                          <p className="mt-6 text-xs text-zinc-500">
+                          <p className="mt-6 text-xs text-[#6B7280] dark:text-[#7B8498]">
                             Run a Wuuri chat, WurieDoc extraction, or live key
                             test to populate endpoint latency metrics.
                           </p>
@@ -1525,18 +1556,18 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                             {usage.byEndpoint.map((ep) => (
                               <div
                                 key={ep.endpoint}
-                                className="flex items-center justify-between gap-2 rounded-md border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] px-3 py-2 text-xs"
+                                className="flex items-center justify-between gap-2 rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-white dark:bg-[#11131A] px-3 py-2 text-xs"
                               >
                                 <div className="min-w-0">
-                                  <p className="truncate font-mono text-[11px] font-medium text-zinc-950 dark:text-white">
+                                  <p className="truncate font-mono text-[11px] font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                                     {ep.endpoint}
                                   </p>
-                                  <p className="font-mono text-[10px] text-zinc-500 tabular-nums">
+                                  <p className="font-mono text-[10px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                                     {ep.requests} calls ·{" "}
                                     {ep.tokens.toLocaleString()} tok
                                   </p>
                                 </div>
-                                <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">
+                                <span className="font-mono text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">
                                   {ep.avgLatencyMs} ms
                                 </span>
                               </div>
@@ -1562,96 +1593,99 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
         <>
           <section
             id="pricing"
-            className="border-b border-zinc-200 dark:border-white/10"
+            className="border-b border-[#CDD3E0] dark:border-white/10"
           >
             <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
               <div className="max-w-2xl">
-                <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  Commercial Tiers & Enforced Quotas
+                <p className="text-xs font-semibold text-[#6B7280] dark:text-[#7B8498]">
+                  Commercial Tiers &amp; Enforced Quotas
                 </p>
-                <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-                  Predictable Token Metering & Dedicated Enterprise SLAs
+                <h2 className="mt-2 font-display text-2xl font-medium tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
+                  Predictable Token Metering &amp; Dedicated Enterprise SLAs
                 </h2>
-                <p className="mt-2 text-sm text-zinc-600 dark:text-[#A1A1AA]">
+                <p className="mt-2 text-sm text-[#4E5668] dark:text-[#9CA5B8]">
                   Every API key enforces strict monthly quota boundaries with
                   zero hidden data retention.
                 </p>
               </div>
 
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {PRICING_TIERS.map((tier) => {
+            {PRICING_TIERS.map((tier, idx) => {
               const isCurrent = usage?.quota?.plan === tier.id;
               return (
                 <div
                   key={tier.id}
                   className={cn(
-                    "flex flex-col justify-between rounded-xl border bg-white dark:bg-[#0A0A0C] p-6",
+                    "flex flex-col justify-between rounded-3xl border bg-white dark:bg-[#11131A] p-6 sm:p-7",
                     tier.id === "growth"
-                      ? "border-violet-500/60"
-                      : "border-zinc-200 dark:border-white/10"
+                      ? "border-[#2836D8] dark:border-[#5B76FF]/60"
+                      : "border-[#CDD3E0] dark:border-white/10"
                   )}
                 >
                   <div>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
-                        {tier.name}
-                      </h3>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] text-[#2836D8] dark:text-[#5B76FF] tabular-nums">
+                        0{idx + 1}
+                      </span>
                       {isCurrent && (
-                        <span className="font-mono text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                        <span className="font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                           Current Plan
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                    <h3 className="mt-2 font-display text-xl font-medium text-[#0F1420] dark:text-[#F4F6FA]">
+                      {tier.name}
+                    </h3>
+                    <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                       {tier.audience}
                     </p>
 
                     <div className="mt-5 flex items-baseline gap-2">
-                      <span className="font-mono text-3xl font-bold text-zinc-950 dark:text-white tabular-nums">
+                      <span className="font-mono text-3xl font-bold text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                         {tier.priceLabel}
                       </span>
-                      <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                      <span className="text-xs text-[#6B7280] dark:text-[#7B8498]">
                         {tier.cadence}
                       </span>
                     </div>
 
-                    <dl className="mt-6 space-y-3 border-t border-zinc-200 dark:border-white/10 pt-5 text-xs">
+                    <dl className="mt-6 space-y-3 border-t border-[#E3E6EE] dark:border-white/10 pt-5 text-xs">
                       <div className="flex justify-between gap-4">
-                        <dt className="text-zinc-500 dark:text-zinc-400">
+                        <dt className="text-[#6B7280] dark:text-[#7B8498]">
                           Monthly Quota
                         </dt>
-                        <dd className="text-right font-mono font-medium text-zinc-900 dark:text-zinc-100 tabular-nums">
+                        <dd className="text-right font-mono font-medium text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                           {tier.monthlyQuota}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-4">
-                        <dt className="text-zinc-500 dark:text-zinc-400">
+                        <dt className="text-[#6B7280] dark:text-[#7B8498]">
                           Rate Limit
                         </dt>
-                        <dd className="text-right font-mono text-zinc-900 dark:text-zinc-100 tabular-nums">
+                        <dd className="text-right font-mono text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                           {tier.rateLimit}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-4">
-                        <dt className="text-zinc-500 dark:text-zinc-400">
+                        <dt className="text-[#6B7280] dark:text-[#7B8498]">
                           Data Policy
                         </dt>
-                        <dd className="text-right font-medium text-emerald-600 dark:text-emerald-400">
+                        <dd className="text-right font-medium text-emerald-700 dark:text-emerald-400">
                           {tier.retention}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-4">
-                        <dt className="text-zinc-500 dark:text-zinc-400">
+                        <dt className="text-[#6B7280] dark:text-[#7B8498]">
                           Support
                         </dt>
-                        <dd className="text-right text-zinc-900 dark:text-zinc-100">
+                        <dd className="text-right text-[#0F1420] dark:text-[#F4F6FA]">
                           {tier.support}
                         </dd>
                       </div>
                     </dl>
                   </div>
 
-                  <div className="mt-6 border-t border-zinc-200 dark:border-white/10 pt-4">
+                  <div className="mt-6 border-t border-[#E3E6EE] dark:border-white/10 pt-4">
                     <Button
                       variant={tier.id === "growth" ? "default" : "outline"}
                       className="w-full"
@@ -1669,87 +1703,92 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
               );
             })}
           </div>
+
+          <div className="mt-10">
+            <OrangeMoneyCheckoutPanel
+              paidTokensBalance={usage?.quota?.paidTokensBalance ?? 0}
+              onCredited={() => void loadDeveloperConsole()}
+            />
+          </div>
         </div>
       </section>
 
       {/* Deployment Modes Comparison */}
-      <section className="border-b border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-[#0B0B10]">
+      <section className="border-b border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#0D0F16]">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs font-semibold text-[#6B7280] dark:text-[#7B8498]">
               Private Infrastructure
             </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-              Deployment Modes Built for Regulated & Remote Environments
+            <h2 className="mt-2 font-display text-2xl font-medium tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
+              Deployment Modes Built for Regulated &amp; Remote Environments
             </h2>
           </div>
 
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {DEPLOYMENT_MODES.map((mode) => (
+            {DEPLOYMENT_MODES.map((mode, idx) => (
               <div
                 key={mode.id}
-                className="flex flex-col justify-between rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6"
+                className="flex flex-col justify-between rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6 sm:p-7"
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
-                      {mode.name}
-                    </h3>
-                    {mode.id === "onprem" ? (
-                      <Lock className="h-4 w-4 text-violet-500" />
-                    ) : (
-                      <Server className="h-4 w-4 text-emerald-500" />
-                    )}
+                    <span className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF] tabular-nums">
+                      0{idx + 1} · {mode.id === "onprem" ? "Air-Gapped" : "Managed"}
+                    </span>
                   </div>
-                  <p className="mt-1.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                  <h3 className="mt-2 font-display text-xl font-medium text-[#0F1420] dark:text-[#F4F6FA]">
+                    {mode.name}
+                  </h3>
+                  <p className="mt-1.5 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                     {mode.audience}
                   </p>
 
-                  <dl className="mt-6 space-y-3 border-t border-zinc-200 dark:border-white/10 pt-5 text-xs">
+                  <dl className="mt-6 space-y-3 border-t border-[#E3E6EE] dark:border-white/10 pt-5 text-xs">
                     <div className="flex justify-between gap-4">
-                      <dt className="text-zinc-500 dark:text-zinc-400">
+                      <dt className="text-[#6B7280] dark:text-[#7B8498]">
                         Residency
                       </dt>
-                      <dd className="text-right font-medium text-zinc-900 dark:text-zinc-100">
+                      <dd className="text-right font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                         {mode.residency}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <dt className="text-zinc-500 dark:text-zinc-400">
+                      <dt className="text-[#6B7280] dark:text-[#7B8498]">
                         Latency
                       </dt>
-                      <dd className="text-right font-mono text-zinc-900 dark:text-zinc-100 tabular-nums">
+                      <dd className="text-right font-mono text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                         {mode.latencyTarget}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <dt className="text-zinc-500 dark:text-zinc-400">
+                      <dt className="text-[#6B7280] dark:text-[#7B8498]">
                         Compute
                       </dt>
-                      <dd className="text-right text-zinc-900 dark:text-zinc-100">
+                      <dd className="text-right text-[#0F1420] dark:text-[#F4F6FA]">
                         {mode.hardware}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <dt className="text-zinc-500 dark:text-zinc-400">
+                      <dt className="text-[#6B7280] dark:text-[#7B8498]">
                         Retention
                       </dt>
-                      <dd className="text-right text-emerald-600 dark:text-emerald-400 font-medium">
+                      <dd className="text-right text-emerald-700 dark:text-emerald-400 font-medium">
                         {mode.retentionPolicy}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <dt className="text-zinc-500 dark:text-zinc-400">
+                      <dt className="text-[#6B7280] dark:text-[#7B8498]">
                         Controls
                       </dt>
-                      <dd className="text-right text-zinc-900 dark:text-zinc-100">
+                      <dd className="text-right text-[#0F1420] dark:text-[#F4F6FA]">
                         {mode.compliance}
                       </dd>
                     </div>
                   </dl>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-zinc-200 dark:border-white/10">
+                <div className="mt-6 pt-4 border-t border-[#E3E6EE] dark:border-white/10">
                   <Button
                     variant={mode.id === "onprem" ? "default" : "outline"}
                     className="w-full"
@@ -1772,15 +1811,14 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs font-semibold text-[#6B7280] dark:text-[#7B8498]">
                 Workflow Orchestration · Wurie Work Agents
               </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+              <h2 className="mt-2 font-display text-2xl font-medium tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
                 Deterministic Workflows Across Voice, WhatsApp, and Documents
               </h2>
             </div>
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-zinc-500 dark:text-zinc-400">
-              <Workflow className="h-4 w-4 text-violet-500" />
+            <span className="font-mono text-xs text-[#2836D8] dark:text-[#5B76FF]">
               Tool-Calling Guardrails Included
             </span>
           </div>
@@ -1789,39 +1827,39 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
             {WORK_AGENTS.map((agent) => (
               <div
                 key={agent.id}
-                className="flex flex-col justify-between rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6"
+                className="flex flex-col justify-between rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-mono text-zinc-500 dark:text-zinc-400">
+                    <span className="font-mono text-[#6B7280] dark:text-[#7B8498]">
                       {agent.channel}
                     </span>
-                    <span className="font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    <span className="font-mono text-emerald-700 dark:text-emerald-400 tabular-nums">
                       {agent.avgThroughput}
                     </span>
                   </div>
-                  <h3 className="mt-3 text-lg font-semibold text-zinc-950 dark:text-white">
+                  <h3 className="mt-3 font-display text-xl font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                     {agent.name}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+                  <p className="mt-2 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
                     {agent.summary}
                   </p>
                 </div>
 
-                <div className="mt-6 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] p-4">
-                  <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                <div className="mt-6 rounded-2xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-4">
+                  <p className="text-xs font-semibold text-[#6B7280] dark:text-[#7B8498]">
                     Execution Pipeline
                   </p>
                   <div className="mt-3 space-y-2">
                     {agent.steps.map((step, index) => (
                       <div
                         key={step}
-                        className="flex items-center gap-2.5 text-xs text-zinc-800 dark:text-zinc-200"
+                        className="flex items-center gap-2.5 text-xs text-[#0F1420] dark:text-[#F4F6FA]"
                       >
-                        <span className="font-mono text-[11px] text-violet-600 dark:text-violet-400 tabular-nums">
+                        <span className="font-mono text-[11px] text-[#2836D8] dark:text-[#5B76FF] tabular-nums">
                           0{index + 1}
                         </span>
-                        <ArrowRight className="h-3 w-3 text-zinc-400" />
+                        <ArrowRight className="h-3 w-3 text-[#6B7280]" />
                         <span>{step}</span>
                       </div>
                     ))}
@@ -1832,21 +1870,18 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
           </div>
 
           {/* Live Work Agents Control Center */}
-          <div className="mt-12 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#0A0A0C] p-6 sm:p-8">
-            <div className="flex flex-col justify-between gap-4 border-b border-zinc-200 dark:border-white/10 pb-5 sm:flex-row sm:items-center">
+          <div className="mt-12 rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] p-6 sm:p-8">
+            <div className="flex flex-col justify-between gap-4 border-b border-[#E3E6EE] dark:border-white/10 pb-5 sm:flex-row sm:items-center">
               <div>
-                <div className="flex items-center gap-2">
-                  <Bot className="h-4 w-4 text-[#45148E] dark:text-violet-400" />
-                  <span className="font-mono text-xs uppercase tracking-wider text-[#45148E] dark:text-violet-400">
-                    Live Multi-Agent Control Center
-                  </span>
-                </div>
-                <h3 className="mt-1.5 text-xl font-bold text-zinc-950 dark:text-white">
-                  Signed Webhook Workflows & Execution Runs
+                <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                  Live Multi-Agent Control Center
+                </p>
+                <h3 className="mt-1.5 font-display text-xl font-medium text-[#0F1420] dark:text-[#F4F6FA]">
+                  Signed Webhook Workflows &amp; Execution Runs
                 </h3>
-                <p className="mt-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                   Route Web &quot;Agents&quot; turns or WhatsApp{" "}
-                  <code className="font-mono text-zinc-900 dark:text-zinc-200">
+                  <code className="font-mono text-[#0F1420] dark:text-[#F4F6FA]">
                     /agent
                   </code>{" "}
                   messages through 5 specialized agents with HMAC-SHA256 webhook
@@ -1873,12 +1908,14 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
             </div>
 
             {!user ? (
-              <div className="mt-6 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#111116] p-8 text-center">
-                <Lock className="mx-auto h-7 w-7 text-[#45148E] dark:text-violet-400" />
-                <h4 className="mt-3 text-base font-semibold text-zinc-950 dark:text-white">
+              <div className="mt-6 rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] p-8 text-center">
+                <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                  Account Required
+                </p>
+                <h4 className="mt-2 font-display text-lg font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                   Sign in to configure Work Agent webhooks
                 </h4>
-                <p className="mx-auto mt-1 max-w-md text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                <p className="mx-auto mt-1.5 max-w-md text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                   Connect HTTPS endpoints (ERP, Slack, CRM, Customs Dispatch),
                   inspect WhatsApp/Web agent traces, and test live multi-agent
                   runs.
@@ -1901,9 +1938,9 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                 <div className="space-y-6 lg:col-span-6">
                   <form
                     onSubmit={handleCreateWorkflow}
-                    className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#111116] p-5 space-y-4"
+                    className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] p-5 space-y-4"
                   >
-                    <h4 className="text-sm font-semibold text-zinc-950 dark:text-white">
+                    <h4 className="font-display text-base font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                       Register Agent Workflow
                     </h4>
 
@@ -1911,7 +1948,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                       <div className="sm:col-span-2">
                         <label
                           htmlFor="wf-name"
-                          className="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400"
+                          className="block text-[11px] font-medium text-[#4E5668] dark:text-[#9CA5B8]"
                         >
                           Workflow Name
                         </label>
@@ -1923,14 +1960,14 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                           value={wfName}
                           onChange={(e) => setWfName(e.target.value)}
                           placeholder="e.g., Conakry Port Customs Router"
-                          className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] px-3 py-2 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                          className="mt-1 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-3 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor="wf-channel"
-                          className="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400"
+                          className="block text-[11px] font-medium text-[#4E5668] dark:text-[#9CA5B8]"
                         >
                           Channel Trigger
                         </label>
@@ -1942,7 +1979,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                               e.target.value as "all" | "web" | "whatsapp"
                             )
                           }
-                          className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] px-3 py-2 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                          className="mt-1 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-3 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                         >
                           <option value="all">Web + WhatsApp</option>
                           <option value="web">Web Workspace</option>
@@ -1954,10 +1991,10 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                     <div>
                       <label
                         htmlFor="wf-webhook"
-                        className="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400"
+                        className="block text-[11px] font-medium text-[#4E5668] dark:text-[#9CA5B8]"
                       >
                         Signed HTTPS Webhook Destination{" "}
-                        <span className="font-normal text-zinc-400">
+                        <span className="font-normal text-[#6B7280]">
                           (optional · SSRF-protected)
                         </span>
                       </label>
@@ -1967,7 +2004,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                         value={wfWebhookUrl}
                         onChange={(e) => setWfWebhookUrl(e.target.value)}
                         placeholder="https://api.yourcompany.com/webhooks/wuuri-agents"
-                        className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] px-3 py-2 font-mono text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                        className="mt-1 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-3 py-2 font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                       />
                     </div>
 
@@ -1984,11 +2021,11 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                     </Button>
 
                     {newSigningSecret && (
-                      <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
+                      <div className="rounded-xl border border-emerald-700/30 bg-emerald-500/10 p-3 text-xs">
                         <p className="font-semibold text-emerald-700 dark:text-emerald-300">
                           Copy your HMAC signing secret now (shown once):
                         </p>
-                        <div className="mt-1.5 flex items-center justify-between gap-2 rounded bg-black/80 px-2.5 py-1.5 font-mono text-[11px] text-emerald-300">
+                        <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-[#0F1420] px-2.5 py-1.5 font-mono text-[11px] text-emerald-300">
                           <span className="truncate">{newSigningSecret}</span>
                           <button
                             type="button"
@@ -2005,18 +2042,18 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                     )}
                   </form>
 
-                  <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#111116] p-5">
+                  <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] p-5">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-semibold text-zinc-950 dark:text-white">
+                      <h4 className="font-display text-base font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                         Active Workflows ({workflows.length})
                       </h4>
-                      <span className="font-mono text-[11px] text-zinc-400">
+                      <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                         X-Wurie-Signature
                       </span>
                     </div>
 
                     {workflows.length === 0 ? (
-                      <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">
+                      <p className="mt-4 text-xs text-[#6B7280] dark:text-[#7B8498]">
                         No workflows registered yet. Create one above to auto-route
                         WhatsApp documents or dispatch signed webhooks.
                       </p>
@@ -2025,39 +2062,41 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                         {workflows.map((wf) => (
                           <div
                             key={wf.id}
-                            className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] p-3"
+                            className="flex items-center justify-between gap-3 rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] p-3"
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
                                 <span
                                   className={cn(
-                                    "h-2 w-2 rounded-full",
+                                    "font-mono text-[11px]",
                                     wf.enabled
-                                      ? "bg-emerald-500"
-                                      : "bg-zinc-400"
+                                      ? "text-emerald-700 dark:text-emerald-400"
+                                      : "text-[#6B7280]"
                                   )}
-                                />
-                                <p className="truncate text-xs font-semibold text-zinc-950 dark:text-white">
+                                >
+                                  {wf.enabled ? "On" : "Paused"}
+                                </span>
+                                <p className="truncate text-xs font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                                   {wf.name}
                                 </p>
-                                <span className="rounded border border-zinc-200 dark:border-white/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-500">
+                                <span className="rounded-md border border-[#CDD3E0] dark:border-white/10 px-1.5 py-0.5 font-mono text-[11px] text-[#6B7280]">
                                   {wf.triggerChannel}
                                 </span>
                               </div>
                               {wf.webhookUrl ? (
-                                <p className="mt-1 flex items-center gap-1 truncate font-mono text-[11px] text-zinc-500">
+                                <p className="mt-1 flex items-center gap-1 truncate font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                                   <Link2 className="h-3 w-3 shrink-0" />
                                   <span className="truncate">
                                     {wf.webhookUrl}
                                   </span>
                                   {wf.webhookSecretHint && (
-                                    <span className="text-zinc-400">
+                                    <span className="opacity-70">
                                       ({wf.webhookSecretHint})
                                     </span>
                                   )}
                                 </p>
                               ) : (
-                                <p className="mt-1 text-[11px] text-zinc-500">
+                                <p className="mt-1 text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                                   Canvas Operational Report only
                                 </p>
                               )}
@@ -2071,8 +2110,8 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                                 className={cn(
                                   "inline-flex h-8 w-8 items-center justify-center rounded-lg border cursor-pointer transition-colors",
                                   wf.enabled
-                                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                    : "border-zinc-200 dark:border-white/10 text-zinc-400"
+                                    ? "border-emerald-700/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                    : "border-[#CDD3E0] dark:border-white/10 text-[#6B7280]"
                                 )}
                               >
                                 <Power className="h-3.5 w-3.5" />
@@ -2081,7 +2120,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                                 type="button"
                                 onClick={() => void handleDeleteWorkflow(wf.id)}
                                 aria-label={`Delete ${wf.name}`}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 dark:border-white/10 text-zinc-400 hover:text-rose-500 cursor-pointer"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#CDD3E0] dark:border-white/10 text-[#6B7280] hover:text-rose-500 cursor-pointer"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -2097,14 +2136,13 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                 <div className="space-y-6 lg:col-span-6">
                   <form
                     onSubmit={handleRunAgentTest}
-                    className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#111116] p-5 space-y-3"
+                    className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] p-5 space-y-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <h4 className="text-sm font-semibold text-zinc-950 dark:text-white">
+                      <h4 className="font-display text-base font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                         Live Multi-Agent Test Runner
                       </h4>
-                      <span className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
-                        <Globe className="h-3 w-3" />
+                      <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                         Search Grounded
                       </span>
                     </div>
@@ -2113,7 +2151,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                       value={agentTestGoal}
                       onChange={(e) => setAgentTestGoal(e.target.value)}
                       placeholder="Describe an operational goal for Wuuri's 5-agent team..."
-                      className="w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] p-3 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                      className="w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] p-3 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                     />
                     <Button
                       type="submit"
@@ -2129,44 +2167,44 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                     </Button>
 
                     {agentTestOutput && (
-                      <div className="mt-3 rounded-lg border border-[#45148E]/25 bg-zinc-50 dark:bg-[#09090D] p-3.5 text-xs space-y-2">
+                      <div className="mt-3 rounded-xl border border-[#2836D8]/25 dark:border-[#5B76FF]/25 bg-[#FFFFFF] dark:bg-[#11131A] p-3.5 text-xs space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-zinc-950 dark:text-white">
+                          <span className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                             {agentTestOutput.reportTitle}
                           </span>
-                          <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          <span className="font-mono text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums">
                             {agentTestOutput.totalLatencyMs} ms · webhook:{" "}
                             {agentTestOutput.webhookStatus}
                           </span>
                         </div>
-                        <div className="space-y-1 border-t border-zinc-200 dark:border-white/10 pt-2">
+                        <div className="space-y-1 border-t border-[#E3E6EE] dark:border-white/10 pt-2">
                           {agentTestOutput.steps.map((s) => (
                             <div
                               key={s.agent}
                               className="flex items-center justify-between gap-2 text-[11px]"
                             >
-                              <span className="text-zinc-700 dark:text-zinc-300">
-                                <strong>{s.agent}:</strong> {s.summary}
+                              <span className="text-[#4E5668] dark:text-[#9CA5B8]">
+                                <strong className="text-[#0F1420] dark:text-[#F4F6FA]">{s.agent}:</strong> {s.summary}
                               </span>
-                              <span className="font-mono text-zinc-400 shrink-0">
+                              <span className="font-mono text-[#6B7280] shrink-0">
                                 {s.latencyMs}ms
                               </span>
                             </div>
                           ))}
                         </div>
-                        <p className="whitespace-pre-wrap border-t border-zinc-200 dark:border-white/10 pt-2 text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                        <p className="whitespace-pre-wrap border-t border-[#E3E6EE] dark:border-white/10 pt-2 text-[#4E5668] dark:text-[#9CA5B8] leading-relaxed">
                           {agentTestOutput.fullText}
                         </p>
                       </div>
                     )}
                   </form>
 
-                  <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#111116] p-5">
-                    <h4 className="text-sm font-semibold text-zinc-950 dark:text-white">
+                  <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] p-5">
+                    <h4 className="font-display text-base font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                       Recent Cross-Channel Agent Runs ({agentRuns.length})
                     </h4>
                     {agentRuns.length === 0 ? (
-                      <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+                      <p className="mt-3 text-xs text-[#6B7280] dark:text-[#7B8498]">
                         Run an agent workflow above, toggle Agents in Wuuri
                         Workspace, or send{" "}
                         <code className="font-mono">/agent ...</code> on
@@ -2177,25 +2215,25 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                         {agentRuns.map((run) => (
                           <div
                             key={run.id}
-                            className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] p-3 text-xs"
+                            className="rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] p-3 text-xs"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2 min-w-0">
-                                <span className="rounded bg-[#45148E]/10 dark:bg-violet-500/20 px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#45148E] dark:text-violet-300">
+                                <span className="rounded bg-[#2836D8]/10 dark:bg-[#5B76FF]/15 px-1.5 py-0.5 font-mono text-[11px] text-[#2836D8] dark:text-[#5B76FF]">
                                   {run.channel}
                                 </span>
-                                <span className="font-mono text-[10px] text-zinc-500">
+                                <span className="font-mono text-[10px] text-[#6B7280] dark:text-[#7B8498]">
                                   {run.detectedLanguage}
                                 </span>
                               </div>
-                              <span className="font-mono text-[10px] text-zinc-400 tabular-nums">
+                              <span className="font-mono text-[10px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                                 {run.totalLatencyMs} ms · {run.webhookStatus}
                               </span>
                             </div>
-                            <p className="mt-1.5 truncate font-medium text-zinc-900 dark:text-zinc-100">
+                            <p className="mt-1.5 truncate font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                               {run.goal}
                             </p>
-                            <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                            <p className="mt-1 text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                               {Array.isArray(run.stepsJson)
                                 ? `${
                                     run.stepsJson.filter(
@@ -2216,24 +2254,21 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
 
           {/* Autonomous Scheduled Agents */}
           {user && (
-            <div className="mt-8 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#0A0A0C] p-6 sm:p-8">
-              <div className="flex flex-col justify-between gap-3 border-b border-zinc-200 dark:border-white/10 pb-5 sm:flex-row sm:items-center">
+            <div className="mt-8 rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] p-6 sm:p-8">
+              <div className="flex flex-col justify-between gap-3 border-b border-[#E3E6EE] dark:border-white/10 pb-5 sm:flex-row sm:items-center">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-[#45148E] dark:text-violet-400" />
-                    <span className="font-mono text-xs uppercase tracking-wider text-[#45148E] dark:text-violet-400">
-                      Autonomous Background Scheduler
-                    </span>
-                  </div>
-                  <h3 className="mt-1.5 text-xl font-bold text-zinc-950 dark:text-white">
+                  <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                    Autonomous Background Scheduler
+                  </p>
+                  <h3 className="mt-1.5 font-display text-xl font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                     Scheduled Agent Briefings &amp; WhatsApp Sync
                   </h3>
-                  <p className="mt-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                  <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                     Run 5-agent operational reports automatically on hourly,
                     daily, or weekly cadences with instant manual triggers.
                   </p>
                 </div>
-                <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+                <span className="font-mono text-[11px] text-emerald-700 dark:text-emerald-400">
                   60s Server Poller Active
                 </span>
               </div>
@@ -2241,16 +2276,16 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
               <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
                 <form
                   onSubmit={handleCreateSchedule}
-                  className="space-y-4 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#111116] p-5 lg:col-span-5"
+                  className="space-y-4 rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] p-5 lg:col-span-5"
                 >
-                  <h4 className="text-sm font-semibold text-zinc-950 dark:text-white">
+                  <h4 className="font-display text-base font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                     Create Autonomous Schedule
                   </h4>
 
                   <div>
                     <label
                       htmlFor="sched-name"
-                      className="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400"
+                      className="block text-[11px] font-medium text-[#4E5668] dark:text-[#9CA5B8]"
                     >
                       Schedule Name
                     </label>
@@ -2262,7 +2297,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                       value={schedName}
                       onChange={(e) => setSchedName(e.target.value)}
                       placeholder="e.g., Daily Conakry Port Customs Digest"
-                      className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] px-3 py-2 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-3 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                     />
                   </div>
 
@@ -2270,7 +2305,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                     <div>
                       <label
                         htmlFor="sched-cadence"
-                        className="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400"
+                        className="block text-[11px] font-medium text-[#4E5668] dark:text-[#9CA5B8]"
                       >
                         Cadence
                       </label>
@@ -2282,7 +2317,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                             e.target.value as "hourly" | "daily" | "weekly"
                           )
                         }
-                        className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] px-2.5 py-2 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                        className="mt-1 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-2.5 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                       >
                         <option value="hourly">Hourly</option>
                         <option value="daily">Daily</option>
@@ -2292,7 +2327,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                     <div>
                       <label
                         htmlFor="sched-hour"
-                        className="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400"
+                        className="block text-[11px] font-medium text-[#4E5668] dark:text-[#9CA5B8]"
                       >
                         Hour (UTC)
                       </label>
@@ -2305,13 +2340,13 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                         onChange={(e) =>
                           setSchedHourUtc(Number(e.target.value))
                         }
-                        className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] px-2.5 py-2 font-mono text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                        className="mt-1 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-2.5 py-2 font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor="sched-lang"
-                        className="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400"
+                        className="block text-[11px] font-medium text-[#4E5668] dark:text-[#9CA5B8]"
                       >
                         Language
                       </label>
@@ -2319,7 +2354,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                         id="sched-lang"
                         value={schedLang}
                         onChange={(e) => setSchedLang(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] px-2.5 py-2 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                        className="mt-1 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-2.5 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                       >
                         <option value="Auto">Auto</option>
                         <option value="English">English</option>
@@ -2337,7 +2372,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                     <div>
                       <label
                         htmlFor="sched-org"
-                        className="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400"
+                        className="block text-[11px] font-medium text-[#4E5668] dark:text-[#9CA5B8]"
                       >
                         Organization Scope (optional)
                       </label>
@@ -2345,7 +2380,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                         id="sched-org"
                         value={schedOrgId}
                         onChange={(e) => setSchedOrgId(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] px-3 py-2 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                        className="mt-1 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-3 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                       >
                         <option value="">Personal Workspace</option>
                         {orgs.map((o) => (
@@ -2360,7 +2395,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                   <div>
                     <label
                       htmlFor="sched-goal"
-                      className="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400"
+                      className="block text-[11px] font-medium text-[#4E5668] dark:text-[#9CA5B8]"
                     >
                       Recurring Briefing Prompt
                     </label>
@@ -2372,17 +2407,17 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                       value={schedGoal}
                       onChange={(e) => setSchedGoal(e.target.value)}
                       placeholder="Summarize West African logistics bottlenecks, port clearance updates, and recommended actions."
-                      className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] p-3 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] p-3 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                     />
                   </div>
 
-                  <div className="flex flex-wrap gap-4 text-xs text-zinc-700 dark:text-zinc-300">
+                  <div className="flex flex-wrap gap-4 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                     <label className="inline-flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={schedWhatsapp}
                         onChange={(e) => setSchedWhatsapp(e.target.checked)}
-                        className="accent-[#45148E]"
+                        className="accent-[#2836D8] dark:accent-[#5B76FF]"
                       />
                       <span>Sync to WhatsApp Session</span>
                     </label>
@@ -2391,7 +2426,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                         type="checkbox"
                         checked={schedWebSearch}
                         onChange={(e) => setSchedWebSearch(e.target.checked)}
-                        className="accent-[#45148E]"
+                        className="accent-[#2836D8] dark:accent-[#5B76FF]"
                       />
                       <span>Live Search Grounding</span>
                     </label>
@@ -2412,18 +2447,18 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                   </Button>
                 </form>
 
-                <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#111116] p-5 lg:col-span-7">
+                <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] p-5 lg:col-span-7">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-semibold text-zinc-950 dark:text-white">
+                    <h4 className="font-display text-base font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                       Active Agent Schedules ({schedules.length})
                     </h4>
-                    <span className="font-mono text-[11px] text-zinc-500">
+                    <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                       Cloud SQL Persisted
                     </span>
                   </div>
 
                   {schedules.length === 0 ? (
-                    <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">
+                    <p className="mt-4 text-xs text-[#6B7280] dark:text-[#7B8498]">
                       No autonomous schedules configured yet. Add one to run
                       briefings automatically in the background.
                     </p>
@@ -2432,30 +2467,30 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                       {schedules.map((sched) => (
                         <div
                           key={sched.id}
-                          className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] p-4"
+                          className="rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] p-4"
                         >
                           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                             <div className="min-w-0">
-                              <p className="text-xs font-semibold text-zinc-950 dark:text-white">
+                              <p className="text-xs font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                                 {sched.name}
                               </p>
-                              <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                              <p className="mt-1 font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                                 {sched.cadence} · {String(sched.runHourUtc).padStart(2, "0")}:00 UTC ·{" "}
                                 {sched.language} ·{" "}
                                 <span
                                   className={cn(
                                     sched.lastStatus === "failed"
                                       ? "text-rose-500"
-                                      : "text-emerald-600 dark:text-emerald-400"
+                                      : "text-emerald-700 dark:text-emerald-400"
                                   )}
                                 >
                                   {sched.lastStatus || "scheduled"}
                                 </span>
                               </p>
-                              <p className="mt-1.5 text-xs text-zinc-700 dark:text-zinc-300 line-clamp-2">
+                              <p className="mt-1.5 text-xs text-[#4E5668] dark:text-[#9CA5B8] line-clamp-2">
                                 {sched.goal}
                               </p>
-                              <p className="mt-1.5 font-mono text-[10px] text-zinc-400 tabular-nums">
+                              <p className="mt-1.5 font-mono text-[10px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                                 Next run:{" "}
                                 {new Date(sched.nextRunAt).toLocaleString()}
                                 {sched.lastRunAt
@@ -2486,8 +2521,8 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                                 className={cn(
                                   "inline-flex h-8 w-8 items-center justify-center rounded-lg border cursor-pointer transition-colors",
                                   sched.enabled
-                                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                    : "border-zinc-200 dark:border-white/10 text-zinc-400"
+                                    ? "border-emerald-700/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                    : "border-[#CDD3E0] dark:border-white/10 text-[#6B7280]"
                                 )}
                               >
                                 <Power className="h-3.5 w-3.5" />
@@ -2498,7 +2533,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                                   void handleDeleteSchedule(sched.id)
                                 }
                                 aria-label={`Delete ${sched.name}`}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 dark:border-white/10 text-zinc-400 hover:text-rose-500 cursor-pointer"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#CDD3E0] dark:border-white/10 text-[#6B7280] hover:text-rose-500 cursor-pointer"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -2512,6 +2547,8 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
               </div>
             </div>
           )}
+
+          {user && <PublicAgentLinksPanel workflows={workflows} />}
         </div>
       </section>
       )}
@@ -2520,15 +2557,15 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
       {activeTab === "orgs" && (
         <section id="orgs">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-            <div className="flex flex-col justify-between gap-4 border-b border-zinc-200 dark:border-white/10 pb-6 sm:flex-row sm:items-end">
+            <div className="flex flex-col justify-between gap-4 border-b border-[#CDD3E0] dark:border-white/10 pb-6 sm:flex-row sm:items-end">
               <div>
-                <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs font-semibold text-[#6B7280] dark:text-[#7B8498]">
                   Multi-Seat Collaboration · RBAC
                 </p>
-                <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+                <h2 className="mt-2 font-display text-2xl font-medium tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
                   Team Workspaces &amp; Organization Access
                 </h2>
-                <p className="mt-1.5 text-sm text-zinc-600 dark:text-[#A1A1AA]">
+                <p className="mt-1.5 text-sm text-[#4E5668] dark:text-[#9CA5B8]">
                   Create team workspaces, invite engineers or operators by
                   email, and manage Admin, Operator, and Member permissions.
                 </p>
@@ -2553,12 +2590,14 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
             </div>
 
             {!user ? (
-              <div className="mt-8 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#0A0A0C] p-10 text-center">
-                <Users className="mx-auto h-8 w-8 text-[#45148E] dark:text-violet-400" />
-                <h3 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">
+              <div className="mt-8 rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-10 text-center">
+                <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                  Team Access
+                </p>
+                <h3 className="mt-2 font-display text-xl font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                   Sign in to manage Team Workspaces
                 </h3>
-                <p className="mx-auto mt-1.5 max-w-md text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                <p className="mx-auto mt-1.5 max-w-md text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                   Pending organization invitations matching your verified Google
                   email activate automatically upon sign-in.
                 </p>
@@ -2579,22 +2618,24 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                 <div className="lg:col-span-4">
                   <form
                     onSubmit={handleCreateOrganization}
-                    className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6 space-y-4"
+                    className="rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6 space-y-4"
                   >
-                    <div className="flex items-center gap-2">
-                      <Building2 className="h-4 w-4 text-[#45148E] dark:text-violet-400" />
-                      <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">
+                    <div>
+                      <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                        New Workspace
+                      </p>
+                      <h3 className="mt-1 font-display text-lg font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                         Create Organization
                       </h3>
                     </div>
-                    <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                    <p className="text-xs leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
                       Establish a shared workspace for your engineering team,
                       enterprise pilot, or operations desk.
                     </p>
                     <div>
                       <label
                         htmlFor="org-name"
-                        className="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400"
+                        className="block text-[11px] font-medium text-[#4E5668] dark:text-[#9CA5B8]"
                       >
                         Organization Name
                       </label>
@@ -2607,7 +2648,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                         value={newOrgName}
                         onChange={(e) => setNewOrgName(e.target.value)}
                         placeholder="e.g., WurieGroup Conakry Ops"
-                        className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] px-3 py-2 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                        className="mt-1 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] px-3 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                       />
                     </div>
                     <Button
@@ -2626,10 +2667,10 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
 
                 <div className="space-y-6 lg:col-span-8">
                   {orgs.length === 0 ? (
-                    <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-8 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                    <div className="rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-8 text-center text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                       You are not part of any team workspace yet. Create one on
                       the left or ask a teammate to invite{" "}
-                      <span className="font-mono text-zinc-900 dark:text-zinc-200">
+                      <span className="font-mono text-[#0F1420] dark:text-[#F4F6FA]">
                         {user.email}
                       </span>
                       .
@@ -2640,23 +2681,23 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                       return (
                         <div
                           key={org.id}
-                          className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6"
+                          className="rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6"
                         >
-                          <div className="flex flex-col justify-between gap-3 border-b border-zinc-200 dark:border-white/10 pb-4 sm:flex-row sm:items-center">
+                          <div className="flex flex-col justify-between gap-3 border-b border-[#E3E6EE] dark:border-white/10 pb-4 sm:flex-row sm:items-center">
                             <div>
-                              <h3 className="text-base font-semibold text-zinc-950 dark:text-white">
+                              <h3 className="font-display text-lg font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                                 {org.name}
                               </h3>
-                              <p className="mt-0.5 font-mono text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+                              <p className="mt-0.5 font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                                 {org.slug} · {org.plan} ·{" "}
                                 {org.monthlyQuotaTokens.toLocaleString()} tok/mo
                                 · Your role:{" "}
-                                <span className="text-[#45148E] dark:text-violet-400 uppercase">
+                                <span className="text-[#2836D8] dark:text-[#5B76FF]">
                                   {org.myRole}
                                 </span>
                               </p>
                             </div>
-                            <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
+                            <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                               {org.members.length}{" "}
                               {org.members.length === 1 ? "seat" : "seats"}
                             </span>
@@ -2679,7 +2720,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                                 }
                                 placeholder="teammate@company.com"
                                 aria-label={`Invite email to ${org.name}`}
-                                className="flex-1 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] px-3 py-2 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                                className="flex-1 rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] px-3 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                               />
                               <select
                                 value={inviteRoles[org.id] || "member"}
@@ -2693,7 +2734,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                                       | "member",
                                   }))
                                 }
-                                className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] px-3 py-2 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                                className="rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] px-3 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                               >
                                 <option value="member">Member</option>
                                 <option value="operator">Operator</option>
@@ -2714,7 +2755,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                             </form>
                           )}
 
-                          <div className="mt-4 divide-y divide-zinc-200 dark:divide-white/10">
+                          <div className="mt-4 divide-y divide-[#E3E6EE] dark:divide-white/10">
                             {org.members.map((member) => {
                               const isOwner = member.userUid === org.ownerUid;
                               return (
@@ -2723,10 +2764,10 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                                   className="flex flex-col justify-between gap-2 py-3 text-xs sm:flex-row sm:items-center"
                                 >
                                   <div className="min-w-0">
-                                    <p className="truncate font-medium text-zinc-950 dark:text-white">
+                                    <p className="truncate font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                                       {member.displayName || member.email}
                                     </p>
-                                    <p className="truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                                    <p className="truncate font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                                       {member.email} · {member.status}
                                       {isOwner ? " · owner" : ""}
                                     </p>
@@ -2748,7 +2789,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                                                 | "member"
                                             )
                                           }
-                                          className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] px-2.5 py-1.5 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                                          className="rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] px-2.5 py-1.5 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                                         >
                                           <option value="member">Member</option>
                                           <option value="operator">
@@ -2765,13 +2806,13 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                                             )
                                           }
                                           aria-label={`Remove ${member.email}`}
-                                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 dark:border-white/10 text-zinc-400 hover:text-rose-500 cursor-pointer"
+                                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#CDD3E0] dark:border-white/10 text-[#6B7280] hover:text-rose-500 cursor-pointer"
                                         >
                                           <Trash2 className="h-3.5 w-3.5" />
                                         </button>
                                       </>
                                     ) : (
-                                      <span className="font-mono text-[11px] uppercase text-zinc-500 dark:text-zinc-400">
+                                      <span className="font-mono text-xs text-[#6B7280] dark:text-[#7B8498]">
                                         {member.role}
                                       </span>
                                     )}

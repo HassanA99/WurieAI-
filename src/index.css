@@ -3,7 +3,7 @@
 
 @theme {
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", "Noto Sans Adlam", "Noto Sans NKo", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -11,19 +11,66 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    background-color: #FAFAFB;
+    color: #0F1420;
   }
 
-  h1, h2, h3, h4, .font-display {
+  html.dark {
+    background-color: #090A0E;
+    color: #F4F6FA;
+  }
+
+  h1, h2, h3, .font-display {
     font-family: var(--font-display);
   }
 
   code, pre, .font-mono {
     font-family: var(--font-mono);
   }
+
+  ::selection {
+    background-color: rgba(40, 54, 216, 0.16);
+    color: #0F1420;
+  }
+
+  html.dark ::selection {
+    background-color: rgba(91, 118, 255, 0.28);
+    color: #F4F6FA;
+  }
+}
+
+.font-adlam {
+  font-family: "Noto Sans Adlam", "Manrope", sans-serif;
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+.font-nko {
+  font-family: "Noto Sans NKo", "Manrope", sans-serif;
+  direction: rtl;
+  unicode-bidi: isolate;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes scan-sweep {
+  0% {
+    transform: translateY(-10%);
+    opacity: 0;
+  }
+  15%, 85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+}
+
+.animate-scan-sweep {
+  animation: scan-sweep 3.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,5 @@
 import "dotenv/config";
+import crypto from "node:crypto";
 import express from "express";
 import fs from "node:fs";
 import path from "node:path";
@@ -7,10 +8,17 @@ import {
   validateOutboundWebhookUrl,
 } from "./server/agents.ts";
 import {
+  type DialectExampleInput,
+  dubAndTranscribeAudio,
   extractStructuredDocument,
+  type KnowledgePassageInput,
+  normalizeOutputScript,
+  runWurieBenchComparison,
   streamWurieChat,
   synthesizeWurieSpeech,
   transcribeWurieAudio,
+  transliterateWestAfricanScript,
+  WURIEBENCH_LIVE_SCENARIOS,
 } from "./server/ai.ts";
 import {
   executeAgentSchedule,
@@ -24,57 +32,104 @@ import {
   verifyWhatsappSignature,
 } from "./server/whatsapp.ts";
 import {
+  type CheckoutChannelPreference,
+  getPaymentProvidersStatus,
+  initiateGuineaCheckout,
+  validateGuineaOrangePhone,
+  verifyCinetPayHmacSignature,
+  verifyCinetPayTransaction,
+  verifyPayCardTransaction,
+} from "./server/payments.ts";
+import {
+  addKnowledgeDocumentWithChunks,
   ALLOWED_PILOT_STATUSES,
   checkSharedRateLimit,
   countUserActiveApiKeys,
+  createAdminSponsorCampaign,
+  createKnowledgeBase,
   createLanguageContribution,
+  createOrangeMoneyOrder,
   createOrganization,
   createPilotRequest,
   createUserAgentSchedule,
   createUserAgentWorkflow,
   createUserApiKey,
   createWhatsappPairingCode,
+  deleteAdminSponsorCampaign,
+  deleteKnowledgeBase,
+  deleteKnowledgeDocument,
+  deletePublicAgentLink,
   deleteUserAgentSchedule,
   deleteUserAgentWorkflow,
   deleteUserChatSession,
   exportApprovedDialectDataset,
   getAdminContributionAudio,
   getAdminPlatformOverview,
+  getBenchVoteSummary,
+  getCommunityContributionAudio,
   getLanguageContributionsSummary,
   getLiveBenchmarkTelemetry,
+  getMonetizationConfig,
+  getPaymentOrderRowByRef,
+  getPaymentOrderRowForUser,
+  getPublicAgentConfigBySlug,
+  getPublicAgentRuntimeBySlug,
   getPublicPilotPipelineSummary,
   getUserAgentScheduleById,
   getUserMonthlyQuotaStatus,
   getUserUsageSummary,
   getUserWhatsappStatus,
+  getVerifiedDialectExamples,
+  incrementPublicAgentLinkRuns,
   inviteOrganizationMember,
   listAdminLanguageContributions,
+  listAdminPaymentOrders,
+  listAdminSponsorCampaigns,
   listAllPilotRequestsForAdmin,
+  listCommunityReviewQueue,
   listUserAgentRuns,
   listUserAgentSchedules,
   listUserAgentWorkflows,
   listUserApiKeys,
   listUserChatSessions,
   listUserDocExtractions,
+  listUserKnowledgeBases,
   listUserOrganizations,
   listUserOwnPilotRequests,
+  listUserPaymentOrders,
+  listUserPublicAgentLinks,
+  matchActiveSponsor,
+  ORANGE_MONEY_PACKS,
+  type OrangeMoneyPack,
   type PilotStatus,
   recordApiUsage,
+  recordSponsorEvent,
+  rejectPaymentOrderAdmin,
   removeOrganizationMember,
   revokeUserApiKey,
   saveDocExtraction,
+  searchKnowledgeChunksForUser,
+  settlePaymentOrderAtomically,
+  submitBenchVote,
+  submitDialectReviewVote,
+  submitUssdReceiptForOrder,
   unlinkWhatsappAccount,
   updateAdminContributionStatus,
+  updateAdminSponsorCampaign,
+  updateMonetizationConfig,
   updateOrganizationMemberRole,
   updatePilotRequestAdmin,
   updateUserAgentSchedule,
   updateUserAgentWorkflow,
   updateWhatsappPreferences,
+  upsertPublicAgentLink,
   upsertUserChatExchange,
 } from "./src/db/repository.ts";
 import { getUserByUid, updateUserPlanTier } from "./src/db/users.ts";
 import {
   type AuthRequest,
+  checkSlidingWindowLimit,
+  getClientIp,
   optionalFirebaseUser,
   pilotWriteRateLimiter,
   requireAdmin,
@@ -125,7 +180,7 @@ function isReasonableBase64(raw: unknown, maxChars: number): raw is string {
 }
 
 const BENCHMARK_DATA = {
-  updatedAt: "2026-11-15",
+  updatedAt: "2027-02-15",
   region: "WurieCore Evaluation Suite v1.4",
   suites: [
     {
@@ -194,7 +249,6 @@ async function startServer() {
         "frame-src 'self' https://accounts.google.com https://*.firebaseapp.com",
         "worker-src 'self' blob:",
         "manifest-src 'self'",
-        "frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://*.run.app",
         "object-src 'none'",
         "base-uri 'self'",
       ].join("; ")
@@ -219,6 +273,7 @@ async function startServer() {
   const MULTIMODAL_ROUTES = new Set([
     "/api/v1/chat/completions",
     "/api/v1/audio/transcriptions",
+    "/api/v1/studio/dub",
     "/api/v1/documents/extract",
     "/api/community/contributions",
     "/api/agents/run",
@@ -227,7 +282,10 @@ async function startServer() {
     if (req.path === "/api/webhooks/whatsapp") {
       return whatsappJsonParser(req, res, next);
     }
-    return (MULTIMODAL_ROUTES.has(req.path)
+    const isKbDocUpload =
+      req.path.startsWith("/api/knowledge-bases/") &&
+      req.path.endsWith("/documents");
+    return (MULTIMODAL_ROUTES.has(req.path) || isKbDocUpload
       ? multimodalJsonParser
       : standardJsonParser)(req, res, next);
   });
@@ -255,23 +313,150 @@ async function startServer() {
     });
   });
 
-  // Evaluation Benchmarks + Live Cloud SQL Route Telemetry
+  let benchmarkCache: { expiresAt: number; payload: Record<string, unknown> } | null = null;
+  let anonCommunityCache: { expiresAt: number; payload: Record<string, unknown> } | null = null;
+
+  // Evaluation Benchmarks + Live Cloud SQL Route Telemetry & WurieBench Live Tallies
   app.get("/api/benchmarks", async (_req, res) => {
     try {
-      const liveTelemetry = await getLiveBenchmarkTelemetry();
-      res.json({
+      const now = Date.now();
+      if (benchmarkCache && benchmarkCache.expiresAt > now) {
+        res.json(benchmarkCache.payload);
+        return;
+      }
+      const [liveTelemetry, benchVotes] = await Promise.all([
+        getLiveBenchmarkTelemetry(),
+        getBenchVoteSummary(),
+      ]);
+      const payload = {
         ...BENCHMARK_DATA,
         liveTelemetry,
+        benchVotes,
+        liveScenarios: WURIEBENCH_LIVE_SCENARIOS,
         customWorkers: {
           sttConfigured: Boolean(process.env.WURIE_CUSTOM_STT_URL),
           ttsConfigured: Boolean(process.env.WURIE_CUSTOM_TTS_URL),
           llmConfigured: Boolean(process.env.WURIE_CUSTOM_LLM_URL),
         },
-      });
+      };
+      benchmarkCache = { expiresAt: now + 30_000, payload };
+      res.json(payload);
     } catch {
-      res.json(BENCHMARK_DATA);
+      res.json({
+        ...BENCHMARK_DATA,
+        liveScenarios: WURIEBENCH_LIVE_SCENARIOS,
+      });
     }
   });
+
+  // WurieBench Live: Side-by-side Sovereign vs Generic Baseline Evaluation
+  app.post(
+    "/api/benchmarks/evaluate",
+    optionalFirebaseUser,
+    async (req: AuthRequest, res) => {
+      try {
+        const ip = getClientIp(req);
+        const limit = await checkSharedRateLimit(
+          `bench:eval:${req.user?.uid || ip}`,
+          60_000,
+          12
+        );
+        res.setHeader("X-RateLimit-Remaining", String(limit.remaining));
+        if (!limit.allowed) {
+          res.setHeader("Retry-After", String(limit.retryAfterSeconds));
+          res.status(429).json({
+            error: "Benchmark rate limit reached. Please wait a moment before testing again.",
+          });
+          return;
+        }
+
+        const { scenarioId, customPrompt, language } = req.body ?? {};
+        const cleanScenarioId =
+          typeof scenarioId === "string" ? scenarioId.trim().slice(0, 64) : undefined;
+        const cleanCustomPrompt =
+          typeof customPrompt === "string" ? customPrompt.trim() : "";
+        if (!cleanScenarioId && !cleanCustomPrompt) {
+          res.status(400).json({ error: "Select a benchmark scenario or enter a test prompt." });
+          return;
+        }
+        if (cleanCustomPrompt.length > 1200) {
+          res.status(400).json({ error: "Benchmark test prompt cannot exceed 1,200 characters." });
+          return;
+        }
+
+        const effectiveLang =
+          typeof language === "string" && language.trim()
+            ? language.trim().slice(0, 32)
+            : WURIEBENCH_LIVE_SCENARIOS.find((s) => s.id === cleanScenarioId)?.language || "Auto";
+
+        const dialectContext = await getVerifiedDialectExamples({
+          language: effectiveLang,
+          queryText: cleanCustomPrompt || cleanScenarioId || "",
+          limit: 4,
+        }).catch(() => []);
+
+        const comparison = await runWurieBenchComparison({
+          scenarioId: cleanScenarioId,
+          customPrompt: cleanCustomPrompt,
+          language: effectiveLang,
+          dialectContext,
+        });
+
+        res.json(comparison);
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Benchmark evaluation failed";
+        res.status(502).json({ error: message });
+      }
+    }
+  );
+
+  // WurieBench Live: Persistent Blind Preference Vote
+  app.post(
+    "/api/benchmarks/vote",
+    optionalFirebaseUser,
+    async (req: AuthRequest, res) => {
+      try {
+        const ip = getClientIp(req);
+        const limit = await checkSharedRateLimit(`bench:vote:${ip}`, 60_000, 20);
+        res.setHeader("X-RateLimit-Remaining", String(limit.remaining));
+        if (!limit.allowed) {
+          res.setHeader("Retry-After", String(limit.retryAfterSeconds));
+          res.status(429).json({ error: "Too many votes from this network." });
+          return;
+        }
+
+        const caseId =
+          typeof req.body?.caseId === "string"
+            ? req.body.caseId.trim().slice(0, 64)
+            : "";
+        const winnerChoice = req.body?.winnerChoice;
+        if (
+          !caseId ||
+          !/^[a-z0-9-]{2,64}$/i.test(caseId) ||
+          (winnerChoice !== "wurie" &&
+            winnerChoice !== "baseline" &&
+            winnerChoice !== "tie")
+        ) {
+          res.status(400).json({ error: "Invalid benchmark case or choice." });
+          return;
+        }
+
+        const voterFingerprint = req.user?.uid ? `uid:${req.user.uid}` : `ip:${ip}`;
+        const benchVotes = await submitBenchVote({
+          caseId,
+          winnerChoice,
+          voterFingerprint,
+        });
+        benchmarkCache = null;
+        res.json({ benchVotes });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Unable to record benchmark vote";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
 
   // Authenticated User Profile & Monthly Quota Synchronization
   app.get("/api/auth/me", requireAuth, async (req: AuthRequest, res) => {
@@ -509,6 +694,908 @@ async function startServer() {
           err instanceof Error
             ? err.message
             : "Failed to update contribution status";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  const ALLOWED_SPONSOR_CATEGORIES = new Set([
+    "general",
+    "developer",
+    "fintech",
+    "telecom",
+    "agritech",
+    "logistics",
+    "education",
+  ]);
+
+  const sanitizeSponsorTargetUrl = (raw: unknown): string | null => {
+    if (typeof raw !== "string") return null;
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.length > 400) return null;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        return null;
+      }
+      if (parsed.username || parsed.password) {
+        return null;
+      }
+      return parsed.toString();
+    } catch {
+      return null;
+    }
+  };
+
+  const isValidAdsenseClientId = (val: string) =>
+    val === "" || /^ca-pub-\d{10,20}$/.test(val);
+
+  const isValidAdsenseSlotId = (val: string) =>
+    val === "" || /^\d{6,16}$/.test(val);
+
+  // Free Public Wuuri Tier: Privacy-Safe Contextual Sponsor & AdSense Match
+  app.get(
+    "/api/sponsors/match",
+    optionalFirebaseUser,
+    async (req: AuthRequest, res) => {
+      try {
+        let userPlan = "guest";
+        let paidTokensBalance = 0;
+        if (req.user?.uid) {
+          const profile = await getUserByUid(req.user.uid);
+          if (profile?.plan) userPlan = profile.plan;
+          paidTokensBalance = Number(profile?.paidTokensBalance ?? 0);
+        }
+        const isPaidAdFree =
+          userPlan === "growth" ||
+          userPlan === "enterprise" ||
+          paidTokensBalance > 0;
+        if (isPaidAdFree) {
+          res.json({
+            isPaidAdFree: true,
+            plan: userPlan,
+            config: {
+              directSponsorsEnabled: false,
+              adsenseEnabled: false,
+              adsenseClientId: "",
+              adsenseSlotId: "",
+            },
+            sponsor: null,
+          });
+          return;
+        }
+
+        const rawCat = String(req.query.category || "general")
+          .trim()
+          .toLowerCase();
+        const category = ALLOWED_SPONSOR_CATEGORIES.has(rawCat)
+          ? rawCat
+          : "general";
+        const language = String(req.query.language || "all")
+          .trim()
+          .slice(0, 32);
+
+        const config = await getMonetizationConfig();
+        const sponsor = config.directSponsorsEnabled
+          ? await matchActiveSponsor({ category, language })
+          : null;
+
+        res.json({
+          isPaidAdFree: false,
+          plan: userPlan,
+          config: {
+            directSponsorsEnabled: config.directSponsorsEnabled,
+            adsenseEnabled:
+              config.adsenseEnabled &&
+              isValidAdsenseClientId(config.adsenseClientId) &&
+              isValidAdsenseSlotId(config.adsenseSlotId) &&
+              Boolean(config.adsenseClientId && config.adsenseSlotId),
+            adsenseClientId: isValidAdsenseClientId(config.adsenseClientId)
+              ? config.adsenseClientId
+              : "",
+            adsenseSlotId: isValidAdsenseSlotId(config.adsenseSlotId)
+              ? config.adsenseSlotId
+              : "",
+          },
+          sponsor,
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to load sponsor placement";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  // Rate-Limited Aggregate Impression / Click Counter (zero PII logged)
+  app.post("/api/sponsors/track", async (req, res) => {
+    try {
+      const campaignId =
+        typeof req.body?.campaignId === "string"
+          ? req.body.campaignId.trim().slice(0, 80)
+          : "";
+      const event = req.body?.event;
+      if (!campaignId || (event !== "impression" && event !== "click")) {
+        res
+          .status(400)
+          .json({ error: "Valid campaignId and event ('impression' | 'click') required." });
+        return;
+      }
+      const ip = getClientIp(req);
+      const allowed = await checkSharedRateLimit(
+        `sponsor:${event}:${ip}:${campaignId}`,
+        25,
+        60_000
+      );
+      if (!allowed.allowed) {
+        res.status(429).json({ error: "Rate limit exceeded." });
+        return;
+      }
+      const ok = await recordSponsorEvent(campaignId, event);
+      res.json({ tracked: ok });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to track sponsor event";
+      res.status(500).json({ error: message });
+    }
+  });
+
+  // Founder-Only Sponsor Campaign & AdSense Config Manager
+  app.get(
+    "/api/admin/sponsors",
+    requireAdmin,
+    async (_req: AuthRequest, res) => {
+      try {
+        const [config, campaigns] = await Promise.all([
+          getMonetizationConfig(),
+          listAdminSponsorCampaigns(),
+        ]);
+        res.json({ config, campaigns });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to load sponsor console";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.patch(
+    "/api/admin/sponsors/config",
+    requireAdmin,
+    async (req: AuthRequest, res) => {
+      try {
+        const directSponsorsEnabled = Boolean(req.body?.directSponsorsEnabled);
+        const adsenseEnabled = Boolean(req.body?.adsenseEnabled);
+        const adsenseClientId = String(req.body?.adsenseClientId || "").trim();
+        const adsenseSlotId = String(req.body?.adsenseSlotId || "").trim();
+
+        if (!isValidAdsenseClientId(adsenseClientId)) {
+          res.status(400).json({
+            error:
+              "AdSense Client ID must match 'ca-pub-XXXXXXXXXXXXXXXX' (10–20 digits) or be empty.",
+          });
+          return;
+        }
+        if (!isValidAdsenseSlotId(adsenseSlotId)) {
+          res.status(400).json({
+            error: "AdSense Slot ID must be 6–16 digits or empty.",
+          });
+          return;
+        }
+        if (adsenseEnabled && (!adsenseClientId || !adsenseSlotId)) {
+          res.status(400).json({
+            error:
+              "Provide both a valid AdSense Client ID and Slot ID before enabling Google AdSense.",
+          });
+          return;
+        }
+
+        const config = await updateMonetizationConfig({
+          directSponsorsEnabled,
+          adsenseEnabled,
+          adsenseClientId,
+          adsenseSlotId,
+          updatedByEmail: req.user?.email || "founder@wurieai.com",
+        });
+        res.json({ config });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to save ad settings";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.post(
+    "/api/admin/sponsors",
+    requireAdmin,
+    async (req: AuthRequest, res) => {
+      try {
+        const sponsorName = String(req.body?.sponsorName || "").trim();
+        const headline = String(req.body?.headline || "").trim();
+        const bodyText = String(req.body?.bodyText || "").trim();
+        const ctaLabel =
+          String(req.body?.ctaLabel || "Learn more").trim().slice(0, 32) ||
+          "Learn more";
+        const targetUrl = sanitizeSponsorTargetUrl(req.body?.targetUrl);
+        const rawCat = String(req.body?.categoryTag || "general")
+          .trim()
+          .toLowerCase();
+        const categoryTag = ALLOWED_SPONSOR_CATEGORIES.has(rawCat)
+          ? rawCat
+          : "general";
+        const languageTag =
+          String(req.body?.languageTag || "all").trim().slice(0, 32) || "all";
+        const priority = Math.min(
+          1000,
+          Math.max(1, Number(req.body?.priority) || 10)
+        );
+        const active = req.body?.active !== false;
+
+        if (sponsorName.length < 2 || sponsorName.length > 60) {
+          res
+            .status(400)
+            .json({ error: "Sponsor name must be 2–60 characters." });
+          return;
+        }
+        if (headline.length < 5 || headline.length > 120) {
+          res.status(400).json({ error: "Headline must be 5–120 characters." });
+          return;
+        }
+        if (bodyText.length < 10 || bodyText.length > 280) {
+          res
+            .status(400)
+            .json({ error: "Description must be 10–280 characters." });
+          return;
+        }
+        if (!targetUrl) {
+          res.status(400).json({
+            error: "Target URL must be a valid http:// or https:// URL.",
+          });
+          return;
+        }
+
+        const campaign = await createAdminSponsorCampaign({
+          sponsorName,
+          headline,
+          bodyText,
+          ctaLabel,
+          targetUrl,
+          categoryTag,
+          languageTag,
+          priority,
+          active,
+        });
+        res.status(201).json({ campaign });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to create sponsor";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.patch(
+    "/api/admin/sponsors/:id",
+    requireAdmin,
+    async (req: AuthRequest, res) => {
+      try {
+        const id = String(req.params.id);
+        const patch: Parameters<typeof updateAdminSponsorCampaign>[1] = {};
+
+        if (typeof req.body?.active === "boolean") {
+          patch.active = req.body.active;
+        }
+        if (typeof req.body?.sponsorName === "string") {
+          const val = req.body.sponsorName.trim();
+          if (val.length < 2 || val.length > 60) {
+            res.status(400).json({ error: "Sponsor name must be 2–60 characters." });
+            return;
+          }
+          patch.sponsorName = val;
+        }
+        if (typeof req.body?.headline === "string") {
+          const val = req.body.headline.trim();
+          if (val.length < 5 || val.length > 120) {
+            res.status(400).json({ error: "Headline must be 5–120 characters." });
+            return;
+          }
+          patch.headline = val;
+        }
+        if (typeof req.body?.bodyText === "string") {
+          const val = req.body.bodyText.trim();
+          if (val.length < 10 || val.length > 280) {
+            res.status(400).json({ error: "Description must be 10–280 characters." });
+            return;
+          }
+          patch.bodyText = val;
+        }
+        if (typeof req.body?.targetUrl === "string") {
+          const url = sanitizeSponsorTargetUrl(req.body.targetUrl);
+          if (!url) {
+            res.status(400).json({ error: "Invalid target URL." });
+            return;
+          }
+          patch.targetUrl = url;
+        }
+
+        const updated = await updateAdminSponsorCampaign(id, patch);
+        if (!updated) {
+          res.status(404).json({ error: "Sponsor campaign not found." });
+          return;
+        }
+        res.json({ campaign: updated });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to update sponsor";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.delete(
+    "/api/admin/sponsors/:id",
+    requireAdmin,
+    async (req: AuthRequest, res) => {
+      try {
+        const ok = await deleteAdminSponsorCampaign(String(req.params.id));
+        if (!ok) {
+          res.status(404).json({ error: "Sponsor campaign not found." });
+          return;
+        }
+        res.json({ deleted: true });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to delete sponsor";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  // Guinea Mobile Money (*144# / *146# USSD, CinetPay, PayCard & Orange Money WebPay)
+  app.get(
+    "/api/payments/orange-money/config",
+    optionalFirebaseUser,
+    async (req: AuthRequest, res) => {
+      try {
+        const [config, orders] = await Promise.all([
+          getMonetizationConfig(),
+          req.user?.uid
+            ? listUserPaymentOrders(req.user.uid)
+            : Promise.resolve([]),
+        ]);
+        const providers = getPaymentProvidersStatus();
+        res.json({
+          packs: Object.values(ORANGE_MONEY_PACKS),
+          merchantCode: config.orangeMerchantCode,
+          merchantName: config.orangeMerchantName,
+          webpayConfigured: providers.orangeWebpay,
+          providers,
+          orders,
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Failed to load Guinea payment options";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.post(
+    "/api/payments/orange-money/initiate",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const uid = req.user!.uid;
+        const limit = await checkSharedRateLimit(
+          `om-init:${uid}`,
+          12,
+          10 * 60_000
+        );
+        if (!limit.allowed) {
+          res.status(429).json({
+            error: "Too many payment attempts. Please wait a few minutes.",
+          });
+          return;
+        }
+
+        const rawPackId = String(req.body?.packId || "").trim();
+        if (!(rawPackId in ORANGE_MONEY_PACKS)) {
+          res.status(400).json({ error: "Invalid prepaid token pack." });
+          return;
+        }
+        const packId = rawPackId as OrangeMoneyPack["id"];
+        const pack = ORANGE_MONEY_PACKS[packId];
+
+        const phoneCheck = validateGuineaOrangePhone(req.body?.phoneNumber);
+        if (!phoneCheck.valid) {
+          res.status(400).json({ error: phoneCheck.error });
+          return;
+        }
+
+        const rawMethod = String(req.body?.preferredMethod || "auto").trim();
+        const ALLOWED_METHODS = new Set<CheckoutChannelPreference>([
+          "auto",
+          "ussd_direct",
+          "cinetpay",
+          "paycard",
+          "orange_webpay",
+        ]);
+        const preferredMethod: CheckoutChannelPreference = ALLOWED_METHODS.has(
+          rawMethod as CheckoutChannelPreference
+        )
+          ? (rawMethod as CheckoutChannelPreference)
+          : "auto";
+
+        const orderRef = `WR-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+        const rawHost = String(req.get("host") || "wurieai.com").trim();
+        const safeHost = /^[a-zA-Z0-9.-]+(:[0-9]{1,5})?$/.test(rawHost)
+          ? rawHost
+          : "wurieai.com";
+        const appBaseUrl =
+          process.env.APP_URL?.trim() || `${req.protocol}://${safeHost}`;
+
+        const checkout = await initiateGuineaCheckout({
+          preferredMethod,
+          orderRef,
+          amountGnf: pack.amountGnf,
+          packName: pack.name,
+          phoneNormalized: phoneCheck.normalized,
+          userEmail: req.user?.email || null,
+          appBaseUrl,
+        });
+
+        const order = await createOrangeMoneyOrder({
+          userUid: uid,
+          packId,
+          phoneNormalized: phoneCheck.normalized,
+          phoneMasked: phoneCheck.masked,
+          provider: checkout.provider,
+          mode: checkout.mode,
+          orderRef,
+          payToken: checkout.payToken ?? null,
+          notifToken: checkout.notifToken ?? null,
+        });
+
+        const config = await getMonetizationConfig();
+        res.status(201).json({
+          order,
+          paymentUrl: checkout.paymentUrl ?? null,
+          merchantCode: config.orangeMerchantCode,
+          merchantName: config.orangeMerchantName,
+          ussdMenuCode: "*144#",
+          ussdConfirmCode: "*146#",
+          ussdCode: "*146#",
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Failed to initiate Guinea Mobile Money order";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.post(
+    "/api/payments/orange-money/confirm-ussd",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const orderId = String(req.body?.orderId || "").trim();
+        const ussdReceiptRef = String(req.body?.ussdReceiptRef || "").trim();
+        if (!orderId) {
+          res.status(400).json({ error: "Order ID is required." });
+          return;
+        }
+        if (!/^[A-Za-z0-9._-]{4,48}$/.test(ussdReceiptRef)) {
+          res.status(400).json({
+            error:
+              "Enter the 4–48 character transaction ID from your Orange Money SMS receipt.",
+          });
+          return;
+        }
+
+        const updated = await submitUssdReceiptForOrder({
+          orderId,
+          userUid: req.user!.uid,
+          ussdReceiptRef,
+        });
+        if (!updated) {
+          res.status(404).json({
+            error: "Pending payment order not found for your account.",
+          });
+          return;
+        }
+        res.json({ order: updated });
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Failed to submit USSD transaction reference";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  // Authenticated Server-to-Server Gateway Status Verification (CinetPay / PayCard)
+  app.post(
+    "/api/payments/verify-status",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const orderRefOrId = String(
+          req.body?.orderRef || req.body?.orderId || ""
+        ).trim();
+        if (!orderRefOrId) {
+          res.status(400).json({ error: "orderRef or orderId is required." });
+          return;
+        }
+        const row = await getPaymentOrderRowForUser(
+          orderRefOrId,
+          req.user!.uid
+        );
+        if (!row) {
+          res.status(404).json({ error: "Order not found for your account." });
+          return;
+        }
+        if (row.status === "paid") {
+          const orders = await listUserPaymentOrders(req.user!.uid);
+          const match = orders.find((o) => o.id === row.id);
+          res.json({ verified: true, alreadyPaid: true, order: match ?? null });
+          return;
+        }
+
+        if (row.provider === "cinetpay_gnf" || row.mode === "cinetpay") {
+          const check = await verifyCinetPayTransaction({
+            orderRef: row.orderRef,
+            expectedAmountGnf: row.amountGnf,
+          });
+          if (!check.verified) {
+            res.json({ verified: false, gatewayStatus: check.status });
+            return;
+          }
+          const settled = await settlePaymentOrderAtomically({
+            orderId: row.id,
+            reviewedByEmail: "cinetpay-verified-api",
+          });
+          res.json({
+            verified: true,
+            alreadyPaid: settled?.alreadyPaid ?? false,
+            order: settled?.order ?? null,
+          });
+          return;
+        }
+
+        if (row.provider === "paycard_gnf" || row.mode === "paycard") {
+          const check = await verifyPayCardTransaction({
+            operationRef: row.payToken || row.orderRef,
+            expectedAmountGnf: row.amountGnf,
+          });
+          if (!check.verified) {
+            res.json({ verified: false, gatewayStatus: check.status });
+            return;
+          }
+          const settled = await settlePaymentOrderAtomically({
+            orderId: row.id,
+            reviewedByEmail: "paycard-verified-api",
+          });
+          res.json({
+            verified: true,
+            alreadyPaid: settled?.alreadyPaid ?? false,
+            order: settled?.order ?? null,
+          });
+          return;
+        }
+
+        res.json({
+          verified: false,
+          gatewayStatus: row.status,
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Status verification failed";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  // Cryptographically Authenticated Orange Money WebPay Webhook (Atomic Settlement)
+  app.post("/api/payments/orange-money/webhook", async (req, res) => {
+    try {
+      const status = String(req.body?.status || "").trim().toUpperCase();
+      const orderRef = String(req.body?.order_id || "").trim();
+      const notifToken =
+        typeof req.body?.notif_token === "string"
+          ? req.body.notif_token.trim()
+          : "";
+
+      if (!orderRef || !notifToken) {
+        res.status(400).json({ error: "order_id and notif_token required." });
+        return;
+      }
+
+      if (status !== "SUCCESS") {
+        res.status(200).json({ received: true, settled: false, status });
+        return;
+      }
+
+      const settled = await settlePaymentOrderAtomically({
+        orderRef,
+        notifToken,
+        reviewedByEmail: "orange-webpay-webhook",
+      });
+      if (!settled) {
+        res.status(404).json({ error: "Order not found." });
+        return;
+      }
+      res.json({
+        received: true,
+        settled: true,
+        alreadyPaid: settled.alreadyPaid,
+        orderRef: settled.order.orderRef,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (msg === "INVALID_WEBHOOK_TOKEN" || msg === "WEBHOOK_TOKEN_MISSING") {
+        res.status(401).json({ error: "Invalid Orange Money webhook token." });
+        return;
+      }
+      res.status(500).json({ error: "Failed to process payment webhook." });
+    }
+  });
+
+  // CinetPay Guinea Webhook (HMAC X-TOKEN check + Authoritative Server-to-Server v2/payment/check)
+  app.post(
+    "/api/payments/cinetpay/webhook",
+    express.urlencoded({ extended: false, limit: "64kb" }),
+    async (req, res) => {
+      try {
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const orderRef = String(
+          body.cpm_trans_id || body.transaction_id || ""
+        ).trim();
+        if (!orderRef) {
+          res.status(400).json({ error: "cpm_trans_id required." });
+          return;
+        }
+
+        const headerToken = req.header("x-token") || req.header("X-TOKEN");
+        if (!verifyCinetPayHmacSignature(body, headerToken)) {
+          res.status(401).json({ error: "Invalid CinetPay HMAC signature." });
+          return;
+        }
+
+        const existing = await getPaymentOrderRowByRef(orderRef);
+        if (!existing) {
+          res.status(404).json({ error: "Order not found." });
+          return;
+        }
+
+        const check = await verifyCinetPayTransaction({
+          orderRef: existing.orderRef,
+          expectedAmountGnf: existing.amountGnf,
+        });
+        if (!check.verified) {
+          res.status(200).json({
+            received: true,
+            settled: false,
+            gatewayStatus: check.status,
+          });
+          return;
+        }
+
+        const settled = await settlePaymentOrderAtomically({
+          orderId: existing.id,
+          reviewedByEmail: "cinetpay-webhook-verified",
+        });
+        res.json({
+          received: true,
+          settled: true,
+          alreadyPaid: settled?.alreadyPaid ?? false,
+          orderRef: existing.orderRef,
+        });
+      } catch {
+        res.status(500).json({ error: "Failed to process CinetPay webhook." });
+      }
+    }
+  );
+
+  // PayCard Guinea Webhook & Callback (Never trusts query/body alone; verifies /status server-side)
+  app.post(
+    "/api/payments/paycard/webhook",
+    express.urlencoded({ extended: false, limit: "64kb" }),
+    async (req, res) => {
+      try {
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const orderRef = String(
+          body.reference || body.order_ref || req.query.order_ref || ""
+        ).trim();
+        if (!orderRef) {
+          res.status(400).json({ error: "reference required." });
+          return;
+        }
+
+        const existing = await getPaymentOrderRowByRef(orderRef);
+        if (!existing) {
+          res.status(404).json({ error: "Order not found." });
+          return;
+        }
+
+        const check = await verifyPayCardTransaction({
+          operationRef: existing.payToken || existing.orderRef,
+          expectedAmountGnf: existing.amountGnf,
+        });
+        if (!check.verified) {
+          res.status(200).json({
+            received: true,
+            settled: false,
+            gatewayStatus: check.status,
+          });
+          return;
+        }
+
+        const settled = await settlePaymentOrderAtomically({
+          orderId: existing.id,
+          reviewedByEmail: "paycard-webhook-verified",
+        });
+        res.json({
+          received: true,
+          settled: true,
+          alreadyPaid: settled?.alreadyPaid ?? false,
+          orderRef: existing.orderRef,
+        });
+      } catch {
+        res.status(500).json({ error: "Failed to process PayCard webhook." });
+      }
+    }
+  );
+
+  app.get("/api/payments/paycard/callback", async (req, res) => {
+    const orderRef = String(
+      req.query.order_ref || req.query.reference || ""
+    ).trim();
+    if (orderRef) {
+      try {
+        const existing = await getPaymentOrderRowByRef(orderRef);
+        if (existing && existing.status !== "paid") {
+          const check = await verifyPayCardTransaction({
+            operationRef: existing.payToken || existing.orderRef,
+            expectedAmountGnf: existing.amountGnf,
+          });
+          if (check.verified) {
+            await settlePaymentOrderAtomically({
+              orderId: existing.id,
+              reviewedByEmail: "paycard-callback-verified",
+            });
+          }
+        }
+      } catch {
+        // redirect back safely even if gateway status check is transient
+      }
+    }
+    const safeRef = encodeURIComponent(orderRef.slice(0, 32));
+    res.redirect(
+      `/platform?tab=pricing${safeRef ? `&paycard_order=${safeRef}` : ""}#orange-money`
+    );
+  });
+
+  // Founder-Only Guinea Payment Reconciliation & Merchant Settings
+  app.get(
+    "/api/admin/payments",
+    requireAdmin,
+    async (_req: AuthRequest, res) => {
+      try {
+        const [config, orders] = await Promise.all([
+          getMonetizationConfig(),
+          listAdminPaymentOrders(),
+        ]);
+        const providers = getPaymentProvidersStatus();
+        res.json({
+          orders,
+          merchantCode: config.orangeMerchantCode,
+          merchantName: config.orangeMerchantName,
+          webpayConfigured: providers.orangeWebpay,
+          providers,
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Failed to load Guinea payment orders";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.patch(
+    "/api/admin/payments/merchant",
+    requireAdmin,
+    async (req: AuthRequest, res) => {
+      try {
+        const merchantCode = String(req.body?.merchantCode || "")
+          .trim()
+          .replace(/[^0-9+*#A-Za-z -]/g, "")
+          .slice(0, 32);
+        const merchantName =
+          String(req.body?.merchantName || "WurieGroup SAS")
+            .trim()
+            .slice(0, 60) || "WurieGroup SAS";
+
+        const current = await getMonetizationConfig();
+        const updated = await updateMonetizationConfig({
+          directSponsorsEnabled: current.directSponsorsEnabled,
+          adsenseEnabled: current.adsenseEnabled,
+          adsenseClientId: current.adsenseClientId,
+          adsenseSlotId: current.adsenseSlotId,
+          orangeMerchantCode: merchantCode,
+          orangeMerchantName: merchantName,
+          updatedByEmail: req.user?.email || "founder@wurieai.com",
+        });
+        res.json({
+          merchantCode: updated.orangeMerchantCode,
+          merchantName: updated.orangeMerchantName,
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Failed to save Orange Money merchant settings";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.post(
+    "/api/admin/payments/:id/approve",
+    requireAdmin,
+    async (req: AuthRequest, res) => {
+      try {
+        const result = await settlePaymentOrderAtomically({
+          orderId: String(req.params.id),
+          reviewedByEmail: req.user?.email || "founder@wurieai.com",
+        });
+        if (!result) {
+          res.status(404).json({ error: "Payment order not found." });
+          return;
+        }
+        res.json({
+          order: result.order,
+          alreadyPaid: result.alreadyPaid,
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Failed to settle Orange Money order";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.post(
+    "/api/admin/payments/:id/reject",
+    requireAdmin,
+    async (req: AuthRequest, res) => {
+      try {
+        const order = await rejectPaymentOrderAdmin({
+          orderId: String(req.params.id),
+          reviewedByEmail: req.user?.email || "founder@wurieai.com",
+        });
+        if (!order) {
+          res.status(404).json({
+            error: "Unpaid payment order not found.",
+          });
+          return;
+        }
+        res.json({ order });
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Failed to reject Orange Money order";
         res.status(500).json({ error: message });
       }
     }
@@ -1193,9 +2280,17 @@ async function startServer() {
     optionalFirebaseUser,
     async (req: AuthRequest, res) => {
       try {
+        const now = Date.now();
+        if (!req.user?.uid && anonCommunityCache && anonCommunityCache.expiresAt > now) {
+          res.json(anonCommunityCache.payload);
+          return;
+        }
         const summary = await getLanguageContributionsSummary(
           req.user?.uid ?? null
         );
+        if (!req.user?.uid) {
+          anonCommunityCache = { expiresAt: now + 20_000, payload: summary };
+        }
         res.json(summary);
       } catch (err) {
         const message =
@@ -1293,6 +2388,7 @@ async function startServer() {
           audioMimeType: validAudioMime,
           tokensAwarded,
         });
+        anonCommunityCache = null;
 
         const quota = await getUserMonthlyQuotaStatus(req.user!.uid);
         res.status(201).json({
@@ -1310,6 +2406,621 @@ async function startServer() {
       }
     }
   );
+
+  // Community Dialect Peer-Review Queue (Authenticated, Anti-Self-Vote, PII-Stripped)
+  app.get(
+    "/api/community/review-queue",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const langFilter =
+          typeof req.query.language === "string" ? req.query.language : undefined;
+        const queue = await listCommunityReviewQueue(req.user!.uid, langFilter);
+        res.json({ queue });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to load peer review queue";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.get(
+    "/api/community/contributions/:id/audio",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const audio = await getCommunityContributionAudio(String(req.params.id));
+        if (!audio) {
+          res.status(404).json({ error: "Contribution audio not available." });
+          return;
+        }
+        res.json(audio);
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to load contribution audio";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.post(
+    "/api/community/contributions/:id/review",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const contributionId = String(req.params.id);
+        const vote = String(req.body?.vote || "").trim();
+        const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
+
+        if (vote !== "accurate" && vote !== "needs_fix") {
+          res
+            .status(400)
+            .json({ error: "Vote must be 'accurate' or 'needs_fix'." });
+          return;
+        }
+        if (note.length > 300) {
+          res.status(400).json({ error: "Review note cannot exceed 300 characters." });
+          return;
+        }
+
+        const rewardLimit = await checkSharedRateLimit(
+          `review:day:${req.user!.uid}`,
+          24 * 60 * 60 * 1000,
+          12
+        );
+        const rewardTokens = rewardLimit.allowed ? 750 : 0;
+
+        const updated = await submitDialectReviewVote({
+          contributionId,
+          reviewerUid: req.user!.uid,
+          vote,
+          note,
+          rewardTokens,
+        });
+
+        res.json({
+          review: updated,
+          tokensAwarded: rewardTokens,
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Review failed";
+        if (msg === "CONTRIBUTION_NOT_FOUND") {
+          res.status(404).json({ error: "Contribution not found." });
+          return;
+        }
+        if (msg === "SELF_VOTE_FORBIDDEN") {
+          res.status(403).json({
+            error: "Contributors cannot vote on their own phrase submissions.",
+          });
+          return;
+        }
+        if (msg === "ALREADY_REVIEWED") {
+          res.status(409).json({
+            error: "You have already reviewed this dialect contribution.",
+          });
+          return;
+        }
+        res.status(500).json({ error: msg });
+      }
+    }
+  );
+
+  // Knowledge Bases (Workspace RAG) — Strict Ownership Isolation
+  app.get(
+    "/api/knowledge-bases",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const knowledgeBases = await listUserKnowledgeBases(req.user!.uid);
+        res.json({ knowledgeBases });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to load knowledge bases";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.post(
+    "/api/knowledge-bases",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const name =
+          typeof req.body?.name === "string" ? req.body.name.trim() : "";
+        const description =
+          typeof req.body?.description === "string"
+            ? req.body.description.trim()
+            : "";
+        if (name.length < 2 || name.length > 80) {
+          res.status(400).json({
+            error: "Knowledge base name must be between 2 and 80 characters.",
+          });
+          return;
+        }
+        if (description.length > 300) {
+          res.status(400).json({
+            error: "Description cannot exceed 300 characters.",
+          });
+          return;
+        }
+        const kb = await createKnowledgeBase({
+          userUid: req.user!.uid,
+          name,
+          description,
+        });
+        res.status(201).json({ knowledgeBase: kb });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to create knowledge base";
+        if (message === "KNOWLEDGE_BASE_LIMIT_REACHED") {
+          res.status(400).json({
+            error: "Maximum of 12 knowledge bases reached per workspace.",
+          });
+          return;
+        }
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.delete(
+    "/api/knowledge-bases/:id",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const deleted = await deleteKnowledgeBase(
+          String(req.params.id),
+          req.user!.uid
+        );
+        if (!deleted) {
+          res.status(404).json({ error: "Knowledge base not found." });
+          return;
+        }
+        res.json({ deleted: true });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to delete knowledge base";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.post(
+    "/api/knowledge-bases/:id/documents",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const kbId = String(req.params.id);
+        const rawTitle =
+          typeof req.body?.title === "string" ? req.body.title.trim() : "";
+        const rawText =
+          typeof req.body?.text === "string" ? req.body.text.trim() : "";
+        const fileAttachment = req.body?.fileAttachment;
+
+        let finalText = rawText;
+        let finalMime = "text/plain";
+        let finalTitle = rawTitle;
+
+        if (fileAttachment?.base64Data && fileAttachment?.mimeType) {
+          const cleanMime = normalizeMimeType(fileAttachment.mimeType);
+          if (!ALLOWED_ATTACHMENT_MIMES.has(cleanMime)) {
+            res.status(400).json({
+              error: `Unsupported file type '${cleanMime || "unknown"}'. Allowed: PDF, PNG, JPG, WebP, TXT, MD, CSV, JSON.`,
+            });
+            return;
+          }
+          if (!isReasonableBase64(fileAttachment.base64Data, 8_400_000)) {
+            res.status(400).json({
+              error: "Uploaded file payload is invalid or exceeds 6 MB.",
+            });
+            return;
+          }
+          finalMime = cleanMime;
+          if (!finalTitle) {
+            finalTitle = String(fileAttachment.name || "Uploaded Document").slice(
+              0,
+              120
+            );
+          }
+
+          if (
+            cleanMime.startsWith("text/") ||
+            cleanMime === "application/json"
+          ) {
+            finalText = Buffer.from(fileAttachment.base64Data, "base64")
+              .toString("utf8")
+              .trim();
+          } else {
+            const extracted = await extractStructuredDocument({
+              rawText: rawText || undefined,
+              documentHint: `Extract complete readable text & operational facts from ${finalTitle}`,
+              fileAttachment: {
+                name: finalTitle,
+                mimeType: cleanMime,
+                base64Data: fileAttachment.base64Data,
+              },
+            });
+            finalText = JSON.stringify(extracted.extractedJson, null, 2);
+          }
+        }
+
+        if (!finalTitle) finalTitle = "Untitled Knowledge Document";
+        if (finalTitle.length > 120) {
+          res.status(400).json({ error: "Document title max 120 characters." });
+          return;
+        }
+        if (!finalText || finalText.length < 10) {
+          res.status(400).json({
+            error: "Provide at least 10 characters of document content or upload a file.",
+          });
+          return;
+        }
+        if (finalText.length > 150_000) {
+          res.status(400).json({
+            error: "Document content exceeds 150,000 character indexing cap.",
+          });
+          return;
+        }
+
+        const doc = await addKnowledgeDocumentWithChunks({
+          kbId,
+          userUid: req.user!.uid,
+          title: finalTitle,
+          mimeType: finalMime,
+          text: finalText,
+        });
+        res.status(201).json({ document: doc });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to index document";
+        if (message === "KNOWLEDGE_BASE_NOT_FOUND") {
+          res.status(404).json({ error: "Knowledge base not found." });
+          return;
+        }
+        if (message === "DOCUMENT_LIMIT_REACHED") {
+          res.status(400).json({
+            error: "Maximum of 25 documents reached in this knowledge base.",
+          });
+          return;
+        }
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.delete(
+    "/api/knowledge-bases/:id/documents/:docId",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const deleted = await deleteKnowledgeDocument(
+          String(req.params.id),
+          String(req.params.docId),
+          req.user!.uid
+        );
+        if (!deleted) {
+          res.status(404).json({ error: "Document not found." });
+          return;
+        }
+        res.json({ deleted: true });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to delete document";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  // Shareable Public Agent Links Management (Owner Authenticated)
+  app.get(
+    "/api/agents/public-links",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const links = await listUserPublicAgentLinks(req.user!.uid);
+        res.json({ links });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to load public agent links";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.post(
+    "/api/agents/public-links",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const workflowId =
+          typeof req.body?.workflowId === "string"
+            ? req.body.workflowId.trim()
+            : "";
+        const title =
+          typeof req.body?.title === "string" ? req.body.title.trim() : "";
+        const welcomeMessage =
+          typeof req.body?.welcomeMessage === "string"
+            ? req.body.welcomeMessage.trim()
+            : "Ask our autonomous intake desk in English, French, Pular, Susu, or Maninka.";
+        const accentColor =
+          typeof req.body?.accentColor === "string"
+            ? req.body.accentColor.trim()
+            : "#1E3A8A";
+        const knowledgeBaseId =
+          typeof req.body?.knowledgeBaseId === "string" &&
+          req.body.knowledgeBaseId.trim()
+            ? req.body.knowledgeBaseId.trim()
+            : null;
+        const enabled = req.body?.enabled !== false;
+
+        const ALLOWED_WIDGET_LANGS = new Set([
+          "Auto",
+          "English",
+          "French",
+          "Pular",
+          "Susu",
+          "Maninka",
+          "Krio",
+        ]);
+        const rawLangs = Array.isArray(req.body?.allowedLanguages)
+          ? req.body.allowedLanguages
+          : ["Auto", "English", "French", "Pular", "Susu", "Maninka"];
+        const allowedLanguages = rawLangs
+          .map((l: unknown) => String(l).trim())
+          .filter((l: string) => ALLOWED_WIDGET_LANGS.has(l));
+        if (allowedLanguages.length === 0) allowedLanguages.push("Auto");
+
+        if (!workflowId) {
+          res.status(400).json({ error: "Select a workflow to publish." });
+          return;
+        }
+        if (title.length < 2 || title.length > 80) {
+          res.status(400).json({
+            error: "Public assistant title must be between 2 and 80 characters.",
+          });
+          return;
+        }
+        if (welcomeMessage.length < 4 || welcomeMessage.length > 300) {
+          res.status(400).json({
+            error: "Welcome message must be between 4 and 300 characters.",
+          });
+          return;
+        }
+        if (!/^#[0-9a-fA-F]{6}$/.test(accentColor)) {
+          res.status(400).json({
+            error: "Accent color must be a valid 6-digit hex color.",
+          });
+          return;
+        }
+
+        const link = await upsertPublicAgentLink({
+          userUid: req.user!.uid,
+          workflowId,
+          title,
+          welcomeMessage,
+          allowedLanguages,
+          accentColor,
+          knowledgeBaseId,
+          enabled,
+        });
+        res.status(201).json({ link });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to save public agent link";
+        if (message === "WORKFLOW_NOT_FOUND") {
+          res.status(404).json({ error: "Workflow not found in your account." });
+          return;
+        }
+        if (message === "KNOWLEDGE_BASE_NOT_FOUND") {
+          res.status(404).json({
+            error: "Selected knowledge base not found in your account.",
+          });
+          return;
+        }
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.delete(
+    "/api/agents/public-links/:id",
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      try {
+        const deleted = await deletePublicAgentLink(
+          String(req.params.id),
+          req.user!.uid
+        );
+        if (!deleted) {
+          res.status(404).json({ error: "Public agent link not found." });
+          return;
+        }
+        res.json({ deleted: true });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to remove public link";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  // Public Agent Intake & Embeddable Widget Endpoints (Strictly Rate-Limited & Secret-Free)
+  app.get("/api/public/agents/:slug", async (req, res) => {
+    try {
+      const clientIp = getClientIp(req);
+      const getLimit = checkSlidingWindowLimit(`pubagent:get:${clientIp}`, 60_000, 60);
+      res.setHeader("X-RateLimit-Remaining", String(getLimit.remaining));
+      if (!getLimit.allowed) {
+        res.setHeader("Retry-After", String(getLimit.retryAfterSeconds));
+        res.status(429).json({ error: "Too many public agent lookups. Please retry shortly." });
+        return;
+      }
+
+      const slug = String(req.params.slug || "").trim();
+      if (!/^[a-z0-9-]{4,64}$/.test(slug)) {
+        res.status(404).json({ error: "Agent link not found." });
+        return;
+      }
+      const agent = await getPublicAgentConfigBySlug(slug);
+      if (!agent) {
+        res.status(404).json({
+          error: "This public agent link is unavailable or paused.",
+        });
+        return;
+      }
+      res.json({ agent });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to load public agent";
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.post("/api/public/agents/:slug/chat", async (req, res) => {
+    try {
+      const slug = String(req.params.slug || "").trim();
+      if (!/^[a-z0-9-]{4,64}$/.test(slug)) {
+        res.status(404).json({ error: "Agent link not found." });
+        return;
+      }
+
+      const clientIp = getClientIp(req);
+      const ipLimit = await checkSharedRateLimit(
+        `pubagent:ip:${clientIp}`,
+        60_000,
+        10
+      );
+      res.setHeader("X-RateLimit-Remaining", String(ipLimit.remaining));
+      if (!ipLimit.allowed) {
+        res.setHeader("Retry-After", String(ipLimit.retryAfterSeconds));
+        res.status(429).json({
+          error: "Too many requests from this network. Please wait a minute.",
+        });
+        return;
+      }
+
+      const slugLimit = await checkSharedRateLimit(
+        `pubagent:slug:${slug}`,
+        60 * 60 * 1000,
+        120
+      );
+      if (!slugLimit.allowed) {
+        res.setHeader("Retry-After", String(slugLimit.retryAfterSeconds));
+        res.status(429).json({
+          error: "This public agent has reached its hourly intake limit.",
+        });
+        return;
+      }
+
+      const cleanMessage =
+        typeof req.body?.message === "string"
+          ? req.body.message.replace(/[<>]/g, "").trim()
+          : "";
+      if (!cleanMessage || cleanMessage.length > 1500) {
+        res.status(400).json({
+          error: "Message must be between 1 and 1,500 characters.",
+        });
+        return;
+      }
+
+      const runtime = await getPublicAgentRuntimeBySlug(slug);
+      if (!runtime) {
+        res.status(404).json({
+          error: "This public agent link is unavailable or paused.",
+        });
+        return;
+      }
+
+      const ownerQuota = await getUserMonthlyQuotaStatus(
+        runtime.workflow.userUid
+      );
+      if (ownerQuota.quotaState === "Limit Reached") {
+        res.status(429).json({
+          error: "Owner workspace monthly token quota reached.",
+        });
+        return;
+      }
+
+      const allowedLangs = runtime.link.allowedLanguages
+        .split(",")
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const requestedLang =
+        typeof req.body?.language === "string" ? req.body.language.trim() : "Auto";
+      const safeLanguage = allowedLangs.includes(requestedLang)
+        ? requestedLang
+        : allowedLangs[0] || "Auto";
+
+      const rawHistory = Array.isArray(req.body?.history) ? req.body.history : [];
+      const sanitizedHistory = rawHistory
+        .filter(
+          (m: { role?: unknown; content?: unknown }) =>
+            m &&
+            (m.role === "user" || m.role === "assistant") &&
+            typeof m.content === "string"
+        )
+        .slice(-8)
+        .map((m: { role: "user" | "assistant"; content: string }) => ({
+          role: m.role,
+          content: m.content.slice(0, 1500),
+        }));
+
+      let knowledgeContext: KnowledgePassageInput[] | undefined;
+      if (runtime.link.knowledgeBaseId) {
+        try {
+          knowledgeContext = await searchKnowledgeChunksForUser({
+            kbId: runtime.link.knowledgeBaseId,
+            ownerUid: runtime.workflow.userUid,
+            query: cleanMessage,
+            limit: 4,
+          });
+        } catch {
+          knowledgeContext = undefined;
+        }
+      }
+
+      const result = await runWuuriMultiAgent({
+        goal: cleanMessage,
+        languageHint: safeLanguage,
+        channel: "web",
+        userUid: runtime.workflow.userUid,
+        useWebSearch: false,
+        knowledgeContext,
+        history: sanitizedHistory,
+      });
+
+      void incrementPublicAgentLinkRuns(runtime.link.id);
+      void recordApiUsage({
+        userUid: runtime.workflow.userUid,
+        apiKeyId: null,
+        endpoint: `/public/agents/${slug}`,
+        modelId: "wuuri-multi-agent",
+        authMode: "public_widget",
+        statusCode: 200,
+        latencyMs: result.totalLatencyMs,
+        promptTokens: result.promptTokens,
+        completionTokens: result.completionTokens,
+      });
+
+      res.json({
+        reply: result.fullText,
+        detectedLanguage: result.detectedLanguage,
+        steps: result.steps.map((s) => ({
+          agent: s.agent,
+          role: s.role,
+          status: s.status,
+          latencyMs: s.latencyMs,
+        })),
+        latencyMs: result.totalLatencyMs,
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Public agent execution failed";
+      res.status(502).json({ error: message });
+    }
+  });
 
   // Wuuri Multi-Agent Workflows & Run History
   app.get(
@@ -1455,7 +3166,12 @@ async function startServer() {
     requireApiScope("chat"),
     async (req: AuthRequest, res) => {
       try {
-        const { goal, language = "Auto", useWebSearch = false } = req.body ?? {};
+        const {
+          goal,
+          language = "Auto",
+          useWebSearch = false,
+          knowledgeBaseId,
+        } = req.body ?? {};
         const cleanGoal = typeof goal === "string" ? goal.trim() : "";
         if (!cleanGoal) {
           res.status(400).json({ error: "Workflow goal is required." });
@@ -1467,12 +3183,40 @@ async function startServer() {
         }
 
         const ownerUid = req.user?.uid ?? req.apiKeyRecord?.userUid ?? null;
+        let knowledgeContext: KnowledgePassageInput[] | undefined;
+        if (typeof knowledgeBaseId === "string" && knowledgeBaseId.trim()) {
+          if (!ownerUid) {
+            res.status(401).json({
+              error: "Authentication required to query a knowledge base.",
+            });
+            return;
+          }
+          try {
+            knowledgeContext = await searchKnowledgeChunksForUser({
+              kbId: knowledgeBaseId.trim(),
+              ownerUid,
+              query: cleanGoal,
+              limit: 5,
+            });
+          } catch (kbErr) {
+            const kbMsg = kbErr instanceof Error ? kbErr.message : "";
+            if (kbMsg === "KNOWLEDGE_BASE_ACCESS_DENIED") {
+              res.status(403).json({
+                error: "Knowledge base not found or belongs to another workspace.",
+              });
+              return;
+            }
+            throw kbErr;
+          }
+        }
+
         const result = await runWuuriMultiAgent({
           goal: cleanGoal,
           languageHint: String(language),
           channel: "web",
           userUid: ownerUid,
           useWebSearch: Boolean(useWebSearch),
+          knowledgeContext,
         });
 
         void recordApiUsage({
@@ -1615,15 +3359,75 @@ async function startServer() {
         req.user?.uid ?? req.apiKeyRecord?.userUid ?? null;
       const apiKeyId = req.apiKeyRecord?.id ?? null;
 
+      let knowledgeContext: KnowledgePassageInput[] | undefined;
+      if (typeof body.knowledgeBaseId === "string" && body.knowledgeBaseId.trim()) {
+        if (!ownerUid) {
+          res.status(401).json({
+            error: "Sign in or provide an API key to query a workspace Knowledge Base.",
+          });
+          return;
+        }
+        try {
+          knowledgeContext = await searchKnowledgeChunksForUser({
+            kbId: body.knowledgeBaseId.trim(),
+            ownerUid,
+            query: resolvedPrompt,
+            limit: 5,
+          });
+        } catch (kbErr) {
+          const kbMsg = kbErr instanceof Error ? kbErr.message : "";
+          if (kbMsg === "KNOWLEDGE_BASE_ACCESS_DENIED") {
+            res.status(403).json({
+              error: "Knowledge base not found or belongs to another workspace.",
+            });
+            return;
+          }
+          throw kbErr;
+        }
+      }
+
+      const cleanLanguage = String(language || "Auto");
+      const resolvedOutputScript = normalizeOutputScript(body.outputScript);
+
+      const dialectLookupLangs = new Set([
+        "pular",
+        "susu",
+        "maninka",
+        "krio",
+        "code-switched",
+      ]);
+      const promptHasWestAfricanCue =
+        dialectLookupLangs.has(cleanLanguage.toLowerCase()) ||
+        (cleanLanguage.toLowerCase() === "auto" &&
+          /([ɓɗƴŋ\u{1E900}-\u{1E95F}\u{07C0}-\u{07FF}]|pular|fulfulde|susu|sosso|maninka|malinke|krio|adlam|n'ko|diallo|conakry|labé|kankan)/iu.test(
+            resolvedPrompt
+          ));
+
+      let dialectContext: DialectExampleInput[] = [];
+      if (promptHasWestAfricanCue) {
+        try {
+          dialectContext = await getVerifiedDialectExamples({
+            language: cleanLanguage,
+            queryText: resolvedPrompt,
+            limit: 5,
+          });
+        } catch {
+          dialectContext = [];
+        }
+      }
+
       // Standard non-streaming OpenAI-compatible JSON mode (for cURL / SDK calls with stream: false)
       if (isOpenAiPayload && stream === false) {
         try {
           const result = await streamWurieChat({
             prompt: resolvedPrompt,
-            language: String(language),
+            language: cleanLanguage,
             modelId: resolvedModelId,
+            outputScript: resolvedOutputScript,
             useWebSearch: Boolean(useWebSearch),
             attachments: validatedAttachments,
+            knowledgeContext,
+            dialectContext,
             history: sanitizedHistory,
             onChunk: () => {},
           });
@@ -1645,6 +3449,8 @@ async function startServer() {
             object: "chat.completion",
             created: Math.floor(Date.now() / 1000),
             model: result.model,
+            dialectGroundedCount: dialectContext.length,
+            outputScript: resolvedOutputScript,
             choices: [
               {
                 index: 0,
@@ -1691,14 +3497,26 @@ async function startServer() {
       };
 
       try {
+        if (dialectContext.length > 0 && !isOpenAiPayload) {
+          safeWrite(
+            `data: ${JSON.stringify({
+              type: "dialect_grounding",
+              count: dialectContext.length,
+              languages: Array.from(new Set(dialectContext.map((d) => d.language))),
+            })}\n\n`
+          );
+        }
+
         if (Boolean(agentMode) && !isOpenAiPayload) {
           const agentOut = await runWuuriMultiAgent({
             goal: resolvedPrompt,
-            languageHint: String(language),
+            languageHint: cleanLanguage,
             channel: "web",
             userUid: ownerUid,
             useWebSearch: Boolean(useWebSearch),
             attachments: validatedAttachments,
+            knowledgeContext,
+            dialectContext,
             history: sanitizedHistory,
             signal: streamAbort.signal,
             onStep: (step) => {
@@ -1790,10 +3608,13 @@ async function startServer() {
           sources,
         } = await streamWurieChat({
           prompt: resolvedPrompt,
-          language: String(language),
+          language: cleanLanguage,
           modelId: resolvedModelId,
+          outputScript: resolvedOutputScript,
           useWebSearch: Boolean(useWebSearch),
           attachments: validatedAttachments,
+          knowledgeContext,
+          dialectContext,
           history: sanitizedHistory,
           signal: streamAbort.signal,
           onChunk: (chunkText) => {
@@ -1851,7 +3672,7 @@ async function startServer() {
           savedSession = await upsertUserChatExchange({
             sessionId: String(sessionId).slice(0, 80),
             userUid: ownerUid,
-            language: String(language).slice(0, 40),
+            language: cleanLanguage.slice(0, 40),
             modelId: model,
             userPrompt: resolvedPrompt,
             assistantReply: fullText,
@@ -1876,6 +3697,8 @@ async function startServer() {
             model,
             latencyMs,
             tokensUsed: promptTokens + completionTokens,
+            dialectGroundedCount: dialectContext.length,
+            outputScript: resolvedOutputScript,
             session: savedSession,
           })}\n\n`
         );
@@ -1892,6 +3715,66 @@ async function startServer() {
           `data: ${JSON.stringify({ type: "error", error: message })}\n\n`
         );
         res.end();
+      }
+    }
+  );
+
+  // West African Script Transliteration API (Latin <-> Adlam <-> N'Ko)
+  app.post(
+    "/api/v1/scripts/transliterate",
+    resolveApiCaller,
+    requireApiScope("chat"),
+    async (req: AuthRequest, res) => {
+      try {
+        const {
+          text,
+          sourceScript = "Auto",
+          targetScript = "Adlam",
+          languageHint = "Auto",
+        } = req.body ?? {};
+        const cleanText = typeof text === "string" ? text.trim() : "";
+        if (!cleanText || cleanText.length > 4000) {
+          res.status(400).json({
+            error: "Text for script transliteration must be between 1 and 4,000 characters.",
+          });
+          return;
+        }
+        if (
+          targetScript !== "Latin" &&
+          targetScript !== "Adlam" &&
+          targetScript !== "N'Ko"
+        ) {
+          res.status(400).json({
+            error: "targetScript must be 'Latin', 'Adlam', or 'N\\'Ko'.",
+          });
+          return;
+        }
+
+        const out = await transliterateWestAfricanScript({
+          text: cleanText,
+          sourceScript: String(sourceScript),
+          targetScript,
+          languageHint: String(languageHint),
+        });
+
+        const ownerUid = req.user?.uid ?? req.apiKeyRecord?.userUid ?? null;
+        void recordApiUsage({
+          userUid: ownerUid,
+          apiKeyId: req.apiKeyRecord?.id ?? null,
+          endpoint: "/v1/scripts/transliterate",
+          modelId: "wurie-script-v1",
+          authMode: req.authMode ?? "web_sandbox",
+          statusCode: 200,
+          latencyMs: out.latencyMs,
+          promptTokens: out.promptTokens,
+          completionTokens: out.completionTokens,
+        });
+
+        res.json(out);
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Script transliteration failed";
+        res.status(502).json({ error: message });
       }
     }
   );
@@ -2002,6 +3885,80 @@ async function startServer() {
       } catch (err) {
         const message =
           err instanceof Error ? err.message : "Speech synthesis failed.";
+        res.status(502).json({ error: message });
+      }
+    }
+  );
+
+  // Audio & Dubbing Studio Endpoint (Transcribe, Translate, Subtitle & Synthesize)
+  const ALLOWED_DUB_LANGUAGES = new Set([
+    "English",
+    "French",
+    "Pular",
+    "Susu",
+    "Maninka",
+    "Krio",
+    "Arabic",
+    "Wolof",
+  ]);
+  app.post(
+    "/api/v1/studio/dub",
+    resolveApiCaller,
+    requireApiScope("audio"),
+    async (req: AuthRequest, res) => {
+      try {
+        const {
+          base64Audio,
+          mimeType = "audio/webm",
+          targetLanguage = "French",
+          synthesizeDub = true,
+        } = req.body ?? {};
+
+        const cleanMime = normalizeMimeType(mimeType || "audio/webm");
+        if (!ALLOWED_AUDIO_MIMES.has(cleanMime)) {
+          res.status(400).json({
+            error: `Unsupported audio MIME type '${cleanMime || "unknown"}'.`,
+          });
+          return;
+        }
+        if (!isReasonableBase64(base64Audio, 10_000_000)) {
+          res.status(400).json({
+            error: "Valid base64 audio payload (up to 7.5 MB) is required.",
+          });
+          return;
+        }
+        const cleanTarget = String(targetLanguage || "French").trim();
+        if (!ALLOWED_DUB_LANGUAGES.has(cleanTarget)) {
+          res.status(400).json({
+            error:
+              "Target language must be English, French, Pular, Susu, Maninka, Krio, Arabic, or Wolof.",
+          });
+          return;
+        }
+
+        const result = await dubAndTranscribeAudio({
+          base64Audio,
+          mimeType: cleanMime,
+          targetLanguage: cleanTarget,
+          synthesizeDub: Boolean(synthesizeDub),
+        });
+
+        void recordApiUsage({
+          userUid: req.user?.uid ?? req.apiKeyRecord?.userUid ?? null,
+          apiKeyId: req.apiKeyRecord?.id ?? null,
+          endpoint: "/v1/studio/dub",
+          modelId: "wurie-speech-v1",
+          authMode: req.authMode ?? "web_sandbox",
+          statusCode: 200,
+          latencyMs: result.latencyMs,
+          promptTokens: result.promptTokens,
+          completionTokens: result.completionTokens,
+        });
+
+        res.json(result);
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Audio dubbing failed.";
         res.status(502).json({ error: message });
       }
     }
@@ -2127,12 +4084,89 @@ async function startServer() {
     }
   );
 
+  // AI Search & Crawler Discovery Files (always served directly with clean headers)
+  const publicDir = path.resolve(process.cwd(), "public");
+  app.get("/llms.txt", (_req, res) => {
+    const filePath = path.join(publicDir, "llms.txt");
+    if (fs.existsSync(filePath)) {
+      res.type("text/plain; charset=utf-8").sendFile(filePath);
+    } else {
+      res.status(404).type("text/plain").send("Not found");
+    }
+  });
+  app.get("/robots.txt", (_req, res) => {
+    const filePath = path.join(publicDir, "robots.txt");
+    if (fs.existsSync(filePath)) {
+      res.type("text/plain; charset=utf-8").sendFile(filePath);
+    } else {
+      res.status(404).type("text/plain").send("Not found");
+    }
+  });
+  app.get("/sitemap.xml", (_req, res) => {
+    const filePath = path.join(publicDir, "sitemap.xml");
+    if (fs.existsSync(filePath)) {
+      res.type("application/xml; charset=utf-8").sendFile(filePath);
+    } else {
+      res.status(404).type("text/plain").send("Not found");
+    }
+  });
+
   // Dev Vite Middleware vs Production Static Assets
   const isProd = process.env.NODE_ENV === "production";
   if (!isProd) {
+    // Serve a clean WebSocket-free @vite/client shim so Cloud Run iframe previews
+    // never fail trying to open wss://<host>:24678 when HMR is disabled.
+    app.get("/@vite/client", (_req, res) => {
+      res.type("application/javascript");
+      res.send(`
+const sheetsMap = new Map();
+export function updateStyle(id, content) {
+  let style = sheetsMap.get(id);
+  if (!style) {
+    style = document.createElement("style");
+    style.setAttribute("type", "text/css");
+    style.setAttribute("data-vite-dev-id", id);
+    style.textContent = content;
+    document.head.appendChild(style);
+    sheetsMap.set(id, style);
+  } else if (style.textContent !== content) {
+    style.textContent = content;
+  }
+}
+export function removeStyle(id) {
+  const style = sheetsMap.get(id);
+  if (style) {
+    style.remove();
+    sheetsMap.delete(id);
+  }
+}
+export function createHotContext() {
+  return {
+    accept() {},
+    dispose() {},
+    prune() {},
+    invalidate() {},
+    on() {},
+    off() {},
+    send() {},
+    data: {}
+  };
+}
+export function injectQuery(url) { return url; }
+export class ErrorOverlay extends HTMLElement {}
+if (typeof customElements !== "undefined" && !customElements.get("vite-error-overlay")) {
+  customElements.define("vite-error-overlay", ErrorOverlay);
+}
+`);
+    });
+
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        ws: false,
+      },
       appType: "spa",
     });
     app.use(vite.middlewares);

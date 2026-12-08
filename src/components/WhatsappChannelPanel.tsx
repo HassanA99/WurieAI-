@@ -4,13 +4,9 @@ import {
   Copy,
   Link2,
   LogIn,
-  MessageCircle,
   RefreshCw,
   Send,
-  ShieldCheck,
-  Smartphone,
   Unlink,
-  Volume2,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -256,27 +252,27 @@ export function WhatsappChannelPanel() {
     return (
       <section
         id="whatsapp"
-        className="border-b border-zinc-200 dark:border-white/10"
+        className="border-b border-[#E3E6EE] dark:border-white/10"
       >
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6">
+          <div className="rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6 sm:p-8">
             <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
               <div>
-                <div className="flex items-center gap-2">
-                  <MessageCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  <h3 className="text-base font-semibold text-zinc-950 dark:text-white">
-                    Official Wuuri WhatsApp Channel
-                  </h3>
-                </div>
-                <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                  Sign in to pair your WhatsApp number with Wuuri for seamless
-                  text, voice note, image, and PDF conversations synced directly
-                  to your web workspace—and inspect Meta Cloud API webhook
-                  readiness.
+                <p className="text-xs font-medium text-[#2836D8] dark:text-[#5B76FF]">
+                  Messaging Channel
+                </p>
+                <h3 className="mt-1 font-display text-xl font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                  Official Wuuri WhatsApp Channel
+                </h3>
+                <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                  Sign in to pair your WhatsApp number with Wuuri for text,
+                  voice note, image, and document conversations synced to your
+                  web workspace, and review Meta Cloud API readiness.
                 </p>
               </div>
               <Button
                 type="button"
+                variant="accent"
                 onClick={signInWithGoogle}
                 disabled={signingIn}
                 className="shrink-0"
@@ -327,20 +323,18 @@ export function WhatsappChannelPanel() {
   return (
     <section
       id="whatsapp"
-      className="border-b border-zinc-200 dark:border-white/10"
+      className="border-b border-[#E3E6EE] dark:border-white/10"
     >
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-6">
-        {/* Top Row: Device Pairing + Cloud API Webhook Readiness */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Account Linking Panel */}
-          <div className="lg:col-span-7 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 dark:border-white/10 pb-4">
+          <div className="lg:col-span-7 rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E6EE] dark:border-white/10 pb-4">
               <div>
-                <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-950 dark:text-white">
-                  <Smartphone className="h-4 w-4 text-[#45148E] dark:text-violet-400" />
+                <h3 className="font-display text-lg font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                   WhatsApp Account Sync
                 </h3>
-                <p className="mt-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                   Link your WhatsApp number to send voice notes, scans, or text
                   to Wuuri and continue threads on desktop.
                 </p>
@@ -349,7 +343,7 @@ export function WhatsappChannelPanel() {
                 type="button"
                 onClick={loadWhatsappStatus}
                 aria-label="Refresh WhatsApp status"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/5 cursor-pointer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#CDD3E0] dark:border-white/10 text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/5 cursor-pointer"
               >
                 <RefreshCw
                   className={cn("h-3.5 w-3.5", loading && "animate-spin")}
@@ -359,20 +353,17 @@ export function WhatsappChannelPanel() {
 
             {loading && !status ? (
               <div className="mt-5 space-y-3">
-                <div className="h-11 rounded-lg bg-zinc-100 dark:bg-white/5 animate-pulse" />
-                <div className="h-11 rounded-lg bg-zinc-100 dark:bg-white/5 animate-pulse" />
+                <div className="h-11 rounded-xl bg-[#F3F4F8] dark:bg-white/5 animate-pulse" />
+                <div className="h-11 rounded-xl bg-[#F3F4F8] dark:bg-white/5 animate-pulse" />
               </div>
             ) : status?.linked && status.link ? (
               <div className="mt-5 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-600/30 bg-emerald-600/5 px-4 py-3">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                      <span className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                        Linked Device
-                      </span>
-                    </div>
-                    <p className="mt-1 font-mono text-sm font-semibold text-zinc-950 dark:text-white tabular-nums">
+                    <span className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                      Linked Device
+                    </span>
+                    <p className="mt-1 font-mono text-sm font-semibold text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                       {status.link.waPhoneMasked}
                     </p>
                   </div>
@@ -381,20 +372,20 @@ export function WhatsappChannelPanel() {
                     type="button"
                     onClick={handleUnlink}
                     disabled={unlinking}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-zinc-200 dark:border-white/10 px-3 py-1.5 font-mono text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer disabled:opacity-50"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#CDD3E0] dark:border-white/10 px-3 py-1.5 font-mono text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer disabled:opacity-50"
                   >
                     <Unlink className="h-3.5 w-3.5" />
                     <span>{unlinking ? "Unlinking..." : "Unlink"}</span>
                   </button>
                 </div>
 
-                <div className="divide-y divide-zinc-200 dark:divide-white/10 rounded-lg border border-zinc-200 dark:border-white/10">
+                <div className="divide-y divide-[#E3E6EE] dark:divide-white/10 rounded-xl border border-[#CDD3E0] dark:border-white/10">
                   <label className="flex items-center justify-between gap-4 px-4 py-3.5 cursor-pointer">
                     <div>
-                      <p className="text-xs font-medium text-zinc-950 dark:text-white">
+                      <p className="text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                         Sync WhatsApp chats to Wuuri sidebar
                       </p>
-                      <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <p className="mt-0.5 text-[11px] text-[#4E5668] dark:text-[#9CA5B8]">
                         Appear in Recent history on web so you can inspect code
                         in Wuuri Canvas.
                       </p>
@@ -406,17 +397,16 @@ export function WhatsappChannelPanel() {
                       onChange={(e) =>
                         handleTogglePreference("syncToWeb", e.target.checked)
                       }
-                      className="h-4 w-4 accent-[#45148E] cursor-pointer"
+                      className="h-4 w-4 accent-[#2836D8] cursor-pointer"
                     />
                   </label>
 
                   <label className="flex items-center justify-between gap-4 px-4 py-3.5 cursor-pointer">
                     <div>
-                      <p className="flex items-center gap-1.5 text-xs font-medium text-zinc-950 dark:text-white">
-                        <Volume2 className="h-3.5 w-3.5 text-[#45148E] dark:text-violet-400" />
+                      <p className="text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                         Reply with voice notes to voice messages
                       </p>
-                      <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <p className="mt-0.5 text-[11px] text-[#4E5668] dark:text-[#9CA5B8]">
                         When you send a WhatsApp voice note, Wuuri responds with
                         both text and spoken audio.
                       </p>
@@ -431,7 +421,7 @@ export function WhatsappChannelPanel() {
                           e.target.checked
                         )
                       }
-                      className="h-4 w-4 accent-[#45148E] cursor-pointer"
+                      className="h-4 w-4 accent-[#2836D8] cursor-pointer"
                     />
                   </label>
                 </div>
@@ -439,19 +429,19 @@ export function WhatsappChannelPanel() {
             ) : (
               <div className="mt-5 space-y-4">
                 {pairingCode ? (
-                  <div className="rounded-lg border border-[#45148E]/40 dark:border-violet-500/40 bg-[#45148E]/5 dark:bg-violet-500/10 p-4">
+                  <div className="rounded-xl border border-[#2836D8]/35 dark:border-[#5B76FF]/35 bg-[#2836D8]/5 dark:bg-[#5B76FF]/10 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <p className="font-mono text-[11px] uppercase tracking-wider text-[#45148E] dark:text-violet-300">
+                        <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
                           One-Time Pairing Command
                         </p>
-                        <p className="mt-1 font-mono text-xl font-bold tracking-wider text-zinc-950 dark:text-white tabular-nums">
+                        <p className="mt-1 font-mono text-xl font-bold tracking-wider text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                           LINK {pairingCode.code}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
                         {activeCountdown && (
-                          <span className="font-mono text-xs text-amber-600 dark:text-amber-400 tabular-nums">
+                          <span className="font-mono text-xs text-[#2836D8] dark:text-[#5B76FF] tabular-nums">
                             Expires {activeCountdown}
                           </span>
                         )}
@@ -469,7 +459,7 @@ export function WhatsappChannelPanel() {
                           }}
                         >
                           {copiedCode ? (
-                            <Check className="h-3.5 w-3.5 text-emerald-500" />
+                            <Check className="h-3.5 w-3.5 text-emerald-600" />
                           ) : (
                             <Copy className="h-3.5 w-3.5" />
                           )}
@@ -477,9 +467,9 @@ export function WhatsappChannelPanel() {
                         </Button>
                       </div>
                     </div>
-                    <p className="mt-2.5 text-xs text-zinc-600 dark:text-zinc-300">
+                    <p className="mt-2.5 text-xs text-[#4E5668] dark:text-[#D5D0C5]">
                       Send{" "}
-                      <code className="font-mono font-semibold">
+                      <code className="font-mono font-semibold text-[#0F1420] dark:text-white">
                         LINK {pairingCode.code}
                       </code>{" "}
                       to{" "}
@@ -495,19 +485,18 @@ export function WhatsappChannelPanel() {
                         )}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#45148E] dark:text-violet-400 underline underline-offset-2"
+                        className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#2836D8] dark:text-[#5B76FF] underline underline-offset-2"
                       >
-                        <MessageCircle className="h-3.5 w-3.5" />
                         Open directly in WhatsApp
                       </a>
                     )}
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-dashed border-zinc-300 dark:border-white/15 p-5">
-                    <p className="text-xs font-medium text-zinc-950 dark:text-white">
+                  <div className="rounded-xl border border-dashed border-[#CDD3E0] dark:border-white/15 p-5">
+                    <p className="text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                       No WhatsApp device linked yet
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+                    <p className="mt-1 text-xs leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
                       Generate a single-use 6-character pairing code and send it
                       from your phone to link WhatsApp directly to your Wuuri
                       account.
@@ -527,7 +516,7 @@ export function WhatsappChannelPanel() {
                         </span>
                       </Button>
                       {activeCountdown && (
-                        <span className="font-mono text-xs text-amber-600 dark:text-amber-400 tabular-nums">
+                        <span className="font-mono text-xs text-[#2836D8] dark:text-[#5B76FF] tabular-nums">
                           Active code expires in {activeCountdown}
                         </span>
                       )}
@@ -539,23 +528,22 @@ export function WhatsappChannelPanel() {
           </div>
 
           {/* Meta Cloud API Readiness Panel */}
-          <div className="lg:col-span-5 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6">
-            <div className="flex items-center justify-between gap-2 border-b border-zinc-200 dark:border-white/10 pb-4">
+          <div className="lg:col-span-5 rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E3E6EE] dark:border-white/10 pb-4">
               <div>
-                <h3 className="flex items-center gap-2 text-base font-semibold text-zinc-950 dark:text-white">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                <h3 className="font-display text-lg font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                   Meta Cloud API Readiness
                 </h3>
-                <p className="mt-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">
-                  Direct Graph API v22.0 webhook verification status.
+                <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
+                  Direct Graph API v22.0 webhook verification.
                 </p>
               </div>
               <span
                 className={cn(
-                  "rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold uppercase",
+                  "rounded-lg px-2.5 py-1 text-[11px] font-semibold",
                   status?.config.ready
-                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                    : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    ? "bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
+                    : "bg-[#2836D8]/10 text-[#2836D8] dark:text-[#5B76FF]"
                 )}
               >
                 {status?.config.ready ? "Live Ready" : "Awaiting Secrets"}
@@ -563,11 +551,11 @@ export function WhatsappChannelPanel() {
             </div>
 
             <div className="mt-4">
-              <p className="font-mono text-[11px] text-zinc-500">
+              <p className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                 Webhook Callback URL
               </p>
-              <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] px-3 py-2">
-                <code className="truncate font-mono text-[11px] text-zinc-800 dark:text-zinc-200">
+              <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] px-3 py-2">
+                <code className="truncate font-mono text-[11px] text-[#0F1420] dark:text-[#F4F6FA]">
                   {status?.webhookUrl || "/api/webhooks/whatsapp"}
                 </code>
                 <button
@@ -580,10 +568,10 @@ export function WhatsappChannelPanel() {
                     setTimeout(() => setCopiedWebhook(false), 1800);
                   }}
                   aria-label="Copy Webhook URL"
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-200/70 dark:hover:bg-white/10 cursor-pointer"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#6B7280] hover:bg-[#F3F4F8] dark:hover:bg-white/10 cursor-pointer"
                 >
                   {copiedWebhook ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
@@ -591,24 +579,24 @@ export function WhatsappChannelPanel() {
               </div>
             </div>
 
-            <div className="mt-4 divide-y divide-zinc-200 dark:divide-white/10 rounded-lg border border-zinc-200 dark:border-white/10">
+            <div className="mt-4 divide-y divide-[#E3E6EE] dark:divide-white/10 rounded-xl border border-[#CDD3E0] dark:border-white/10">
               {readinessItems.map((item) => (
                 <div
                   key={item.label}
                   className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-mono text-[11px] font-medium text-zinc-950 dark:text-white">
+                    <p className="truncate font-mono text-[11px] font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                       {item.label}
                     </p>
-                    <p className="text-[11px] text-zinc-500">{item.detail}</p>
+                    <p className="text-[11px] text-[#6B7280] dark:text-[#7B8498]">{item.detail}</p>
                   </div>
                   <span
                     className={cn(
-                      "font-mono text-[10px] font-semibold uppercase shrink-0",
+                      "text-[11px] font-semibold shrink-0",
                       item.ok
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-amber-600 dark:text-amber-400"
+                        ? "text-emerald-700 dark:text-emerald-400"
+                        : "text-[#2836D8] dark:text-[#5B76FF]"
                     )}
                   >
                     {item.ok ? "Configured" : "Unset"}
@@ -621,11 +609,11 @@ export function WhatsappChannelPanel() {
 
         {/* Interactive Pipeline Preview + Recent Activity */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-5 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6">
-            <h4 className="text-sm font-semibold text-zinc-950 dark:text-white">
+          <div className="lg:col-span-5 rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6">
+            <h4 className="font-display text-base font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
               Test WhatsApp Pipeline
             </h4>
-            <p className="mt-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+            <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
               Run a real message through the WhatsApp handler and sync the
               thread straight to your Wuuri sidebar.
             </p>
@@ -636,7 +624,7 @@ export function WhatsappChannelPanel() {
                 value={simPrompt}
                 onChange={(e) => setSimPrompt(e.target.value)}
                 placeholder="Type a message as if sent from WhatsApp..."
-                className="w-full rounded-lg border border-zinc-200 dark:border-white/15 bg-zinc-50 dark:bg-[#050507] p-3 text-xs text-zinc-950 dark:text-white placeholder:text-zinc-500 focus:border-[#45148E] focus:outline-none"
+                className="w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E] p-3 text-xs text-[#0F1420] dark:text-[#F4F6FA] placeholder:text-[#7B8498] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
               />
               <div className="flex items-center justify-between gap-3">
                 <Button
@@ -650,7 +638,7 @@ export function WhatsappChannelPanel() {
                 </Button>
                 <Link
                   to="/wuuri"
-                  className="text-xs font-medium text-[#45148E] dark:text-violet-400 hover:underline"
+                  className="text-xs font-medium text-[#2836D8] dark:text-[#5B76FF] hover:underline"
                 >
                   Open Wuuri Threads
                 </Link>
@@ -658,29 +646,29 @@ export function WhatsappChannelPanel() {
             </form>
 
             {simResult && (
-              <div className="mt-4 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] p-3.5 text-xs">
-                <p className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 tabular-nums">
+              <div className="mt-4 rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-3.5 text-xs">
+                <p className="font-mono text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums">
                   {simResult.model} · {simResult.latencyMs} ms
                 </p>
-                <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-zinc-800 dark:text-zinc-200">
+                <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-[#1E2538] dark:text-[#E5E7EB]">
                   {simResult.reply}
                 </p>
               </div>
             )}
           </div>
 
-          <div className="lg:col-span-7 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6">
-            <div className="flex items-center justify-between gap-2 border-b border-zinc-200 dark:border-white/10 pb-3">
-              <h4 className="text-sm font-semibold text-zinc-950 dark:text-white">
+          <div className="lg:col-span-7 rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E3E6EE] dark:border-white/10 pb-3">
+              <h4 className="font-display text-base font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                 Recent WhatsApp Webhook Events
               </h4>
-              <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
+              <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                 {status?.recentEvents.length ?? 0} logged
               </span>
             </div>
 
             {!status || status.recentEvents.length === 0 ? (
-              <div className="py-10 text-center text-xs text-zinc-500">
+              <div className="py-10 text-center text-xs text-[#6B7280] dark:text-[#7B8498]">
                 No WhatsApp events yet. Send a preview turn or message your
                 configured WhatsApp number once secrets are set.
               </div>
@@ -688,7 +676,7 @@ export function WhatsappChannelPanel() {
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-zinc-200 dark:border-white/10 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                    <tr className="border-b border-[#E3E6EE] dark:border-white/10 text-[11px] font-semibold text-[#6B7280] dark:text-[#7B8498]">
                       <th className="py-2 pr-3">Sender</th>
                       <th className="py-2 pr-3">Type</th>
                       <th className="py-2 pr-3">Status</th>
@@ -696,36 +684,36 @@ export function WhatsappChannelPanel() {
                       <th className="py-2 text-right">Time</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+                  <tbody className="divide-y divide-[#E3E6EE] dark:divide-white/10">
                     {status.recentEvents.map((ev) => (
                       <tr
                         key={ev.messageId}
-                        className="h-10 hover:bg-zinc-50 dark:hover:bg-white/[0.02]"
+                        className="h-10 hover:bg-[#FFFFFF] dark:hover:bg-white/[0.02]"
                       >
-                        <td className="py-2 pr-3 font-mono text-[11px] text-zinc-900 dark:text-zinc-200 tabular-nums">
+                        <td className="py-2 pr-3 font-mono text-[11px] text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                           {ev.waPhoneMasked}
                         </td>
-                        <td className="py-2 pr-3 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
+                        <td className="py-2 pr-3 font-mono text-[11px] text-[#4E5668] dark:text-[#9CA5B8]">
                           {ev.messageType}
                         </td>
                         <td className="py-2 pr-3">
                           <span
                             className={cn(
-                              "font-mono text-[10px] font-semibold uppercase",
+                              "text-[11px] font-semibold",
                               ev.status === "replied" || ev.status === "linked"
-                                ? "text-emerald-600 dark:text-emerald-400"
+                                ? "text-emerald-700 dark:text-emerald-400"
                                 : ev.status === "failed"
-                                ? "text-rose-500"
-                                : "text-amber-600 dark:text-amber-400"
+                                ? "text-rose-600 dark:text-rose-400"
+                                : "text-[#2836D8] dark:text-[#5B76FF]"
                             )}
                           >
                             {ev.status}
                           </span>
                         </td>
-                        <td className="py-2 pr-3 text-right font-mono text-[11px] text-zinc-600 dark:text-zinc-400 tabular-nums">
+                        <td className="py-2 pr-3 text-right font-mono text-[11px] text-[#4E5668] dark:text-[#9CA5B8] tabular-nums">
                           {ev.latencyMs ? `${ev.latencyMs} ms` : "—"}
                         </td>
-                        <td className="py-2 text-right font-mono text-[11px] text-zinc-500 tabular-nums">
+                        <td className="py-2 text-right font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                           {new Date(ev.createdAt).toLocaleTimeString([], {
                             hour: "2-digit",
                             minute: "2-digit",

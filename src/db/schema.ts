@@ -1,12 +1,14 @@
 import { relations } from "drizzle-orm";
 import {
   boolean,
+  index,
   integer,
   jsonb,
   pgTable,
   serial,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
@@ -19,36 +21,49 @@ export const users = pgTable("users", {
   role: text("role").notNull().default("member"),
   monthlyQuotaTokens: integer("monthly_quota_tokens").notNull().default(250000),
   bonusQuotaTokens: integer("bonus_quota_tokens").notNull().default(0),
+  paidTokensBalance: integer("paid_tokens_balance").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const chatSessions = pgTable("chat_sessions", {
-  id: text("id").primaryKey(),
-  userUid: text("user_uid")
-    .notNull()
-    .references(() => users.uid, { onDelete: "cascade" }),
-  title: text("title").notNull(),
-  language: text("language").notNull().default("Auto"),
-  modelId: text("model_id").notNull().default("wurie-llm-70b"),
-  channel: text("channel").notNull().default("web"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+export const chatSessions = pgTable(
+  "chat_sessions",
+  {
+    id: text("id").primaryKey(),
+    userUid: text("user_uid")
+      .notNull()
+      .references(() => users.uid, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    language: text("language").notNull().default("Auto"),
+    modelId: text("model_id").notNull().default("wurie-llm-70b"),
+    channel: text("channel").notNull().default("web"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("chat_sessions_user_updated_idx").on(table.userUid, table.updatedAt),
+  ]
+);
 
-export const chatMessages = pgTable("chat_messages", {
-  id: text("id").primaryKey(),
-  sessionId: text("session_id")
-    .notNull()
-    .references(() => chatSessions.id, { onDelete: "cascade" }),
-  role: text("role").notNull(),
-  content: text("content").notNull(),
-  language: text("language").notNull().default("Auto"),
-  model: text("model"),
-  latencyMs: integer("latency_ms"),
-  tokensUsed: integer("tokens_used"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => chatSessions.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    content: text("content").notNull(),
+    language: text("language").notNull().default("Auto"),
+    model: text("model"),
+    latencyMs: integer("latency_ms"),
+    tokensUsed: integer("tokens_used"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("chat_messages_session_created_idx").on(table.sessionId, table.createdAt),
+  ]
+);
 
 export const apiKeys = pgTable("api_keys", {
   id: text("id").primaryKey(),
@@ -67,22 +82,29 @@ export const apiKeys = pgTable("api_keys", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const usageLogs = pgTable("usage_logs", {
-  id: serial("id").primaryKey(),
-  userUid: text("user_uid").references(() => users.uid, { onDelete: "set null" }),
-  apiKeyId: text("api_key_id").references(() => apiKeys.id, {
-    onDelete: "set null",
-  }),
-  endpoint: text("endpoint").notNull(),
-  modelId: text("model_id").notNull(),
-  authMode: text("auth_mode").notNull().default("web_sandbox"),
-  statusCode: integer("status_code").notNull(),
-  latencyMs: integer("latency_ms").notNull(),
-  promptTokens: integer("prompt_tokens").notNull().default(0),
-  completionTokens: integer("completion_tokens").notNull().default(0),
-  totalTokens: integer("total_tokens").notNull().default(0),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+export const usageLogs = pgTable(
+  "usage_logs",
+  {
+    id: serial("id").primaryKey(),
+    userUid: text("user_uid").references(() => users.uid, { onDelete: "set null" }),
+    apiKeyId: text("api_key_id").references(() => apiKeys.id, {
+      onDelete: "set null",
+    }),
+    endpoint: text("endpoint").notNull(),
+    modelId: text("model_id").notNull(),
+    authMode: text("auth_mode").notNull().default("web_sandbox"),
+    statusCode: integer("status_code").notNull(),
+    latencyMs: integer("latency_ms").notNull(),
+    promptTokens: integer("prompt_tokens").notNull().default(0),
+    completionTokens: integer("completion_tokens").notNull().default(0),
+    totalTokens: integer("total_tokens").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("usage_logs_user_created_idx").on(table.userUid, table.createdAt),
+    index("usage_logs_created_idx").on(table.createdAt),
+  ]
+);
 
 export const docExtractions = pgTable("doc_extractions", {
   id: text("id").primaryKey(),
@@ -138,43 +160,86 @@ export const whatsappPairingCodes = pgTable("whatsapp_pairing_codes", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const whatsappEvents = pgTable("whatsapp_events", {
-  messageId: text("message_id").primaryKey(),
-  waPhoneHash: text("wa_phone_hash").notNull(),
-  waPhoneMasked: text("wa_phone_masked").notNull(),
-  userUid: text("user_uid").references(() => users.uid, { onDelete: "set null" }),
-  messageType: text("message_type").notNull(),
-  status: text("status").notNull().default("processing"),
-  latencyMs: integer("latency_ms"),
-  errorDetail: text("error_detail"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+export const whatsappEvents = pgTable(
+  "whatsapp_events",
+  {
+    messageId: text("message_id").primaryKey(),
+    waPhoneHash: text("wa_phone_hash").notNull(),
+    waPhoneMasked: text("wa_phone_masked").notNull(),
+    userUid: text("user_uid").references(() => users.uid, { onDelete: "set null" }),
+    messageType: text("message_type").notNull(),
+    status: text("status").notNull().default("processing"),
+    latencyMs: integer("latency_ms"),
+    errorDetail: text("error_detail"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("whatsapp_events_created_idx").on(table.createdAt)]
+);
 
-export const rateLimitBuckets = pgTable("rate_limit_buckets", {
-  bucketKey: text("bucket_key").primaryKey(),
-  count: integer("count").notNull().default(1),
-  windowResetAt: timestamp("window_reset_at").notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+export const rateLimitBuckets = pgTable(
+  "rate_limit_buckets",
+  {
+    bucketKey: text("bucket_key").primaryKey(),
+    count: integer("count").notNull().default(1),
+    windowResetAt: timestamp("window_reset_at").notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [index("rate_limit_reset_idx").on(table.windowResetAt)]
+);
 
-export const languageContributions = pgTable("language_contributions", {
-  id: text("id").primaryKey(),
-  userUid: text("user_uid")
-    .notNull()
-    .references(() => users.uid, { onDelete: "cascade" }),
-  language: text("language").notNull(),
-  sourceText: text("source_text").notNull(),
-  correctedText: text("corrected_text").notNull(),
-  contextNotes: text("context_notes").notNull().default(""),
-  audioBase64: text("audio_base64"),
-  audioMimeType: text("audio_mime_type"),
-  hasAudio: boolean("has_audio").notNull().default(false),
-  tokensAwarded: integer("tokens_awarded").notNull().default(0),
-  status: text("status").notNull().default("verified"),
-  reviewedBy: text("reviewed_by"),
-  reviewedAt: timestamp("reviewed_at"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+export const languageContributions = pgTable(
+  "language_contributions",
+  {
+    id: text("id").primaryKey(),
+    userUid: text("user_uid")
+      .notNull()
+      .references(() => users.uid, { onDelete: "cascade" }),
+    language: text("language").notNull(),
+    sourceText: text("source_text").notNull(),
+    correctedText: text("corrected_text").notNull(),
+    contextNotes: text("context_notes").notNull().default(""),
+    audioBase64: text("audio_base64"),
+    audioMimeType: text("audio_mime_type"),
+    hasAudio: boolean("has_audio").notNull().default(false),
+    tokensAwarded: integer("tokens_awarded").notNull().default(0),
+    status: text("status").notNull().default("verified"),
+    upvotesCount: integer("upvotes_count").notNull().default(0),
+    flagsCount: integer("flags_count").notNull().default(0),
+    reviewedBy: text("reviewed_by"),
+    reviewedAt: timestamp("reviewed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("lang_contrib_lang_status_idx").on(
+      table.language,
+      table.status,
+      table.createdAt
+    ),
+    index("lang_contrib_user_created_idx").on(table.userUid, table.createdAt),
+  ]
+);
+
+export const dialectReviews = pgTable(
+  "dialect_reviews",
+  {
+    id: text("id").primaryKey(),
+    contributionId: text("contribution_id")
+      .notNull()
+      .references(() => languageContributions.id, { onDelete: "cascade" }),
+    reviewerUid: text("reviewer_uid")
+      .notNull()
+      .references(() => users.uid, { onDelete: "cascade" }),
+    vote: text("vote").notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("dialect_reviews_contrib_reviewer_uidx").on(
+      table.contributionId,
+      table.reviewerUid
+    ),
+  ]
+);
 
 export const organizations = pgTable("organizations", {
   id: text("id").primaryKey(),
@@ -221,57 +286,254 @@ export const agentWorkflows = pgTable("agent_workflows", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const agentSchedules = pgTable("agent_schedules", {
+export const agentSchedules = pgTable(
+  "agent_schedules",
+  {
+    id: text("id").primaryKey(),
+    userUid: text("user_uid")
+      .notNull()
+      .references(() => users.uid, { onDelete: "cascade" }),
+    orgId: text("org_id").references(() => organizations.id, {
+      onDelete: "set null",
+    }),
+    name: text("name").notNull(),
+    goal: text("goal").notNull(),
+    language: text("language").notNull().default("Auto"),
+    cadence: text("cadence").notNull().default("daily"),
+    runHourUtc: integer("run_hour_utc").notNull().default(7),
+    deliverWhatsapp: boolean("deliver_whatsapp").notNull().default(false),
+    deliverWebhook: boolean("deliver_webhook").notNull().default(true),
+    useWebSearch: boolean("use_web_search").notNull().default(true),
+    enabled: boolean("enabled").notNull().default(true),
+    lastRunAt: timestamp("last_run_at"),
+    nextRunAt: timestamp("next_run_at").notNull(),
+    lastStatus: text("last_status").notNull().default("scheduled"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("agent_schedules_due_idx").on(table.enabled, table.nextRunAt),
+    index("agent_schedules_user_idx").on(table.userUid, table.nextRunAt),
+  ]
+);
+
+export const agentRuns = pgTable(
+  "agent_runs",
+  {
+    id: text("id").primaryKey(),
+    userUid: text("user_uid").references(() => users.uid, { onDelete: "set null" }),
+    workflowId: text("workflow_id").references(() => agentWorkflows.id, {
+      onDelete: "set null",
+    }),
+    channel: text("channel").notNull().default("web"),
+    goal: text("goal").notNull(),
+    detectedLanguage: text("detected_language").notNull().default("Auto"),
+    stepsJson: jsonb("steps_json")
+      .$type<
+        Array<{
+          agent: string;
+          role: string;
+          status: "completed" | "skipped" | "failed";
+          summary: string;
+          latencyMs: number;
+        }>
+      >()
+      .notNull(),
+    extractedJson: jsonb("extracted_json").$type<Record<string, unknown> | null>(),
+    canvasReportHtml: text("canvas_report_html"),
+    webhookStatus: text("webhook_status").notNull().default("not_configured"),
+    finalReply: text("final_reply").notNull(),
+    totalLatencyMs: integer("total_latency_ms").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("agent_runs_user_created_idx").on(table.userUid, table.createdAt)]
+);
+
+export const knowledgeBases = pgTable(
+  "knowledge_bases",
+  {
+    id: text("id").primaryKey(),
+    userUid: text("user_uid")
+      .notNull()
+      .references(() => users.uid, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    docCount: integer("doc_count").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [index("kb_user_updated_idx").on(table.userUid, table.updatedAt)]
+);
+
+export const knowledgeDocuments = pgTable(
+  "knowledge_documents",
+  {
+    id: text("id").primaryKey(),
+    kbId: text("kb_id")
+      .notNull()
+      .references(() => knowledgeBases.id, { onDelete: "cascade" }),
+    userUid: text("user_uid")
+      .notNull()
+      .references(() => users.uid, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    mimeType: text("mime_type").notNull().default("text/plain"),
+    charCount: integer("char_count").notNull().default(0),
+    chunkCount: integer("chunk_count").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("kb_docs_kb_user_idx").on(table.kbId, table.userUid)]
+);
+
+export const knowledgeChunks = pgTable(
+  "knowledge_chunks",
+  {
+    id: text("id").primaryKey(),
+    kbId: text("kb_id")
+      .notNull()
+      .references(() => knowledgeBases.id, { onDelete: "cascade" }),
+    docId: text("doc_id")
+      .notNull()
+      .references(() => knowledgeDocuments.id, { onDelete: "cascade" }),
+    userUid: text("user_uid")
+      .notNull()
+      .references(() => users.uid, { onDelete: "cascade" }),
+    chunkIndex: integer("chunk_index").notNull(),
+    content: text("content").notNull(),
+    keywords: text("keywords").notNull().default(""),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("kb_chunks_kb_user_idx").on(
+      table.kbId,
+      table.userUid,
+      table.chunkIndex
+    ),
+  ]
+);
+
+export const publicAgentLinks = pgTable("public_agent_links", {
   id: text("id").primaryKey(),
+  workflowId: text("workflow_id")
+    .notNull()
+    .unique()
+    .references(() => agentWorkflows.id, { onDelete: "cascade" }),
   userUid: text("user_uid")
     .notNull()
     .references(() => users.uid, { onDelete: "cascade" }),
-  orgId: text("org_id").references(() => organizations.id, {
-    onDelete: "set null",
-  }),
-  name: text("name").notNull(),
-  goal: text("goal").notNull(),
-  language: text("language").notNull().default("Auto"),
-  cadence: text("cadence").notNull().default("daily"),
-  runHourUtc: integer("run_hour_utc").notNull().default(7),
-  deliverWhatsapp: boolean("deliver_whatsapp").notNull().default(false),
-  deliverWebhook: boolean("deliver_webhook").notNull().default(true),
-  useWebSearch: boolean("use_web_search").notNull().default(true),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  welcomeMessage: text("welcome_message")
+    .notNull()
+    .default(
+      "Ask our autonomous intake desk in English, French, Pular, Susu, or Maninka."
+    ),
+  allowedLanguages: text("allowed_languages")
+    .notNull()
+    .default("Auto,English,French,Pular,Susu,Maninka"),
+  accentColor: text("accent_color").notNull().default("#2836D8"),
+  knowledgeBaseId: text("knowledge_base_id").references(
+    () => knowledgeBases.id,
+    { onDelete: "set null" }
+  ),
   enabled: boolean("enabled").notNull().default(true),
-  lastRunAt: timestamp("last_run_at"),
-  nextRunAt: timestamp("next_run_at").notNull(),
-  lastStatus: text("last_status").notNull().default("scheduled"),
+  totalRuns: integer("total_runs").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const agentRuns = pgTable("agent_runs", {
+export const benchVotes = pgTable(
+  "bench_votes",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id").notNull(),
+    winnerChoice: text("winner_choice").notNull(),
+    voterHash: text("voter_hash").notNull(),
+    voteDay: text("vote_day").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("bench_votes_case_voter_day_uidx").on(
+      table.caseId,
+      table.voterHash,
+      table.voteDay
+    ),
+    index("bench_votes_case_idx").on(table.caseId),
+  ]
+);
+
+export const sponsorCampaigns = pgTable(
+  "sponsor_campaigns",
+  {
+    id: text("id").primaryKey(),
+    sponsorName: text("sponsor_name").notNull(),
+    headline: text("headline").notNull(),
+    bodyText: text("body_text").notNull(),
+    ctaLabel: text("cta_label").notNull().default("Learn more"),
+    targetUrl: text("target_url").notNull(),
+    categoryTag: text("category_tag").notNull().default("general"),
+    languageTag: text("language_tag").notNull().default("all"),
+    active: boolean("active").notNull().default(true),
+    priority: integer("priority").notNull().default(10),
+    impressionsCount: integer("impressions_count").notNull().default(0),
+    clicksCount: integer("clicks_count").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("sponsor_campaigns_active_idx").on(
+      table.active,
+      table.priority,
+      table.categoryTag
+    ),
+  ]
+);
+
+export const monetizationConfig = pgTable("monetization_config", {
   id: text("id").primaryKey(),
-  userUid: text("user_uid").references(() => users.uid, { onDelete: "set null" }),
-  workflowId: text("workflow_id").references(() => agentWorkflows.id, {
-    onDelete: "set null",
-  }),
-  channel: text("channel").notNull().default("web"),
-  goal: text("goal").notNull(),
-  detectedLanguage: text("detected_language").notNull().default("Auto"),
-  stepsJson: jsonb("steps_json")
-    .$type<
-      Array<{
-        agent: string;
-        role: string;
-        status: "completed" | "skipped" | "failed";
-        summary: string;
-        latencyMs: number;
-      }>
-    >()
-    .notNull(),
-  extractedJson: jsonb("extracted_json").$type<Record<string, unknown> | null>(),
-  canvasReportHtml: text("canvas_report_html"),
-  webhookStatus: text("webhook_status").notNull().default("not_configured"),
-  finalReply: text("final_reply").notNull(),
-  totalLatencyMs: integer("total_latency_ms").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  directSponsorsEnabled: boolean("direct_sponsors_enabled")
+    .notNull()
+    .default(true),
+  adsenseEnabled: boolean("adsense_enabled").notNull().default(false),
+  adsenseClientId: text("adsense_client_id").notNull().default(""),
+  adsenseSlotId: text("adsense_slot_id").notNull().default(""),
+  orangeMerchantCode: text("orange_merchant_code").notNull().default(""),
+  orangeMerchantName: text("orange_merchant_name")
+    .notNull()
+    .default("WurieGroup SAS"),
+  updatedByEmail: text("updated_by_email"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const paymentOrders = pgTable(
+  "payment_orders",
+  {
+    id: text("id").primaryKey(),
+    orderRef: text("order_ref").notNull().unique(),
+    userUid: text("user_uid")
+      .notNull()
+      .references(() => users.uid, { onDelete: "cascade" }),
+    provider: text("provider").notNull().default("orange_money_guinea"),
+    packId: text("pack_id").notNull(),
+    amountGnf: integer("amount_gnf").notNull(),
+    tokensCredit: integer("tokens_credit").notNull(),
+    grantsGrowthPlan: boolean("grants_growth_plan").notNull().default(false),
+    phoneMasked: text("phone_masked").notNull(),
+    phoneHash: text("phone_hash").notNull(),
+    mode: text("mode").notNull().default("ussd_manual"),
+    payToken: text("pay_token"),
+    notifTokenHash: text("notif_token_hash"),
+    ussdReceiptRef: text("ussd_receipt_ref"),
+    status: text("status").notNull().default("pending"),
+    reviewedByEmail: text("reviewed_by_email"),
+    paidAt: timestamp("paid_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("payment_orders_user_created_idx").on(table.userUid, table.createdAt),
+    index("payment_orders_status_created_idx").on(table.status, table.createdAt),
+  ]
+);
 
 export const usersRelations = relations(users, ({ many, one }) => ({
   chatSessions: many(chatSessions),
@@ -283,11 +545,14 @@ export const usersRelations = relations(users, ({ many, one }) => ({
   whatsappPairingCodes: many(whatsappPairingCodes),
   whatsappEvents: many(whatsappEvents),
   languageContributions: many(languageContributions),
+  dialectReviews: many(dialectReviews),
   ownedOrganizations: many(organizations),
   orgMemberships: many(orgMembers, { relationName: "memberUser" }),
   agentWorkflows: many(agentWorkflows),
   agentSchedules: many(agentSchedules),
   agentRuns: many(agentRuns),
+  knowledgeBases: many(knowledgeBases),
+  publicAgentLinks: many(publicAgentLinks),
 }));
 
 export const organizationsRelations = relations(
@@ -377,13 +642,25 @@ export const whatsappEventsRelations = relations(whatsappEvents, ({ one }) => ({
 
 export const languageContributionsRelations = relations(
   languageContributions,
-  ({ one }) => ({
+  ({ one, many }) => ({
     user: one(users, {
       fields: [languageContributions.userUid],
       references: [users.uid],
     }),
+    reviews: many(dialectReviews),
   })
 );
+
+export const dialectReviewsRelations = relations(dialectReviews, ({ one }) => ({
+  contribution: one(languageContributions, {
+    fields: [dialectReviews.contributionId],
+    references: [languageContributions.id],
+  }),
+  reviewer: one(users, {
+    fields: [dialectReviews.reviewerUid],
+    references: [users.uid],
+  }),
+}));
 
 export const agentWorkflowsRelations = relations(
   agentWorkflows,
@@ -393,6 +670,7 @@ export const agentWorkflowsRelations = relations(
       references: [users.uid],
     }),
     runs: many(agentRuns),
+    publicLink: one(publicAgentLinks),
   })
 );
 
@@ -417,4 +695,69 @@ export const agentRunsRelations = relations(agentRuns, ({ one }) => ({
     references: [agentWorkflows.id],
   }),
 }));
+
+export const knowledgeBasesRelations = relations(
+  knowledgeBases,
+  ({ one, many }) => ({
+    user: one(users, {
+      fields: [knowledgeBases.userUid],
+      references: [users.uid],
+    }),
+    documents: many(knowledgeDocuments),
+    chunks: many(knowledgeChunks),
+    publicLinks: many(publicAgentLinks),
+  })
+);
+
+export const knowledgeDocumentsRelations = relations(
+  knowledgeDocuments,
+  ({ one, many }) => ({
+    knowledgeBase: one(knowledgeBases, {
+      fields: [knowledgeDocuments.kbId],
+      references: [knowledgeBases.id],
+    }),
+    user: one(users, {
+      fields: [knowledgeDocuments.userUid],
+      references: [users.uid],
+    }),
+    chunks: many(knowledgeChunks),
+  })
+);
+
+export const knowledgeChunksRelations = relations(
+  knowledgeChunks,
+  ({ one }) => ({
+    knowledgeBase: one(knowledgeBases, {
+      fields: [knowledgeChunks.kbId],
+      references: [knowledgeBases.id],
+    }),
+    document: one(knowledgeDocuments, {
+      fields: [knowledgeChunks.docId],
+      references: [knowledgeDocuments.id],
+    }),
+    user: one(users, {
+      fields: [knowledgeChunks.userUid],
+      references: [users.uid],
+    }),
+  })
+);
+
+export const publicAgentLinksRelations = relations(
+  publicAgentLinks,
+  ({ one }) => ({
+    workflow: one(agentWorkflows, {
+      fields: [publicAgentLinks.workflowId],
+      references: [agentWorkflows.id],
+    }),
+    user: one(users, {
+      fields: [publicAgentLinks.userUid],
+      references: [users.uid],
+    }),
+    knowledgeBase: one(knowledgeBases, {
+      fields: [publicAgentLinks.knowledgeBaseId],
+      references: [knowledgeBases.id],
+    }),
+  })
+);
+
 

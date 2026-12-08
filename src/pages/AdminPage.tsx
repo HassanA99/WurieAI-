@@ -1,24 +1,19 @@
 import * as React from "react";
 import {
   ArrowRight,
-  Bot,
   CheckCircle2,
   Download,
   Flag,
-  KeyRound,
-  Lock,
   LogIn,
-  Mic,
   RefreshCw,
-  ShieldAlert,
-  ShieldCheck,
-  Users,
   Volume2,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/src/components/ui/button";
 import { WurieLogo } from "@/src/components/WurieLogo";
+import { AdminSponsorsPanel } from "@/src/components/AdminSponsorsPanel";
+import { AdminPaymentsPanel } from "@/src/components/AdminPaymentsPanel";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { cn } from "@/src/lib/utils";
 
@@ -264,18 +259,18 @@ export function AdminPage() {
   };
 
   return (
-    <div className="min-h-[82vh] bg-white dark:bg-[#050507]">
-      <section className="border-b border-zinc-200 dark:border-white/10">
+    <div className="min-h-[82vh] bg-[#FAFAFB] text-[#0F1420] dark:bg-[#090A0E] dark:text-[#F4F6FA]">
+      <section className="border-b border-[#E3E6EE] dark:border-white/10">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
             <div className="flex items-center gap-4">
               <WurieLogo size="lg" showWordmark={false} />
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#45148E] dark:text-violet-400">
-                  WurieGroup · Founder Command Console
+                <p className="text-xs font-medium text-[#2836D8] dark:text-[#5B76FF]">
+                  WurieGroup · Founder Console
                 </p>
-                <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-                  Dialect Dataset &amp; Sovereign Ops
+                <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
+                  Dialect Dataset &amp; Operations
                 </h1>
               </div>
             </div>
@@ -283,7 +278,7 @@ export function AdminPage() {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 to="/about"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-white/10 px-3.5 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] px-3.5 py-2 text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA] hover:bg-[#F3F4F8] dark:hover:bg-white/5 transition-colors"
               >
                 <span>Pilot Triage Desk</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -309,21 +304,24 @@ export function AdminPage() {
 
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         {!user ? (
-          <div className="mx-auto max-w-lg rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#0A0A0E] p-8 text-center">
-            <Lock className="mx-auto h-8 w-8 text-[#45148E] dark:text-violet-400" />
-            <h2 className="mt-4 font-display text-xl font-bold text-zinc-950 dark:text-white">
+          <div className="mx-auto max-w-lg rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-8 text-center">
+            <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+              Restricted Access
+            </p>
+            <h2 className="mt-3 font-display text-2xl font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
               Founder Authentication Required
             </h2>
-            <p className="mt-2 text-sm text-zinc-600 dark:text-[#A1A1AA]">
+            <p className="mt-2.5 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
               Sign in with your verified founder account (
-              <span className="font-mono text-xs text-zinc-900 dark:text-zinc-200">
+              <span className="font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA]">
                 hassana.diallo.wuuri@gmail.com
               </span>{" "}
               or <span className="font-mono text-xs">@wurieai.com</span>) to
-              moderate community dialect audio and export datasets.
+              review community dialect audio and export datasets.
             </p>
             <Button
               type="button"
+              variant="accent"
               onClick={signInWithGoogle}
               disabled={signingIn}
               className="mt-6"
@@ -333,18 +331,20 @@ export function AdminPage() {
             </Button>
           </div>
         ) : accessState === "forbidden" ? (
-          <div className="mx-auto max-w-lg rounded-2xl border border-rose-500/25 bg-rose-500/5 p-8 text-center">
-            <ShieldAlert className="mx-auto h-8 w-8 text-rose-500" />
-            <h2 className="mt-4 font-display text-xl font-bold text-zinc-950 dark:text-white">
+          <div className="mx-auto max-w-lg rounded-3xl border border-rose-600/25 bg-rose-600/5 p-8 text-center">
+            <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              Unauthorized
+            </p>
+            <h2 className="mt-3 font-display text-2xl font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
               Restricted Founder Workspace
             </h2>
-            <p className="mt-2 text-sm text-zinc-600 dark:text-[#A1A1AA]">
+            <p className="mt-2 text-sm text-[#4E5668] dark:text-[#9CA5B8]">
               Signed in as{" "}
-              <span className="font-mono text-xs text-zinc-900 dark:text-zinc-200">
+              <span className="font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA]">
                 {user.email}
               </span>
-              . Platform-wide telemetry and dialect dataset exports require a
-              verified founder or WurieAI lab operator account.
+              . Platform-wide metrics and dialect dataset exports require a
+              verified founder or operator account.
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <Link to="/platform">
@@ -357,9 +357,9 @@ export function AdminPage() {
             {/* Founder Identity Strip + Overview KPIs */}
             {overview && (
               <>
-                <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#0A0A0E] p-4 sm:flex-row sm:items-center">
+                <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] p-4 sm:flex-row sm:items-center">
                   <div className="flex items-center gap-3.5">
-                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl ring-1 ring-[#45148E]/30 bg-zinc-950">
+                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl ring-1 ring-[#2836D8]/25 bg-[#0F1420]">
                       <img
                         src="/assets/aistudio/FB_IMG_1794265359780_654c77fb.jpg"
                         alt="Hassana Diallo"
@@ -368,70 +368,69 @@ export function AdminPage() {
                       />
                     </div>
                     <div>
-                      <p className="flex items-center gap-1.5 text-sm font-semibold text-zinc-950 dark:text-white">
-                        <span>{user.displayName || "Hassana Diallo"}</span>
-                        <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                      <p className="text-sm font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                        {user.displayName || "Hassana Diallo"}
                       </p>
-                      <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {user.email} · Verified Founder &amp; Operator Access
+                      <p className="font-mono text-[11px] text-[#4E5668] dark:text-[#9CA5B8]">
+                        {user.email} · Verified Founder Access
                       </p>
                     </div>
                   </div>
-                  <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <p className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                     Dataset exports scrub user IDs and emails automatically
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0E] p-5">
-                    <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                  <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-5">
+                    <div className="flex items-center justify-between text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                       <span>Registered Users</span>
-                      <Users className="h-4 w-4 text-[#45148E] dark:text-violet-400" />
+                      <span className="font-mono text-[11px] text-[#2836D8] dark:text-[#5B76FF]">01</span>
                     </div>
-                    <p className="mt-3 font-mono text-2xl font-bold text-zinc-950 dark:text-white tabular-nums">
+                    <p className="mt-3 font-mono text-2xl font-bold text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                       {overview.usersCount.toLocaleString()}
                     </p>
-                    <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                      Verified Firebase accounts
+                    <p className="mt-1 text-xs text-[#6B7280] dark:text-[#7B8498]">
+                      Verified accounts
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0E] p-5">
-                    <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                      <span>Token Factory Traffic</span>
-                      <KeyRound className="h-4 w-4 text-[#45148E] dark:text-violet-400" />
+                  <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-5">
+                    <div className="flex items-center justify-between text-xs text-[#4E5668] dark:text-[#9CA5B8]">
+                      <span>API Gateway Traffic</span>
+                      <span className="font-mono text-[11px] text-[#2836D8] dark:text-[#5B76FF]">02</span>
                     </div>
-                    <p className="mt-3 font-mono text-2xl font-bold text-zinc-950 dark:text-white tabular-nums">
+                    <p className="mt-3 font-mono text-2xl font-bold text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                       {overview.totalRequests.toLocaleString()}
                     </p>
-                    <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+                    <p className="mt-1 font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                       {overview.activeApiKeys} active keys ·{" "}
                       {overview.totalTokens.toLocaleString()} tok
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0E] p-5">
-                    <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                      <span>Dialect Flywheel</span>
-                      <Mic className="h-4 w-4 text-emerald-500" />
+                  <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-5">
+                    <div className="flex items-center justify-between text-xs text-[#4E5668] dark:text-[#9CA5B8]">
+                      <span>Dialect Contributions</span>
+                      <span className="font-mono text-[11px] text-[#2836D8] dark:text-[#5B76FF]">03</span>
                     </div>
-                    <p className="mt-3 font-mono text-2xl font-bold text-zinc-950 dark:text-white tabular-nums">
+                    <p className="mt-3 font-mono text-2xl font-bold text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                       {overview.totalContributions.toLocaleString()}
                     </p>
-                    <p className="mt-1 font-mono text-[11px] text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    <p className="mt-1 font-mono text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums">
                       {overview.totalAudioClips} audio clips recorded
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0E] p-5">
-                    <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                      <span>Agents &amp; Enterprise Pilots</span>
-                      <Bot className="h-4 w-4 text-emerald-500" />
+                  <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-5">
+                    <div className="flex items-center justify-between text-xs text-[#4E5668] dark:text-[#9CA5B8]">
+                      <span>Workflows &amp; Pilots</span>
+                      <span className="font-mono text-[11px] text-[#2836D8] dark:text-[#5B76FF]">04</span>
                     </div>
-                    <p className="mt-3 font-mono text-2xl font-bold text-zinc-950 dark:text-white tabular-nums">
+                    <p className="mt-3 font-mono text-2xl font-bold text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                       {overview.totalAgentRuns.toLocaleString()}
                     </p>
-                    <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+                    <p className="mt-1 font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                       {overview.totalPilotRequests} pilot briefs logged
                     </p>
                   </div>
@@ -440,20 +439,20 @@ export function AdminPage() {
             )}
 
             {/* Dialect Moderation & Audio Review Queue */}
-            <div className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0E] p-6">
-              <div className="flex flex-col justify-between gap-4 border-b border-zinc-200 dark:border-white/10 pb-5 lg:flex-row lg:items-center">
+            <div className="rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6 sm:p-8">
+              <div className="flex flex-col justify-between gap-4 border-b border-[#E3E6EE] dark:border-white/10 pb-5 lg:flex-row lg:items-center">
                 <div>
-                  <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">
-                    Dialect Moderation &amp; Audio Review Queue
+                  <h2 className="font-display text-xl font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                    Dialect Review &amp; Audio Queue
                   </h2>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                     Audit native phrase corrections, listen to field voice
                     recordings, and export training-ready JSONL corpora.
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex items-center gap-1 border border-zinc-200 dark:border-white/10 rounded-lg p-1 bg-zinc-50 dark:bg-[#050507]">
+                  <div className="flex items-center gap-1 border border-[#CDD3E0] dark:border-white/10 rounded-xl p-1 bg-[#FFFFFF] dark:bg-[#090A0E]">
                     {STATUS_TABS.map((tab) => (
                       <button
                         key={tab}
@@ -463,10 +462,10 @@ export function AdminPage() {
                           void loadAdminConsole(tab);
                         }}
                         className={cn(
-                          "rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors cursor-pointer",
+                          "rounded-lg px-2.5 py-1 text-xs font-medium capitalize transition-colors cursor-pointer",
                           statusFilter === tab
-                            ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950"
-                            : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
+                            ? "bg-[#0F1420] text-[#FFFFFF] dark:bg-[#F4F6FA] dark:text-[#0F1420]"
+                            : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-white"
                         )}
                       >
                         {tab}
@@ -479,7 +478,7 @@ export function AdminPage() {
                       aria-label="Dataset export language"
                       value={exportLang}
                       onChange={(e) => setExportLang(e.target.value)}
-                      className="rounded-lg border border-zinc-200 dark:border-white/15 bg-zinc-50 dark:bg-[#050507] px-2.5 py-1.5 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                      className="rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E] px-2.5 py-1.5 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] focus:outline-none"
                     >
                       {EXPORT_LANGUAGES.map((l) => (
                         <option key={l} value={l}>
@@ -489,6 +488,7 @@ export function AdminPage() {
                     </select>
                     <Button
                       type="button"
+                      variant="accent"
                       size="sm"
                       onClick={() => void handleExportDataset()}
                       disabled={exporting}
@@ -503,11 +503,11 @@ export function AdminPage() {
               </div>
 
               {contributions.length === 0 ? (
-                <div className="py-10 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                <div className="py-10 text-center text-xs text-[#6B7280] dark:text-[#7B8498]">
                   No dialect contributions match the selected status filter.
                 </div>
               ) : (
-                <div className="mt-4 divide-y divide-zinc-200 dark:divide-white/10">
+                <div className="mt-4 divide-y divide-[#E3E6EE] dark:divide-white/10">
                   {contributions.map((item) => (
                     <div
                       key={item.id}
@@ -515,31 +515,31 @@ export function AdminPage() {
                     >
                       <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-semibold text-[#45148E] dark:text-violet-400">
+                          <span className="font-semibold text-[#2836D8] dark:text-[#5B76FF]">
                             {item.language}
                           </span>
-                          <span className="text-zinc-400">·</span>
+                          <span className="text-[#7B8498]">·</span>
                           <span
                             className={cn(
-                              "font-mono text-[11px] uppercase",
+                              "font-mono text-xs",
                               item.status === "approved"
-                                ? "text-emerald-600 dark:text-emerald-400"
+                                ? "text-emerald-700 dark:text-emerald-400"
                                 : item.status === "flagged"
-                                ? "text-rose-500"
-                                : "text-zinc-500 dark:text-zinc-400"
+                                ? "text-rose-600 dark:text-rose-400"
+                                : "text-[#6B7280] dark:text-[#7B8498]"
                             )}
                           >
                             {item.status}
                           </span>
-                          <span className="text-zinc-400">·</span>
-                          <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+                          <span className="text-[#7B8498]">·</span>
+                          <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                             {new Date(item.createdAt).toLocaleDateString()} · +
                             {item.tokensAwarded.toLocaleString()} tok
                           </span>
                           {(item.contributorName || item.contributorEmail) && (
                             <>
-                              <span className="text-zinc-400">·</span>
-                              <span className="text-zinc-500 dark:text-zinc-400">
+                              <span className="text-[#7B8498]">·</span>
+                              <span className="text-[#4E5668] dark:text-[#9CA5B8]">
                                 {item.contributorName || item.contributorEmail}
                               </span>
                             </>
@@ -547,26 +547,26 @@ export function AdminPage() {
                         </div>
 
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <div className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] p-3">
-                            <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                          <div className="rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-3">
+                            <p className="text-[11px] font-semibold text-[#6B7280] dark:text-[#7B8498]">
                               Source Prompt
                             </p>
-                            <p className="mt-1 text-xs text-zinc-800 dark:text-zinc-200">
+                            <p className="mt-1 text-xs text-[#1E2538] dark:text-[#E5E7EB]">
                               {item.sourceText}
                             </p>
                           </div>
-                          <div className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] p-3">
-                            <p className="font-mono text-[10px] uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                          <div className="rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-3">
+                            <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                               Verified Native Translation
                             </p>
-                            <p className="mt-1 text-xs font-medium text-zinc-950 dark:text-white">
+                            <p className="mt-1 text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                               {item.correctedText}
                             </p>
                           </div>
                         </div>
 
                         {item.contextNotes && (
-                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                          <p className="text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                             Context: {item.contextNotes}
                           </p>
                         )}
@@ -604,7 +604,7 @@ export function AdminPage() {
                           type="button"
                           size="sm"
                           variant={
-                            item.status === "approved" ? "default" : "outline"
+                            item.status === "approved" ? "accent" : "outline"
                           }
                           disabled={updatingId === item.id}
                           onClick={() =>
@@ -634,28 +634,28 @@ export function AdminPage() {
               )}
             </div>
 
-            {/* Recent Cross-Channel Agent Runs Audit */}
+            {/* Recent Cross-Channel Runs */}
             {overview && overview.recentAgentRuns.length > 0 && (
-              <div className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0E] p-6">
-                <h2 className="text-base font-semibold text-zinc-950 dark:text-white">
-                  Recent Multi-Agent Telemetry ({overview.recentAgentRuns.length})
+              <div className="rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6 sm:p-8">
+                <h2 className="font-display text-lg font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                  Recent Cross-Channel Workflow Runs ({overview.recentAgentRuns.length})
                 </h2>
-                <div className="mt-4 divide-y divide-zinc-200 dark:divide-white/10">
+                <div className="mt-4 divide-y divide-[#E3E6EE] dark:divide-white/10">
                   {overview.recentAgentRuns.map((run) => (
                     <div
                       key={run.id}
                       className="flex flex-col justify-between gap-2 py-3 text-xs sm:flex-row sm:items-center"
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-zinc-950 dark:text-white">
+                        <p className="truncate font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                           {run.goal}
                         </p>
-                        <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                        <p className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                           {run.channel} · {run.detectedLanguage} ·{" "}
                           {new Date(run.createdAt).toLocaleString()}
                         </p>
                       </div>
-                      <span className="shrink-0 font-mono text-[11px] text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      <span className="shrink-0 font-mono text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums">
                         {run.totalLatencyMs} ms · {run.webhookStatus}
                       </span>
                     </div>
@@ -663,6 +663,10 @@ export function AdminPage() {
                 </div>
               </div>
             )}
+
+            <AdminPaymentsPanel />
+
+            <AdminSponsorsPanel />
           </div>
         )}
       </section>

@@ -32,7 +32,6 @@ export function SgiVoiceRing({
       className="relative inline-flex items-center justify-center shrink-0"
       aria-hidden="true"
     >
-      {/* Reactive outer resonance halo (compositor transform + opacity only) */}
       <motion.div
         animate={{
           scale:
@@ -53,10 +52,9 @@ export function SgiVoiceRing({
             ? { duration: 0.08, ease: "linear" }
             : { duration: 1.4, repeat: Infinity, ease: "easeInOut" }
         }
-        className="absolute inset-0 rounded-full border border-[#45148E]/60 dark:border-violet-400/60 bg-[#45148E]/10 dark:bg-violet-500/15"
+        className="absolute inset-0 rounded-full border border-[#2836D8]/55 dark:border-[#5B76FF]/55 bg-[#2836D8]/10 dark:bg-[#4F68F6]/15"
       />
 
-      {/* Concentric harmonic SVG orbit */}
       <motion.svg
         viewBox="0 0 40 40"
         className="h-full w-full"
@@ -75,7 +73,7 @@ export function SgiVoiceRing({
           stroke="currentColor"
           strokeWidth="1.2"
           strokeDasharray={phase === "thinking" ? "16 8" : "none"}
-          className="text-[#45148E]/45 dark:text-violet-400/45"
+          className="text-[#2836D8]/55 dark:text-[#5B76FF]/55"
         />
         <motion.circle
           cx="20"
@@ -88,9 +86,9 @@ export function SgiVoiceRing({
               : { duration: 0.6, ease: "easeInOut" }
           }
           style={{ transformOrigin: "20px 20px" }}
-          className="fill-[#45148E] dark:fill-violet-400"
+          className="fill-[#2836D8] dark:fill-[#5B76FF]"
         />
-        <circle cx="20" cy="20" r="2.2" className="fill-white dark:fill-[#09090D]" />
+        <circle cx="20" cy="20" r="2.2" className="fill-[#FFFFFF] dark:fill-[#090A0E]" />
       </motion.svg>
     </div>
   );

@@ -4,23 +4,17 @@ import {
   AlertCircle,
   ArrowUp,
   AudioLines,
+  BookOpen,
   Check,
   ChevronDown,
   CloudOff,
-  Code2,
-  Coins,
   Copy,
   Download,
-  Eye,
-  FileBarChart2,
-  FileScan,
   FileText,
   Globe,
   Languages,
-  Layers,
   LogIn,
   MessageCircle,
-  MessageSquare,
   Mic,
   PanelLeft,
   Plus,
@@ -29,7 +23,6 @@ import {
   Search,
   Square,
   Trash2,
-  UploadCloud,
   Volume2,
   Workflow,
   X,
@@ -46,6 +39,8 @@ import { SgiVoiceRing } from "@/src/components/SgiVoiceRing";
 import { MarkdownText } from "@/src/components/MarkdownText";
 import { PWAInstallButton } from "@/src/components/PWAInstallButton";
 import { DialectContributeModal } from "@/src/components/DialectContributeModal";
+import { AudioDubbingStudio } from "@/src/components/AudioDubbingStudio";
+import { WuuriSponsorBar } from "@/src/components/WuuriSponsorBar";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useOnlineStatus } from "@/src/hooks/usePWA";
 import {
@@ -56,7 +51,7 @@ import {
 } from "@/src/lib/offlineQueue";
 import { cn } from "@/src/lib/utils";
 
-type DemoTab = "chat" | "doc";
+type DemoTab = "chat" | "doc" | "studio";
 type ChatLanguage =
   | "Auto"
   | "English"
@@ -64,6 +59,8 @@ type ChatLanguage =
   | "Pular"
   | "Susu"
   | "Maninka";
+
+type OutputScript = "Latin" | "Adlam" | "N'Ko";
 
 interface AttachmentItem {
   id: string;
@@ -91,8 +88,13 @@ interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   language: string;
+  outputScript?: OutputScript;
   model?: string;
   latencyMs?: number;
+  dialectGrounding?: {
+    count: number;
+    languages: string[];
+  };
   sources?: GroundingSource[];
   agentSteps?: AgentStepTrace[];
   agentReportHtml?: string;
@@ -127,28 +129,33 @@ const MODEL_OPTIONS = [
   { id: "wurie-3n-custom", label: "Wurie3n", detail: "Custom sovereign weights" },
 ];
 
-const STARTER_SUGGESTIONS = [
+const STARTER_SUGGESTIONS: {
+  num: string;
+  label: string;
+  prompt: string;
+  isDocTab?: boolean;
+}[] = [
   {
-    label: "Think through a problem",
-    icon: Layers,
+    num: "01",
+    label: "Draft clinic triage in Pular",
     prompt:
-      "Help me compare options and trade-offs for scaling a reliable system under intermittent connectivity.",
+      "Draft concise pediatric fever and malaria RDT triage instructions in Pular with Adlam script greeting.",
   },
   {
-    label: "Write or review code",
-    icon: Code2,
+    num: "02",
+    label: "Clear a berth manifest hold",
     prompt:
-      "Write a clean, resilient TypeScript rate-limiter and explain the edge cases.",
+      "Berth 3 container #CNK-408 is held pending Certificate of Origin. Outline clearance steps in French and Susu.",
   },
   {
-    label: "Draft & refine writing",
-    icon: MessageSquare,
+    num: "03",
+    label: "Write resilient TypeScript code",
     prompt:
-      "Help me turn rough bullet points into a clear, thoughtful note for my team.",
+      "Write a clean, resilient TypeScript sliding-window rate limiter and explain edge cases.",
   },
   {
-    label: "Extract data from a file",
-    icon: FileScan,
+    num: "04",
+    label: "Parse a manifest or prescription",
     isDocTab: true,
     prompt: "",
   },
@@ -168,7 +175,7 @@ function WuuriThinkingRing() {
           stroke="currentColor"
           strokeWidth="1.5"
           strokeDasharray="18 10"
-          className="text-[#45148E] dark:text-violet-400"
+          className="text-[#2836D8] dark:text-[#5B76FF]"
           animate={{ rotate: 360 }}
           transition={{ duration: 1.8, repeat: Infinity, ease: "linear" }}
           style={{ transformOrigin: "12px 12px" }}
@@ -177,13 +184,13 @@ function WuuriThinkingRing() {
           cx="12"
           cy="12"
           r="2.5"
-          className="fill-[#45148E] dark:fill-violet-400"
+          className="fill-[#2836D8] dark:fill-[#5B76FF]"
           animate={{ scale: [0.9, 1.25, 0.9] }}
           transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
           style={{ transformOrigin: "12px 12px" }}
         />
       </motion.svg>
-      <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+      <span className="text-xs font-medium text-[#6B7280] dark:text-[#7B8498]">
         Thinking...
       </span>
     </div>
@@ -201,15 +208,15 @@ function renderJsonWithHighlight(jsonObj: Record<string, unknown>) {
       return (
         <div key={idx} className="leading-relaxed">
           <span>{indent}</span>
-          <span className="text-violet-400">"{key}"</span>
-          <span className="text-zinc-400">:</span>
+          <span className="text-[#5B76FF]">"{key}"</span>
+          <span className="text-[#7B8498]">:</span>
           <span
             className={cn(
               isString
                 ? "text-emerald-400"
                 : isBooleanOrNum
-                ? "text-sky-300"
-                : "text-zinc-200"
+                ? "text-[#5B76FF]"
+                : "text-[#E5E7EB]"
             )}
           >
             {rest}
@@ -218,7 +225,7 @@ function renderJsonWithHighlight(jsonObj: Record<string, unknown>) {
       );
     }
     return (
-      <div key={idx} className="leading-relaxed text-zinc-300">
+      <div key={idx} className="leading-relaxed text-[#CDD3E0]">
         {line}
       </div>
     );
@@ -244,7 +251,13 @@ function buildCanvasSrcDoc(lang: string, code: string): string {
 export function PlaygroundPage() {
   const { user, signingIn, signInWithGoogle, getFreshToken } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = searchParams.get("tab") === "doc" ? "doc" : "chat";
+  const initialTabParam = searchParams.get("tab");
+  const initialTab: DemoTab =
+    initialTabParam === "doc"
+      ? "doc"
+      : initialTabParam === "studio"
+      ? "studio"
+      : "chat";
   const [activeTab, setActiveTab] = React.useState<DemoTab>(initialTab);
   const [sidebarOpen, setSidebarOpen] = React.useState(() =>
     typeof window !== "undefined" ? window.innerWidth >= 768 : true
@@ -281,6 +294,13 @@ export function PlaygroundPage() {
   const [isStreaming, setIsStreaming] = React.useState(false);
   const [useWebSearch, setUseWebSearch] = React.useState(false);
   const [agentMode, setAgentMode] = React.useState(false);
+  const [outputScript, setOutputScript] = React.useState<OutputScript>("Latin");
+  const [translitOpen, setTranslitOpen] = React.useState(false);
+  const [translitInput, setTranslitInput] = React.useState("");
+  const [translitTarget, setTranslitTarget] = React.useState<OutputScript>("Adlam");
+  const [translitOutput, setTranslitOutput] = React.useState("");
+  const [translitDetected, setTranslitDetected] = React.useState("");
+  const [translitLoading, setTranslitLoading] = React.useState(false);
   const isOnline = useOnlineStatus();
   const [offlineQueueCount, setOfflineQueueCount] = React.useState(0);
   const [syncingOffline, setSyncingOffline] = React.useState(false);
@@ -288,6 +308,10 @@ export function PlaygroundPage() {
     totalCount: number;
     bonusQuotaTokens: number;
   } | null>(null);
+  const [knowledgeBases, setKnowledgeBases] = React.useState<
+    Array<{ id: string; name: string; docCount: number }>
+  >([]);
+  const [selectedKbId, setSelectedKbId] = React.useState<string>("");
   const [dialectModalOpen, setDialectModalOpen] = React.useState(false);
   const [dialectSeed, setDialectSeed] = React.useState<{
     language: string;
@@ -312,6 +336,16 @@ export function PlaygroundPage() {
     "preview"
   );
   const [copiedCanvas, setCopiedCanvas] = React.useState(false);
+  const [resolvedPlan, setResolvedPlan] = React.useState<string>("guest");
+  const [isPaidAdFree, setIsPaidAdFree] = React.useState<boolean>(false);
+
+  const handlePlanResolved = React.useCallback(
+    (plan: string, adFree: boolean) => {
+      setResolvedPlan(plan);
+      setIsPaidAdFree(adFree);
+    },
+    []
+  );
 
   const threadEndRef = React.useRef<HTMLDivElement | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -396,10 +430,33 @@ export function PlaygroundPage() {
     }
   }, [user, getFreshToken]);
 
+  const fetchKnowledgeBases = React.useCallback(async () => {
+    if (!user) {
+      setKnowledgeBases([]);
+      setSelectedKbId("");
+      return;
+    }
+    try {
+      const token = await getFreshToken();
+      if (!token) return;
+      const res = await fetch("/api/knowledge-bases", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.knowledgeBases)) {
+        setKnowledgeBases(data.knowledgeBases);
+      }
+    } catch {
+      // ignore transient errors
+    }
+  }, [user, getFreshToken]);
+
   React.useEffect(() => {
     fetchSessions();
     fetchCommunitySummary();
-  }, [fetchSessions, fetchCommunitySummary]);
+    void fetchKnowledgeBases();
+  }, [fetchSessions, fetchCommunitySummary, fetchKnowledgeBases]);
 
   React.useEffect(() => {
     listOfflineTurns().then((items) => setOfflineQueueCount(items.length));
@@ -417,7 +474,7 @@ export function PlaygroundPage() {
 
   React.useEffect(() => {
     const paramTab = searchParams.get("tab");
-    if (paramTab === "doc" || paramTab === "chat") {
+    if (paramTab === "doc" || paramTab === "chat" || paramTab === "studio") {
       setActiveTab(paramTab);
     }
   }, [searchParams]);
@@ -578,9 +635,11 @@ export function PlaygroundPage() {
             sessionId: activeSessionId,
             prompt: finalPrompt,
             language: targetLang,
+            outputScript,
             modelId: effectiveModel,
             useWebSearch: effectiveSearch,
             agentMode: effectiveAgentMode,
+            knowledgeBaseId: selectedKbId || undefined,
             attachments: currentAttachments.map((a) => ({
               name: a.name,
               mimeType: a.mimeType,
@@ -618,12 +677,15 @@ export function PlaygroundPage() {
             if (!line.startsWith("data: ")) continue;
             const payload = JSON.parse(line.slice(6)) as {
               type:
+                | "dialect_grounding"
                 | "delta"
                 | "sources"
                 | "agent_step"
                 | "agent_artifact"
                 | "done"
                 | "error";
+              count?: number;
+              languages?: string[];
               content?: string;
               sources?: GroundingSource[];
               step?: AgentStepTrace;
@@ -632,11 +694,34 @@ export function PlaygroundPage() {
               webhookStatus?: string;
               latencyMs?: number;
               model?: string;
+              outputScript?: OutputScript;
               error?: string;
               session?: ChatSession;
             };
 
-            if (payload.type === "agent_step" && payload.step) {
+            if (
+              payload.type === "dialect_grounding" &&
+              typeof payload.count === "number" &&
+              payload.count > 0
+            ) {
+              const groundingCount = payload.count;
+              const groundingLangs = Array.isArray(payload.languages)
+                ? payload.languages
+                : [];
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantPlaceholderId
+                    ? {
+                        ...m,
+                        dialectGrounding: {
+                          count: groundingCount,
+                          languages: groundingLangs,
+                        },
+                      }
+                    : m
+                )
+              );
+            } else if (payload.type === "agent_step" && payload.step) {
               const step = payload.step;
               setMessages((prev) =>
                 prev.map((m) => {
@@ -693,6 +778,7 @@ export function PlaygroundPage() {
                         ...m,
                         latencyMs: payload.latencyMs,
                         model: payload.model,
+                        outputScript: payload.outputScript || outputScript,
                       }
                     : m
                 )
@@ -758,10 +844,48 @@ export function PlaygroundPage() {
       getFreshToken,
       isStreaming,
       messages,
+      outputScript,
+      selectedKbId,
       selectedModel,
       useWebSearch,
     ]
   );
+
+  const handleRunTransliterate = React.useCallback(async () => {
+    const cleanText = translitInput.trim();
+    if (!cleanText || translitLoading) return;
+    setTranslitLoading(true);
+    try {
+      const token = await getFreshToken();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const res = await fetch("/api/v1/scripts/transliterate", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          text: cleanText,
+          sourceScript: "Auto",
+          targetScript: translitTarget,
+          languageHint: language === "Auto" ? "Pular" : language,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Script conversion failed.");
+      }
+      setTranslitOutput(json.transliteratedText || "");
+      setTranslitDetected(json.detectedSourceScript || "Auto");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Unable to transliterate script."
+      );
+    } finally {
+      setTranslitLoading(false);
+    }
+  }, [getFreshToken, language, translitInput, translitLoading, translitTarget]);
 
   const syncOfflineQueue = React.useCallback(async () => {
     if (syncingOffline || !navigator.onLine) return;
@@ -1562,9 +1686,9 @@ export function PlaygroundPage() {
         sendPrompt(inputPrompt, language);
       }}
       className={cn(
-        "rounded-[28px] border border-zinc-200/90 dark:border-white/12 bg-[#F4F5F7] dark:bg-[#17171D] px-4 pt-3.5 pb-3 transition-colors focus-within:border-[#45148E]/60 dark:focus-within:border-violet-500/60 focus-within:bg-white dark:focus-within:bg-[#1A1A21]",
+        "rounded-[28px] border border-[#CDD3E0] dark:border-white/12 bg-[#FFFFFF] dark:bg-[#11131A] px-4 pt-3.5 pb-3 transition-colors focus-within:border-[#2836D8]/60 dark:focus-within:border-[#5B76FF]/60 focus-within:bg-white dark:focus-within:bg-[#161923]",
         centered
-          ? "shadow-[0_18px_48px_-24px_rgba(9,9,13,0.16)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.75)]"
+          ? "shadow-[0_18px_48px_-24px_rgba(20,21,24,0.14)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.75)]"
           : ""
       )}
     >
@@ -1573,7 +1697,7 @@ export function PlaygroundPage() {
           {attachments.map((att) => (
             <div
               key={att.id}
-              className="flex items-center gap-2 rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#111116] px-3 py-1.5 text-xs"
+              className="flex items-center gap-2 rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] px-3 py-1.5 text-xs"
             >
               {att.previewUrl && (
                 <img
@@ -1582,7 +1706,7 @@ export function PlaygroundPage() {
                   className="h-6 w-6 rounded-md object-cover"
                 />
               )}
-              <span className="max-w-[160px] truncate text-xs text-zinc-700 dark:text-zinc-200">
+              <span className="max-w-[160px] truncate text-xs text-[#0F1420] dark:text-[#F4F6FA]">
                 {att.name}
               </span>
               <button
@@ -1593,7 +1717,7 @@ export function PlaygroundPage() {
                   )
                 }
                 aria-label={`Remove ${att.name}`}
-                className="text-zinc-400 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+                className="text-[#6B7280] hover:text-[#0F1420] dark:text-[#7B8498] dark:hover:text-[#F4F6FA] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -1613,8 +1737,8 @@ export function PlaygroundPage() {
             sendPrompt(inputPrompt, language);
           }
         }}
-        placeholder="Ask Wuuri"
-        className="w-full resize-none bg-transparent px-1.5 text-[15px] leading-relaxed text-zinc-950 dark:text-white placeholder:text-zinc-500 focus:outline-none"
+        placeholder="Message Wuuri in Pular, Susu, Maninka, French, or English..."
+        className="w-full resize-none bg-transparent px-1.5 text-[15px] leading-relaxed text-[#0F1420] dark:text-[#F4F6FA] placeholder:text-[#6B7280] dark:placeholder:text-[#7B8498] focus:outline-none"
       />
 
       <div className="mt-2.5 flex items-center justify-between gap-2">
@@ -1632,7 +1756,7 @@ export function PlaygroundPage() {
             onClick={() => fileInputRef.current?.click()}
             title="Attach file or image"
             aria-label="Attach file or image"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-white/10 transition-colors cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/10 transition-colors cursor-pointer"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -1645,8 +1769,8 @@ export function PlaygroundPage() {
             className={cn(
               "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
               useWebSearch
-                ? "bg-[#45148E]/12 text-[#45148E] dark:bg-violet-500/20 dark:text-violet-300"
-                : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-white/10"
+                ? "bg-[#2836D8]/12 text-[#2836D8] dark:bg-[#5B76FF]/18 dark:text-[#5B76FF]"
+                : "text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/10"
             )}
           >
             <Search className="h-3.5 w-3.5" />
@@ -1661,13 +1785,40 @@ export function PlaygroundPage() {
             className={cn(
               "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
               agentMode
-                ? "bg-[#45148E] text-white shadow-xs"
-                : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-white/10"
+                ? "bg-[#2836D8] text-white dark:bg-[#4F68F6] shadow-xs"
+                : "text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/10"
             )}
           >
             <Workflow className="h-3.5 w-3.5" />
             <span>Agents</span>
           </button>
+
+          {user && knowledgeBases.length > 0 && (
+            <label
+              className={cn(
+                "inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
+                selectedKbId
+                  ? "bg-[#2836D8]/12 text-[#2836D8] dark:bg-[#5B76FF]/18 dark:text-[#5B76FF]"
+                  : "text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/10"
+              )}
+              title="Ground answers with a Workspace Knowledge Base"
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
+              <select
+                aria-label="Workspace Knowledge Base"
+                value={selectedKbId}
+                onChange={(e) => setSelectedKbId(e.target.value)}
+                className="max-w-[115px] truncate bg-transparent text-xs font-medium focus:outline-none cursor-pointer"
+              >
+                <option value="">No KB</option>
+                {knowledgeBases.map((kb) => (
+                  <option key={kb.id} value={kb.id}>
+                    {kb.name} ({kb.docCount})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <button
             type="button"
@@ -1675,25 +1826,68 @@ export function PlaygroundPage() {
               setActiveTab("doc");
               setSearchParams({ tab: "doc" });
             }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <FileScan className="h-3.5 w-3.5 text-[#45148E] dark:text-violet-400" />
             <span className="hidden sm:inline">Documents</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("studio");
+              setSearchParams({ tab: "studio" });
+            }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span className="hidden sm:inline">Studio</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTranslitOpen((v) => !v)}
+            aria-pressed={translitOpen}
+            title="Open Latin / Adlam / N'Ko script converter"
+            className={cn(
+              "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
+              translitOpen
+                ? "bg-[#2836D8]/12 text-[#2836D8] dark:bg-[#5B76FF]/18 dark:text-[#5B76FF]"
+                : "text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/10"
+            )}
+          >
+            <Languages className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Scripts</span>
+          </button>
+
+          <select
+            aria-label="Reply writing script"
+            title="Select reply writing script (Latin, Adlam, or N'Ko)"
+            value={outputScript}
+            onChange={(e) => setOutputScript(e.target.value as OutputScript)}
+            className={cn(
+              "h-8 rounded-full border px-2.5 text-xs font-medium focus:outline-none cursor-pointer",
+              outputScript !== "Latin"
+                ? "border-[#2836D8]/45 bg-[#2836D8]/10 text-[#2836D8] dark:border-[#5B76FF]/45 dark:bg-[#5B76FF]/15 dark:text-[#5B76FF]"
+                : "border-[#CDD3E0] dark:border-white/12 bg-transparent text-[#4E5668] dark:text-[#9CA5B8]"
+            )}
+          >
+            <option value="Latin">Latin</option>
+            <option value="Adlam">Adlam · 𞤀𞤣𞤤𞤢𞤥</option>
+            <option value="N'Ko">N&apos;Ko · ߒߞߏ</option>
+          </select>
 
           <div className="relative" ref={langMenuRef}>
             <button
               type="button"
               onClick={() => setLangMenuOpen((v) => !v)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Globe className="h-3.5 w-3.5 text-zinc-500" />
+              <Globe className="h-3.5 w-3.5 text-[#6B7280] dark:text-[#7B8498]" />
               <span>{language === "Auto" ? "Auto" : language}</span>
               <ChevronDown className="h-3 w-3 opacity-60" />
             </button>
 
             {langMenuOpen && (
-              <div className="absolute bottom-10 left-0 z-30 w-48 rounded-2xl border border-zinc-200 dark:border-white/12 bg-white dark:bg-[#191920] p-1.5 shadow-xl">
+              <div className="absolute bottom-10 left-0 z-30 w-48 rounded-2xl border border-[#CDD3E0] dark:border-white/12 bg-[#FFFFFF] dark:bg-[#11131A] p-1.5 shadow-xl">
                 {LANGUAGES.map((langOpt) => (
                   <button
                     key={langOpt.value}
@@ -1705,14 +1899,14 @@ export function PlaygroundPage() {
                     className={cn(
                       "flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-left text-xs transition-colors cursor-pointer",
                       language === langOpt.value
-                        ? "bg-[#45148E]/10 dark:bg-violet-500/15 text-[#45148E] dark:text-violet-300 font-semibold"
-                        : "text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5"
+                        ? "bg-[#2836D8]/10 dark:bg-[#5B76FF]/15 text-[#2836D8] dark:text-[#5B76FF] font-semibold"
+                        : "text-[#0F1420] dark:text-[#E5E7EB] hover:bg-[#F3F4F8] dark:hover:bg-white/5"
                     )}
                   >
                     <div>
                       <span className="block">{langOpt.label}</span>
                       {langOpt.hint && (
-                        <span className="block text-[10px] font-normal text-zinc-500 dark:text-zinc-400">
+                        <span className="block text-[10px] font-normal text-[#6B7280] dark:text-[#7B8498]">
                           {langOpt.hint}
                         </span>
                       )}
@@ -1753,8 +1947,8 @@ export function PlaygroundPage() {
             className={cn(
               "inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full transition-colors cursor-pointer",
               isRecording && !voiceModeActive
-                ? "bg-rose-500 text-white"
-                : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-white/10"
+                ? "bg-rose-600 text-white"
+                : "text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/10"
             )}
           >
             {isRecording && !voiceModeActive ? (
@@ -1780,8 +1974,8 @@ export function PlaygroundPage() {
             className={cn(
               "inline-flex h-11 md:h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
               voiceModeActive
-                ? "bg-[#45148E] text-white hover:bg-[#381075]"
-                : "text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-white/10"
+                ? "bg-[#2836D8] text-white hover:bg-[#1F2BB8] dark:bg-[#4F68F6]"
+                : "text-[#0F1420] dark:text-[#E5E7EB] hover:bg-[#F3F4F8] dark:hover:bg-white/10"
             )}
           >
             <AudioLines className="h-3.5 w-3.5" />
@@ -1795,7 +1989,7 @@ export function PlaygroundPage() {
               type="button"
               onClick={handleStopStreaming}
               aria-label="Stop response"
-              className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 cursor-pointer"
+              className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full bg-[#0F1420] text-[#FFFFFF] dark:bg-[#F4F6FA] dark:text-[#0F1420] cursor-pointer"
             >
               <Square className="h-3.5 w-3.5" />
             </button>
@@ -1807,8 +2001,8 @@ export function PlaygroundPage() {
               className={cn(
                 "inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full transition-all cursor-pointer",
                 inputPrompt.trim() || attachments.length > 0
-                  ? "bg-[#45148E] text-white hover:bg-[#381075]"
-                  : "bg-zinc-200 text-zinc-400 dark:bg-white/10 dark:text-zinc-600 cursor-not-allowed"
+                  ? "bg-[#2836D8] text-white hover:bg-[#1F2BB8] dark:bg-[#4F68F6]"
+                  : "bg-[#E3E6EE] text-[#7B8498] dark:bg-white/10 dark:text-[#6B7280] cursor-not-allowed"
               )}
             >
               <ArrowUp className="h-4 w-4" />
@@ -1817,12 +2011,110 @@ export function PlaygroundPage() {
         </div>
       </div>
 
+      {translitOpen && (
+        <div className="mt-3 rounded-2xl border border-[#CDD3E0] dark:border-white/12 bg-white dark:bg-[#0D0F16] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E6EE] dark:border-white/10 pb-2.5">
+            <div className="flex items-center gap-2 text-xs">
+              <Languages className="h-3.5 w-3.5 text-[#2836D8] dark:text-[#5B76FF]" />
+              <span className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                Script Converter
+              </span>
+              <span className="text-[#6B7280] dark:text-[#7B8498]">
+                · Latin ↔ Adlam (𞤀𞤣𞤤𞤢𞤥) ↔ N&apos;Ko (ߒߞߏ)
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTranslitOpen(false)}
+              aria-label="Close script converter"
+              className="text-[#6B7280] hover:text-[#0F1420] dark:text-[#7B8498] dark:hover:text-[#F4F6FA] cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              value={translitInput}
+              onChange={(e) => setTranslitInput(e.target.value)}
+              placeholder="Paste Latin, Adlam, or N'Ko text to convert..."
+              className="flex-1 rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E] px-3 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] focus:outline-none"
+              dir="auto"
+            />
+            <select
+              value={translitTarget}
+              onChange={(e) => setTranslitTarget(e.target.value as OutputScript)}
+              aria-label="Target script"
+              className="rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E] px-2.5 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:outline-none"
+            >
+              <option value="Adlam">To Adlam (𞤀𞤣𞤤𞤢𞤥)</option>
+              <option value="N'Ko">To N&apos;Ko (ߒߞߏ)</option>
+              <option value="Latin">To Latin Orthography</option>
+            </select>
+            <Button
+              type="button"
+              size="sm"
+              disabled={translitLoading || !translitInput.trim()}
+              onClick={handleRunTransliterate}
+            >
+              {translitLoading ? "Converting..." : "Convert"}
+            </Button>
+          </div>
+
+          {translitOutput && (
+            <div className="rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-3">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#6B7280] dark:text-[#7B8498]">
+                <span>
+                  {translitDetected} → {translitTarget}
+                </span>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(translitOutput);
+                      toast.success("Converted script copied");
+                    }}
+                    className="font-medium text-[#0F1420] dark:text-[#F4F6FA] hover:underline cursor-pointer"
+                  >
+                    Copy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInputPrompt(translitOutput);
+                      textareaRef.current?.focus();
+                    }}
+                    className="font-semibold text-[#2836D8] dark:text-[#5B76FF] hover:underline cursor-pointer"
+                  >
+                    Insert in prompt
+                  </button>
+                </div>
+              </div>
+              <p
+                dir={translitTarget === "Latin" ? "ltr" : "rtl"}
+                className={cn(
+                  "mt-2 text-base font-medium leading-relaxed text-[#0F1420] dark:text-[#F4F6FA]",
+                  translitTarget === "Adlam"
+                    ? "font-adlam"
+                    : translitTarget === "N'Ko"
+                    ? "font-nko"
+                    : ""
+                )}
+              >
+                {translitOutput}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
       {voiceModeActive && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#45148E]/30 dark:border-violet-500/35 bg-[#45148E]/5 dark:bg-violet-500/10 px-3.5 py-2.5">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#2836D8]/25 dark:border-[#5B76FF]/30 bg-[#2836D8]/[0.04] dark:bg-[#5B76FF]/[0.08] px-3.5 py-2.5">
           <div className="flex items-center gap-3">
             <SgiVoiceRing phase={voicePhase} level={audioLevel} size={42} />
             <div className="text-xs">
-              <p className="font-semibold text-zinc-950 dark:text-white">
+              <p className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                 {voicePhase === "listening"
                   ? "Listening to you..."
                   : voicePhase === "thinking"
@@ -1831,7 +2123,7 @@ export function PlaygroundPage() {
                   ? "Wuuri is speaking..."
                   : "Voice mode ready"}
               </p>
-              <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
+              <p className="text-[11px] text-[#4E5668] dark:text-[#9CA5B8]">
                 {voicePhase === "listening"
                   ? "Speak naturally, then tap Send turn when ready."
                   : voicePhase === "speaking"
@@ -1846,7 +2138,7 @@ export function PlaygroundPage() {
               <button
                 type="button"
                 onClick={handleVoiceSubmitTurn}
-                className="min-h-[36px] rounded-full bg-[#45148E] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#381075] transition-colors cursor-pointer"
+                className="min-h-[36px] rounded-full bg-[#2836D8] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1F2BB8] dark:bg-[#4F68F6] transition-colors cursor-pointer"
               >
                 {voicePhase === "listening" ? "Send turn" : "Interrupt"}
               </button>
@@ -1854,7 +2146,7 @@ export function PlaygroundPage() {
             <button
               type="button"
               onClick={stopVoiceConversation}
-              className="min-h-[36px] rounded-full border border-zinc-300 dark:border-white/15 bg-white dark:bg-[#191920] px-3.5 py-1.5 text-[11px] font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              className="min-h-[36px] rounded-full border border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-[#11131A] px-3.5 py-1.5 text-[11px] font-medium text-[#0F1420] dark:text-[#E5E7EB] hover:bg-[#F3F4F8] dark:hover:bg-white/10 transition-colors cursor-pointer"
             >
               End voice
             </button>
@@ -1865,7 +2157,7 @@ export function PlaygroundPage() {
   );
 
   return (
-    <div className="relative flex min-h-[calc(100vh-4rem)] flex-col md:flex-row bg-white dark:bg-[#09090D]">
+    <div className="relative flex min-h-[calc(100vh-4rem)] flex-col md:flex-row bg-[#FAFAFB] dark:bg-[#090A0E]">
       {sidebarOpen && (
         <div
           aria-hidden="true"
@@ -1874,10 +2166,10 @@ export function PlaygroundPage() {
         />
       )}
 
-      {/* Gemini-Style Collapsible Left Rail (Overlay on Mobile, Docked on Desktop) */}
+      {/* Editorial Collapsible Left Rail (Overlay on Mobile, Docked on Desktop) */}
       <aside
         className={cn(
-          "border-r border-zinc-200/80 dark:border-white/8 bg-[#F8F9FB] dark:bg-[#111116] shrink-0 transition-all",
+          "border-r border-[#E3E6EE] dark:border-white/8 bg-[#FFFFFF] dark:bg-[#0D0F16] shrink-0 transition-all",
           sidebarOpen
             ? "fixed inset-y-0 top-16 left-0 z-40 w-72 shadow-2xl md:static md:inset-auto md:z-auto md:w-68 md:shadow-none"
             : "hidden"
@@ -1890,11 +2182,11 @@ export function PlaygroundPage() {
                 type="button"
                 onClick={() => setSidebarOpen(false)}
                 aria-label="Collapse sidebar"
-                className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-white/8 cursor-pointer"
+                className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/8 cursor-pointer"
               >
                 <PanelLeft className="h-4 w-4" />
               </button>
-              <span className="font-display text-sm font-semibold text-zinc-900 dark:text-white">
+              <span className="font-display text-sm font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                 Wuuri
               </span>
             </div>
@@ -1902,13 +2194,13 @@ export function PlaygroundPage() {
             <button
               type="button"
               onClick={handleNewChat}
-              className="flex min-h-[44px] md:min-h-[40px] w-full items-center gap-2.5 rounded-full bg-white dark:bg-[#191920] border border-zinc-200/80 dark:border-white/10 px-4 py-2.5 text-xs font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              className="flex min-h-[44px] md:min-h-[40px] w-full items-center gap-2.5 rounded-full bg-white dark:bg-[#161923] border border-[#CDD3E0] dark:border-white/10 px-4 py-2.5 text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA] hover:bg-[#F3F4F8]/60 dark:hover:bg-white/10 transition-colors cursor-pointer"
             >
-              <Plus className="h-4 w-4 text-[#45148E] dark:text-violet-400" />
+              <Plus className="h-4 w-4 text-[#2836D8] dark:text-[#5B76FF]" />
               <span>New chat</span>
             </button>
 
-            <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-zinc-200/60 dark:bg-white/5 p-1">
+            <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-[#F3F4F8]/80 dark:bg-white/5 p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -1921,8 +2213,8 @@ export function PlaygroundPage() {
                 className={cn(
                   "min-h-[38px] md:min-h-0 rounded-full py-1.5 text-xs font-medium transition-colors cursor-pointer",
                   activeTab === "chat"
-                    ? "bg-white dark:bg-[#1F1F27] text-zinc-950 dark:text-white shadow-xs"
-                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
+                    ? "bg-white dark:bg-[#1A1E2B] text-[#0F1420] dark:text-[#F4F6FA] shadow-xs"
+                    : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
                 )}
               >
                 Chat
@@ -1939,41 +2231,59 @@ export function PlaygroundPage() {
                 className={cn(
                   "min-h-[38px] md:min-h-0 rounded-full py-1.5 text-xs font-medium transition-colors cursor-pointer",
                   activeTab === "doc"
-                    ? "bg-white dark:bg-[#1F1F27] text-zinc-950 dark:text-white shadow-xs"
-                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
+                    ? "bg-white dark:bg-[#1A1E2B] text-[#0F1420] dark:text-[#F4F6FA] shadow-xs"
+                    : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
                 )}
               >
-                Documents
+                Docs
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("studio");
+                  setSearchParams({ tab: "studio" });
+                  if (typeof window !== "undefined" && window.innerWidth < 768) {
+                    setSidebarOpen(false);
+                  }
+                }}
+                className={cn(
+                  "min-h-[38px] md:min-h-0 rounded-full py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                  activeTab === "studio"
+                    ? "bg-white dark:bg-[#1A1E2B] text-[#0F1420] dark:text-[#F4F6FA] shadow-xs"
+                    : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
+                )}
+              >
+                Studio
               </button>
             </div>
 
             <div className="mt-4 relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#6B7280] dark:text-[#7B8498]" />
               <input
                 type="text"
                 value={historySearch}
                 onChange={(e) => setHistorySearch(e.target.value)}
                 placeholder="Search chats"
                 aria-label="Search conversation history"
-                className="w-full rounded-full border border-zinc-200/80 dark:border-white/10 bg-white dark:bg-[#191920] py-1.5 pl-8 pr-3 text-xs text-zinc-950 dark:text-white placeholder:text-zinc-500 focus:border-[#45148E] focus:outline-none"
+                className="w-full rounded-full border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] py-1.5 pl-8 pr-3 text-xs text-[#0F1420] dark:text-[#F4F6FA] placeholder:text-[#6B7280] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
               />
             </div>
 
             <div className="mt-5">
-              <p className="px-2.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+              <p className="px-2.5 text-[11px] font-medium text-[#6B7280] dark:text-[#7B8498]">
                 Recent
               </p>
               <div className="mt-1.5 space-y-0.5 max-h-72 overflow-y-auto">
                 {!user ? (
-                  <div className="mt-2 rounded-2xl border border-zinc-200/80 dark:border-white/10 bg-white dark:bg-[#191920] p-3.5 text-xs">
-                    <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  <div className="mt-2 rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-3.5 text-xs">
+                    <p className="text-[#4E5668] dark:text-[#9CA5B8] leading-relaxed">
                       Sign in to save your chats across sessions.
                     </p>
                     <button
                       type="button"
                       onClick={signInWithGoogle}
                       disabled={signingIn}
-                      className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#45148E] px-3 py-2 text-xs font-medium text-white hover:bg-[#381075] cursor-pointer disabled:opacity-60"
+                      className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#2836D8] px-3 py-2 text-xs font-medium text-white hover:bg-[#1F2BB8] dark:bg-[#4F68F6] cursor-pointer disabled:opacity-60"
                     >
                       <LogIn className="h-3.5 w-3.5" />
                       <span>
@@ -1982,7 +2292,7 @@ export function PlaygroundPage() {
                     </button>
                   </div>
                 ) : filteredSessions.length === 0 ? (
-                  <p className="px-2.5 py-2 text-xs text-zinc-500">
+                  <p className="px-2.5 py-2 text-xs text-[#6B7280] dark:text-[#7B8498]">
                     No saved chats yet.
                   </p>
                 ) : (
@@ -1996,15 +2306,15 @@ export function PlaygroundPage() {
                         className={cn(
                           "group flex items-center justify-between gap-2 rounded-full px-3 py-2 text-xs cursor-pointer transition-colors",
                           isSelected
-                            ? "bg-[#45148E]/10 dark:bg-violet-500/15 text-[#45148E] dark:text-violet-300 font-medium"
-                            : "text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200/60 dark:hover:bg-white/5"
+                            ? "bg-[#2836D8]/10 dark:bg-[#5B76FF]/15 text-[#2836D8] dark:text-[#5B76FF] font-medium"
+                            : "text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8]/70 dark:hover:bg-white/5"
                         )}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           {sess.channel === "whatsapp" && (
                             <MessageCircle
                               aria-label="Synced from WhatsApp"
-                              className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                              className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
                             />
                           )}
                           <span className="truncate">{sess.title}</span>
@@ -2013,7 +2323,7 @@ export function PlaygroundPage() {
                           type="button"
                           onClick={(e) => handleDeleteSession(e, sess.id)}
                           aria-label={`Delete ${sess.title}`}
-                          className="opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-rose-500 transition-opacity cursor-pointer"
+                          className="opacity-0 group-hover:opacity-100 text-[#6B7280] hover:text-rose-600 transition-opacity cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -2025,20 +2335,19 @@ export function PlaygroundPage() {
             </div>
           </div>
 
-          <div className="mt-6 space-y-3 border-t border-zinc-200/80 dark:border-white/8 pt-3.5 px-1.5">
-            <div className="rounded-xl border border-zinc-200/80 dark:border-white/10 bg-white dark:bg-[#191920] p-3">
+          <div className="mt-6 space-y-3 border-t border-[#E3E6EE] dark:border-white/8 pt-3.5 px-1.5">
+            <div className="rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-zinc-900 dark:text-white">
+                <span className="text-[11px] font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                   Speak & Earn Credits
                 </span>
                 {communitySummary && (
-                  <span className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-600 dark:text-emerald-400 tabular-nums">
-                    <Coins className="h-3 w-3" />
+                  <span className="font-mono text-[10px] text-emerald-700 dark:text-emerald-400 tabular-nums">
                     +{communitySummary.bonusQuotaTokens.toLocaleString()}
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug">
+              <p className="mt-1 text-[11px] text-[#4E5668] dark:text-[#9CA5B8] leading-snug">
                 Donate Pular, Susu, Maninka, or Krio phrasing for free tokens.
               </p>
               <button
@@ -2051,10 +2360,9 @@ export function PlaygroundPage() {
                   });
                   setDialectModalOpen(true);
                 }}
-                className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#45148E]/10 dark:bg-violet-500/15 px-3 py-1.5 text-xs font-medium text-[#45148E] dark:text-violet-300 hover:bg-[#45148E]/15 transition-colors cursor-pointer"
+                className="mt-2.5 inline-flex w-full items-center justify-center rounded-lg bg-[#2836D8]/10 dark:bg-[#5B76FF]/15 px-3 py-1.5 text-xs font-medium text-[#2836D8] dark:text-[#5B76FF] hover:bg-[#2836D8]/15 transition-colors cursor-pointer"
               >
-                <Languages className="h-3.5 w-3.5" />
-                <span>Contribute Dialect</span>
+                Contribute Dialect
               </button>
             </div>
 
@@ -2068,7 +2376,7 @@ export function PlaygroundPage() {
                     type="button"
                     onClick={() => void syncOfflineQueue()}
                     disabled={syncingOffline}
-                    className="inline-flex items-center gap-1 font-semibold text-[#45148E] dark:text-violet-300 cursor-pointer"
+                    className="inline-flex items-center gap-1 font-semibold text-[#2836D8] dark:text-[#5B76FF] cursor-pointer"
                   >
                     <RefreshCw
                       className={cn("h-3 w-3", syncingOffline && "animate-spin")}
@@ -2082,18 +2390,20 @@ export function PlaygroundPage() {
             <PWAInstallButton variant="compact" className="w-full justify-center" />
 
             <div className="px-1">
-              <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate">
+              <p className="text-xs font-medium text-[#0F1420] dark:text-[#E5E7EB] truncate">
                 {user ? user.email : "Guest Session"}
               </p>
-              <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                Private · Zero Retention
+              <p className="mt-0.5 text-[11px] text-[#6B7280] dark:text-[#7B8498]">
+                {isPaidAdFree
+                  ? `Private · Zero Retention (${resolvedPlan})`
+                  : "Free Sponsored · Ad-free on Growth"}
               </p>
             </div>
           </div>
         </div>
       </aside>
 
-      {/* Main Gemini-Style Workspace + Optional Split Canvas */}
+      {/* Main Workspace + Optional Split Canvas */}
       <div className="flex flex-1 min-w-0 flex-row">
         <div className="flex flex-1 min-w-0 flex-col">
         {/* Clean Minimal Top Bar */}
@@ -2104,7 +2414,7 @@ export function PlaygroundPage() {
                 type="button"
                 onClick={() => setSidebarOpen(true)}
                 aria-label="Open sidebar"
-                className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer"
+                className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/8 cursor-pointer"
               >
                 <PanelLeft className="h-4 w-4" />
               </button>
@@ -2115,14 +2425,14 @@ export function PlaygroundPage() {
                 <button
                   type="button"
                   onClick={() => setModelMenuOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-white/8 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-[#0F1420] dark:text-[#F4F6FA] hover:bg-[#F3F4F8] dark:hover:bg-white/8 transition-colors cursor-pointer"
                 >
                   <span>{currentModelObj.label}</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
+                  <ChevronDown className="h-3.5 w-3.5 text-[#6B7280]" />
                 </button>
 
                 {modelMenuOpen && (
-                  <div className="absolute left-0 top-11 z-30 w-64 rounded-2xl border border-zinc-200 dark:border-white/12 bg-white dark:bg-[#191920] p-1.5 shadow-xl">
+                  <div className="absolute left-0 top-11 z-30 w-64 rounded-2xl border border-[#CDD3E0] dark:border-white/12 bg-white dark:bg-[#11131A] p-1.5 shadow-xl">
                     {MODEL_OPTIONS.map((m) => (
                       <button
                         key={m.id}
@@ -2134,28 +2444,32 @@ export function PlaygroundPage() {
                         className={cn(
                           "flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors cursor-pointer",
                           selectedModel === m.id
-                            ? "bg-[#45148E]/10 dark:bg-violet-500/15"
-                            : "hover:bg-zinc-100 dark:hover:bg-white/5"
+                            ? "bg-[#2836D8]/10 dark:bg-[#5B76FF]/15"
+                            : "hover:bg-[#F3F4F8] dark:hover:bg-white/5"
                         )}
                       >
                         <div>
-                          <p className="text-xs font-semibold text-zinc-950 dark:text-white">
+                          <p className="text-xs font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                             {m.label}
                           </p>
-                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          <p className="text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                             {m.detail}
                           </p>
                         </div>
                         {selectedModel === m.id && (
-                          <Check className="h-3.5 w-3.5 text-[#45148E] dark:text-violet-400" />
+                          <Check className="h-3.5 w-3.5 text-[#2836D8] dark:text-[#5B76FF]" />
                         )}
                       </button>
                     ))}
                   </div>
                 )}
               </div>
+            ) : activeTab === "studio" ? (
+              <span className="px-2 font-display text-base font-normal text-[#0F1420] dark:text-[#F4F6FA]">
+                Audio &amp; Dubbing Studio
+              </span>
             ) : (
-              <span className="px-2 text-sm font-semibold text-zinc-950 dark:text-white">
+              <span className="px-2 font-display text-base font-normal text-[#0F1420] dark:text-[#F4F6FA]">
                 Document Vision
               </span>
             )}
@@ -2165,7 +2479,7 @@ export function PlaygroundPage() {
             {activeTab === "chat" && messages.length > 0 && (
               <>
                 {lastLatencyMs !== null && (
-                  <span className="hidden sm:inline font-mono text-[11px] text-zinc-400 tabular-nums">
+                  <span className="hidden sm:inline font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                     {lastLatencyMs} ms
                   </span>
                 )}
@@ -2173,7 +2487,7 @@ export function PlaygroundPage() {
                   type="button"
                   onClick={handleExportMarkdown}
                   title="Export conversation"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-zinc-200 dark:border-white/10 px-3 text-xs text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#CDD3E0] dark:border-white/10 px-3 text-xs text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/8 cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Export</span>
@@ -2182,7 +2496,7 @@ export function PlaygroundPage() {
             )}
 
             {activeTab === "doc" && (
-              <span className="font-mono text-xs text-emerald-600 dark:text-emerald-400 tabular-nums">
+              <span className="font-mono text-xs text-emerald-700 dark:text-emerald-400 tabular-nums">
                 {docLatencyMs} ms
               </span>
             )}
@@ -2191,7 +2505,7 @@ export function PlaygroundPage() {
 
         {activeTab === "chat" ? (
           messages.length === 0 ? (
-            /* Gemini-Style Centered Greeting + Floating Composer */
+            /* Editorial Centered Greeting + Floating Composer */
             <div className="flex flex-1 flex-col items-center justify-center px-4 pb-14 pt-6 sm:px-6">
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
@@ -2203,21 +2517,21 @@ export function PlaygroundPage() {
                   <div className="flex justify-center">
                     <WurieLogo showWordmark={false} size="lg" />
                   </div>
-                  <h1 className="mt-5 font-display text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
+                  <h1 className="mt-5 font-display text-3xl font-normal tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-4xl">
                     {firstName ? (
                       <>
                         Hello,{" "}
-                        <span className="text-[#45148E] dark:text-violet-400">
+                        <span className="text-[#2836D8] dark:text-[#5B76FF]">
                           {firstName}
                         </span>
                       </>
                     ) : (
-                      "What would you like to explore?"
+                      "Speak, write in Adlam or N'Ko, or parse a record."
                     )}
                   </h1>
                   {firstName && (
-                    <p className="mt-1.5 text-base text-zinc-500 dark:text-zinc-400">
-                      What would you like to work on today?
+                    <p className="mt-1.5 text-base text-[#4E5668] dark:text-[#9CA5B8]">
+                      Ready in Pular, Susu, Maninka, Krio, French, or English.
                     </p>
                   )}
                 </div>
@@ -2225,29 +2539,38 @@ export function PlaygroundPage() {
                 {renderComposer(true)}
 
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                  {STARTER_SUGGESTIONS.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <button
-                        key={item.label}
-                        type="button"
-                        onClick={() => {
-                          if (item.isDocTab) {
-                            setActiveTab("doc");
-                            setSearchParams({ tab: "doc" });
-                            return;
-                          }
-                          setInputPrompt(item.prompt);
-                          textareaRef.current?.focus();
-                        }}
-                        className="inline-flex items-center gap-2 rounded-full border border-zinc-200/90 dark:border-white/10 bg-zinc-50/70 dark:bg-[#14141A] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-[#45148E]/40 dark:hover:border-violet-400/40 hover:bg-white dark:hover:bg-[#1A1A22] transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        <Icon className="h-3.5 w-3.5 text-[#45148E] dark:text-violet-400" />
-                        <span>{item.label}</span>
-                      </button>
-                    );
-                  })}
+                  {STARTER_SUGGESTIONS.map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => {
+                        if (item.isDocTab) {
+                          setActiveTab("doc");
+                          setSearchParams({ tab: "doc" });
+                          return;
+                        }
+                        setInputPrompt(item.prompt);
+                        textareaRef.current?.focus();
+                      }}
+                      className="inline-flex items-center gap-2 rounded-full border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-4 py-2 text-xs font-medium text-[#0F1420] dark:text-[#E5E7EB] hover:border-[#2836D8]/45 dark:hover:border-[#5B76FF]/45 hover:bg-white dark:hover:bg-[#161923] transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <span className="font-mono text-[10px] text-[#2836D8] dark:text-[#5B76FF]">
+                        {item.num}
+                      </span>
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
                 </div>
+
+                <WuuriSponsorBar
+                  category={
+                    selectedModel === "wurie-llm-70b" ? "developer" : "general"
+                  }
+                  language={language === "Auto" ? "all" : language}
+                  hidden={voiceModeActive}
+                  onPlanResolved={handlePlanResolved}
+                  className="mt-6"
+                />
               </motion.div>
             </div>
           ) : (
@@ -2276,7 +2599,7 @@ export function PlaygroundPage() {
                         <div
                           className={cn(
                             msg.role === "user"
-                              ? "max-w-[82%] rounded-3xl bg-[#F0F1F5] dark:bg-[#1E1E26] px-5 py-3 text-[15px] text-zinc-950 dark:text-zinc-100"
+                              ? "max-w-[82%] rounded-3xl bg-[#F3F4F8] dark:bg-[#161923] px-5 py-3 text-[15px] text-[#0F1420] dark:text-[#F4F6FA]"
                               : "w-full py-0.5"
                           )}
                         >
@@ -2290,7 +2613,7 @@ export function PlaygroundPage() {
                                         key={attIdx}
                                         src={att.previewUrl}
                                         alt={att.name}
-                                        className="max-h-36 rounded-xl border border-zinc-200 dark:border-white/10 object-cover"
+                                        className="max-h-36 rounded-xl border border-[#CDD3E0] dark:border-white/10 object-cover"
                                       />
                                     ) : (
                                       <span
@@ -2307,7 +2630,7 @@ export function PlaygroundPage() {
                                 {msg.content}
                               </p>
                               {msg.queuedOffline && (
-                                <p className="mt-1.5 inline-flex items-center gap-1 font-mono text-[10px] text-amber-600 dark:text-amber-400">
+                                <p className="mt-1.5 inline-flex items-center gap-1 font-mono text-[10px] text-amber-700 dark:text-amber-400">
                                   <CloudOff className="h-3 w-3" />
                                   <span>Queued offline · auto-syncs on signal</span>
                                 </p>
@@ -2316,14 +2639,14 @@ export function PlaygroundPage() {
                           ) : (
                             <>
                               {msg.agentSteps && msg.agentSteps.length > 0 && (
-                                <div className="mb-3 rounded-xl border border-[#45148E]/20 dark:border-violet-500/25 bg-zinc-50 dark:bg-[#13131A] p-3">
-                                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-zinc-200/70 dark:border-white/8">
-                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#45148E] dark:text-violet-300">
-                                      <Workflow className="h-3.5 w-3.5" />
+                                <div className="mb-3 rounded-xl border border-[#2836D8]/20 dark:border-[#5B76FF]/25 bg-[#FFFFFF] dark:bg-[#11131A] p-3">
+                                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E3E6EE] dark:border-white/8">
+                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                                      <Workflow className="h-3.5 w-3.5 text-[#2836D8] dark:text-[#5B76FF]" />
                                       Wuuri Multi-Agent Trace
                                     </span>
                                     {msg.webhookStatus === "delivered" && (
-                                      <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+                                      <span className="font-mono text-[10px] text-emerald-700 dark:text-emerald-400">
                                         Webhook delivered
                                       </span>
                                     )}
@@ -2335,14 +2658,14 @@ export function PlaygroundPage() {
                                         className="flex items-start justify-between gap-2 text-xs"
                                       >
                                         <div className="min-w-0">
-                                          <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                                          <span className="font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                                             {step.agent}
                                           </span>
-                                          <span className="ml-1.5 text-zinc-500 dark:text-zinc-400">
+                                          <span className="ml-1.5 text-[#4E5668] dark:text-[#9CA5B8]">
                                             · {step.summary}
                                           </span>
                                         </div>
-                                        <span className="shrink-0 font-mono text-[10px] text-zinc-400 tabular-nums">
+                                        <span className="shrink-0 font-mono text-[10px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                                           {step.status === "completed"
                                             ? `${step.latencyMs}ms`
                                             : step.status}
@@ -2360,9 +2683,8 @@ export function PlaygroundPage() {
                                         });
                                         setCanvasMode("preview");
                                       }}
-                                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-[#45148E] px-3 py-1.5 text-[11px] font-medium text-white hover:bg-[#381075] cursor-pointer"
+                                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-[#2836D8] px-3 py-1.5 text-[11px] font-medium text-white hover:bg-[#1F2BB8] dark:bg-[#4F68F6] cursor-pointer"
                                     >
-                                      <FileBarChart2 className="h-3.5 w-3.5" />
                                       <span>Open Report in Canvas</span>
                                     </button>
                                   )}
@@ -2391,7 +2713,7 @@ export function PlaygroundPage() {
                             msg.sources &&
                             msg.sources.length > 0 && (
                               <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                                <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                                <span className="mr-1 text-[11px] font-semibold text-[#6B7280] dark:text-[#7B8498]">
                                   Sources
                                 </span>
                                 {msg.sources
@@ -2402,13 +2724,25 @@ export function PlaygroundPage() {
                                       href={src.url}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex max-w-[220px] items-center gap-1 rounded-full border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#14141A] px-2.5 py-1 text-[11px] text-zinc-700 dark:text-zinc-300 hover:border-[#45148E]/40 dark:hover:border-violet-400/40 transition-colors"
+                                      className="inline-flex max-w-[220px] items-center gap-1.5 rounded-full border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-2.5 py-1 text-[11px] text-[#0F1420] dark:text-[#E5E7EB] hover:border-[#2836D8]/45 dark:hover:border-[#5B76FF]/45 transition-colors"
                                     >
-                                      <Globe className="h-3 w-3 shrink-0 text-[#45148E] dark:text-violet-400" />
+                                      <Globe className="h-3 w-3 shrink-0 text-[#2836D8] dark:text-[#5B76FF]" />
                                       <span className="truncate">{src.title}</span>
                                     </a>
                                   ))}
                               </div>
+                            )}
+
+                          {msg.role === "assistant" &&
+                            msg.dialectGrounding &&
+                            msg.dialectGrounding.count > 0 && (
+                              <p className="mt-2 font-mono text-[11px] text-[#2836D8] dark:text-[#5B76FF]">
+                                Grounded with {msg.dialectGrounding.count} verified community{" "}
+                                {msg.dialectGrounding.count === 1 ? "phrasing" : "phrasings"}
+                                {msg.dialectGrounding.languages.length > 0
+                                  ? ` · ${msg.dialectGrounding.languages.join(", ")}`
+                                  : ""}
+                              </p>
                             )}
 
                           {msg.role === "assistant" && msg.content && (
@@ -2419,7 +2753,7 @@ export function PlaygroundPage() {
                                   navigator.clipboard.writeText(msg.content);
                                   toast.success("Copied");
                                 }}
-                                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/8 hover:text-zinc-900 dark:hover:text-zinc-200 cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] text-[#6B7280] dark:text-[#7B8498] hover:bg-[#F3F4F8] dark:hover:bg-white/8 hover:text-[#0F1420] dark:hover:text-[#F4F6FA] cursor-pointer"
                               >
                                 <Copy className="h-3 w-3" />
                                 <span>Copy</span>
@@ -2431,10 +2765,10 @@ export function PlaygroundPage() {
                                   handleListenSpeech(msg.id, msg.content)
                                 }
                                 className={cn(
-                                  "inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] cursor-pointer hover:bg-zinc-100 dark:hover:bg-white/8",
+                                  "inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] cursor-pointer hover:bg-[#F3F4F8] dark:hover:bg-white/8",
                                   speakingMessageId === msg.id
-                                    ? "text-[#45148E] dark:text-violet-400 font-semibold"
-                                    : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                                    ? "text-[#2836D8] dark:text-[#5B76FF] font-semibold"
+                                    : "text-[#6B7280] dark:text-[#7B8498] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
                                 )}
                               >
                                 {speakingMessageId === msg.id ? (
@@ -2454,7 +2788,7 @@ export function PlaygroundPage() {
                                 type="button"
                                 onClick={() => handleRegenerate(idx)}
                                 disabled={isStreaming}
-                                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/8 hover:text-zinc-900 dark:hover:text-zinc-200 disabled:opacity-40 cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] text-[#6B7280] dark:text-[#7B8498] hover:bg-[#F3F4F8] dark:hover:bg-white/8 hover:text-[#0F1420] dark:hover:text-[#F4F6FA] disabled:opacity-40 cursor-pointer"
                               >
                                 <RotateCcw className="h-3 w-3" />
                                 <span>Retry</span>
@@ -2478,14 +2812,13 @@ export function PlaygroundPage() {
                                   });
                                   setDialectModalOpen(true);
                                 }}
-                                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/8 hover:text-[#45148E] dark:hover:text-violet-300 cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] text-[#6B7280] dark:text-[#7B8498] hover:bg-[#F3F4F8] dark:hover:bg-white/8 hover:text-[#2836D8] dark:hover:text-[#5B76FF] cursor-pointer"
                               >
-                                <Languages className="h-3 w-3" />
                                 <span>Improve dialect</span>
                               </button>
 
                               {msg.latencyMs && (
-                                <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-600 tabular-nums">
+                                <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                                   {msg.latencyMs} ms
                                 </span>
                               )}
@@ -2497,7 +2830,7 @@ export function PlaygroundPage() {
                   </AnimatePresence>
 
                   {chatError && (
-                    <div className="flex items-start gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-600 dark:text-rose-300">
+                    <div className="flex items-start gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-700 dark:text-rose-300">
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                       <div>
                         <p className="font-semibold">Unable to respond</p>
@@ -2510,22 +2843,33 @@ export function PlaygroundPage() {
                 </div>
               </div>
 
-              {/* Bottom Gemini Floating Composer */}
-              <div className="bg-white dark:bg-[#09090D] px-4 pb-5 pt-2 sm:px-6">
+              {/* Bottom Floating Composer */}
+              <div className="bg-[#FAFAFB] dark:bg-[#090A0E] px-4 pb-5 pt-2 sm:px-6">
                 <div className="mx-auto max-w-3xl">
                   {renderComposer(false)}
-                  <p className="mt-2 text-center text-[11px] text-zinc-400">
+                  <WuuriSponsorBar
+                    category={
+                      selectedModel === "wurie-llm-70b" ? "developer" : "general"
+                    }
+                    language={language === "Auto" ? "all" : language}
+                    hidden={voiceModeActive}
+                    onPlanResolved={handlePlanResolved}
+                    className="mt-3"
+                  />
+                  <p className="mt-2 text-center text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                     Wuuri can make mistakes—double-check critical code and facts.
                   </p>
                 </div>
               </div>
             </div>
           )
+        ) : activeTab === "studio" ? (
+          <AudioDubbingStudio />
         ) : (
           /* Tab B: Live Document Vision Workspace */
           <div className="flex-1 overflow-y-auto p-4 sm:p-6">
             <div className="mx-auto max-w-6xl space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#111116] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   {PLAYGROUND_DOC_SAMPLES.map((doc) => (
                     <button
@@ -2543,8 +2887,8 @@ export function PlaygroundPage() {
                       className={cn(
                         "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                         selectedDocId === doc.id
-                          ? "border-[#45148E] bg-[#45148E] text-white"
-                          : "border-zinc-200 dark:border-white/10 bg-white dark:bg-[#191920] text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-white/20"
+                          ? "border-[#2836D8] bg-[#2836D8] text-white dark:border-[#4F68F6] dark:bg-[#4F68F6]"
+                          : "border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] text-[#0F1420] dark:text-[#E5E7EB] hover:border-[#8F98AD] dark:hover:border-white/20"
                       )}
                     >
                       {doc.title}
@@ -2563,20 +2907,20 @@ export function PlaygroundPage() {
               </div>
 
               {docError && (
-                <div className="flex items-start gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-600 dark:text-rose-300">
+                <div className="flex items-start gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-700 dark:text-rose-300">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{docError}</span>
                 </div>
               )}
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <div className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#111116] p-5">
-                  <div className="flex items-center justify-between border-b border-zinc-200 dark:border-white/10 pb-3">
+                <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-5">
+                  <div className="flex items-center justify-between border-b border-[#E3E6EE] dark:border-white/10 pb-3">
                     <div>
-                      <h2 className="text-sm font-semibold text-zinc-950 dark:text-white">
+                      <h2 className="font-display text-base font-normal text-[#0F1420] dark:text-[#F4F6FA]">
                         Source File or Text
                       </h2>
-                      <p className="mt-0.5 text-xs text-zinc-500">
+                      <p className="mt-0.5 text-xs text-[#6B7280] dark:text-[#7B8498]">
                         Upload a PNG, JPG, PDF, or paste raw text below
                       </p>
                     </div>
@@ -2597,8 +2941,8 @@ export function PlaygroundPage() {
                     className={cn(
                       "mt-4 rounded-xl border border-dashed p-4 transition-colors",
                       docDragOver
-                        ? "border-[#45148E] bg-[#45148E]/5"
-                        : "border-zinc-300 dark:border-white/15 bg-zinc-50/70 dark:bg-[#09090D]"
+                        ? "border-[#2836D8] bg-[#2836D8]/5 dark:border-[#5B76FF]"
+                        : "border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E]"
                     )}
                   >
                     <input
@@ -2620,18 +2964,18 @@ export function PlaygroundPage() {
                             <img
                               src={docFile.previewUrl}
                               alt={docFile.name}
-                              className="h-14 w-14 rounded-lg border border-zinc-200 dark:border-white/10 object-cover shrink-0"
+                              className="h-14 w-14 rounded-lg border border-[#CDD3E0] dark:border-white/10 object-cover shrink-0"
                             />
                           ) : (
-                            <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-[#45148E]/30 bg-[#45148E]/10 shrink-0">
-                              <FileText className="h-5 w-5 text-[#45148E] dark:text-violet-400" />
+                            <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-[#2836D8]/30 bg-[#2836D8]/10 shrink-0">
+                              <FileText className="h-5 w-5 text-[#2836D8] dark:text-[#5B76FF]" />
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-medium text-zinc-950 dark:text-white">
+                            <p className="truncate text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                               {docFile.name}
                             </p>
-                            <p className="mt-0.5 font-mono text-[11px] text-emerald-600 dark:text-emerald-400 tabular-nums">
+                            <p className="mt-0.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums">
                               {Math.max(1, Math.round(docFile.sizeBytes / 1024))}{" "}
                               KB
                             </p>
@@ -2642,20 +2986,22 @@ export function PlaygroundPage() {
                           type="button"
                           onClick={() => setDocFile(null)}
                           aria-label="Remove uploaded file"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-200/70 dark:hover:bg-white/10 hover:text-rose-500 cursor-pointer shrink-0"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#6B7280] hover:bg-[#F3F4F8] dark:hover:bg-white/10 hover:text-rose-600 cursor-pointer shrink-0"
                         >
                           <X className="h-4 w-4" />
                         </button>
                       </div>
                     ) : (
-                      <div className="flex flex-col items-center justify-center py-2 text-center">
-                        <UploadCloud className="h-5 w-5 text-[#45148E] dark:text-violet-400" />
-                        <p className="mt-1.5 text-xs text-zinc-700 dark:text-zinc-300">
+                      <div className="flex flex-col items-center justify-center py-3 text-center">
+                        <p className="text-[11px] font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                          Document Dropzone
+                        </p>
+                        <p className="mt-1.5 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                           Drop a scan or document here, or{" "}
                           <button
                             type="button"
                             onClick={() => docFileInputRef.current?.click()}
-                            className="font-semibold text-[#45148E] dark:text-violet-400 underline underline-offset-2 cursor-pointer"
+                            className="font-semibold text-[#2836D8] dark:text-[#5B76FF] underline underline-offset-2 cursor-pointer"
                           >
                             browse files
                           </button>
@@ -2669,14 +3015,14 @@ export function PlaygroundPage() {
                     value={docRawText}
                     onChange={(e) => setDocRawText(e.target.value)}
                     placeholder="Paste text or add extraction notes..."
-                    className="mt-3 w-full rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] p-4 font-mono text-xs leading-relaxed text-zinc-900 dark:text-zinc-200 focus:border-[#45148E] focus:outline-none"
+                    className="mt-3 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-4 font-mono text-xs leading-relaxed text-[#0F1420] dark:text-[#E5E7EB] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                   />
                 </div>
 
-                <div className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-950 p-5 text-zinc-100">
+                <div className="rounded-2xl border border-[#2C2D33] bg-[#0F1420] p-5 text-[#E5E7EB]">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
                     <div>
-                      <h2 className="text-sm font-semibold text-white">
+                      <h2 className="font-display text-base font-normal text-[#F4F6FA]">
                         Structured JSON
                       </h2>
                       <p className="mt-0.5 font-mono text-[11px] text-emerald-400 tabular-nums">
@@ -2688,7 +3034,7 @@ export function PlaygroundPage() {
                       <button
                         type="button"
                         onClick={handleDownloadJson}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-xs text-zinc-200 hover:bg-white/10 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-xs text-[#E5E7EB] hover:bg-white/10 transition-colors cursor-pointer"
                       >
                         <Download className="h-3.5 w-3.5" />
                         Save
@@ -2697,7 +3043,7 @@ export function PlaygroundPage() {
                       <button
                         type="button"
                         onClick={handleCopyJson}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-xs text-zinc-200 hover:bg-white/10 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-xs text-[#E5E7EB] hover:bg-white/10 transition-colors cursor-pointer"
                       >
                         {copiedJson ? (
                           <>
@@ -2714,9 +3060,9 @@ export function PlaygroundPage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 max-h-[380px] overflow-auto rounded-xl border border-white/10 bg-[#050507] p-4 font-mono text-xs">
+                  <div className="mt-4 max-h-[380px] overflow-auto rounded-xl border border-white/10 bg-[#090A0E] p-4 font-mono text-xs">
                     {isExtracting ? (
-                      <div className="py-20 text-center text-zinc-400">
+                      <div className="py-20 text-center text-[#7B8498]">
                         Extracting structured fields...
                       </div>
                     ) : extractedJson ? (
@@ -2739,18 +3085,15 @@ export function PlaygroundPage() {
               exit={{ opacity: 0, x: 24 }}
               transition={{ duration: 0.22, ease: EASE_SNAPPY }}
               aria-label="Wuuri Canvas"
-              className="fixed inset-0 top-16 z-40 flex flex-col border-l border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0E0E13] lg:static lg:inset-auto lg:z-auto lg:w-[46%] lg:max-w-[640px]"
+              className="fixed inset-0 top-16 z-40 flex flex-col border-l border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#0D0F16] lg:static lg:inset-auto lg:z-auto lg:w-[46%] lg:max-w-[640px]"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-white/10 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E6EE] dark:border-white/10 px-4 py-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#45148E]/10 dark:bg-violet-500/15 text-[#45148E] dark:text-violet-400 shrink-0">
-                    <Code2 className="h-4 w-4" />
-                  </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-zinc-950 dark:text-white truncate">
+                    <p className="font-display text-sm font-normal text-[#0F1420] dark:text-[#F4F6FA] truncate">
                       Wuuri Canvas
                     </p>
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    <p className="text-[11px] font-semibold text-[#6B7280] dark:text-[#7B8498]">
                       {canvasArtifact.lang || "code"}
                     </p>
                   </div>
@@ -2758,32 +3101,30 @@ export function PlaygroundPage() {
 
                 <div className="flex items-center gap-1.5">
                   {isCanvasPreviewable(canvasArtifact.lang) && (
-                    <div className="flex items-center rounded-full border border-zinc-200 dark:border-white/10 bg-zinc-100 dark:bg-[#18181F] p-0.5">
+                    <div className="flex items-center rounded-full border border-[#CDD3E0] dark:border-white/10 bg-[#F3F4F8] dark:bg-[#161923] p-0.5">
                       <button
                         type="button"
                         onClick={() => setCanvasMode("preview")}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                          "inline-flex items-center rounded-full px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer",
                           canvasMode === "preview"
-                            ? "bg-white dark:bg-[#252530] text-zinc-950 dark:text-white shadow-xs"
-                            : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                            ? "bg-white dark:bg-[#1E2230] text-[#0F1420] dark:text-[#F4F6FA] shadow-xs"
+                            : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
                         )}
                       >
-                        <Eye className="h-3 w-3" />
-                        <span>Preview</span>
+                        Preview
                       </button>
                       <button
                         type="button"
                         onClick={() => setCanvasMode("code")}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                          "inline-flex items-center rounded-full px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer",
                           canvasMode === "code"
-                            ? "bg-white dark:bg-[#252530] text-zinc-950 dark:text-white shadow-xs"
-                            : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                            ? "bg-white dark:bg-[#1E2230] text-[#0F1420] dark:text-[#F4F6FA] shadow-xs"
+                            : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
                         )}
                       >
-                        <Code2 className="h-3 w-3" />
-                        <span>Code</span>
+                        Code
                       </button>
                     </div>
                   )}
@@ -2797,10 +3138,10 @@ export function PlaygroundPage() {
                       setTimeout(() => setCopiedCanvas(false), 1800);
                     }}
                     aria-label="Copy Canvas code"
-                    className="inline-flex h-9 items-center gap-1 rounded-full border border-zinc-200 dark:border-white/10 px-2.5 text-[11px] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1 rounded-full border border-[#CDD3E0] dark:border-white/10 px-2.5 text-[11px] text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/8 cursor-pointer"
                   >
                     {copiedCanvas ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-500" />
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
                     ) : (
                       <Copy className="h-3.5 w-3.5" />
                     )}
@@ -2826,7 +3167,7 @@ export function PlaygroundPage() {
                       URL.revokeObjectURL(url);
                     }}
                     aria-label="Download Canvas code"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#CDD3E0] dark:border-white/10 text-[#4E5668] dark:text-[#9CA5B8] hover:bg-[#F3F4F8] dark:hover:bg-white/8 cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                   </button>
@@ -2835,7 +3176,7 @@ export function PlaygroundPage() {
                     type="button"
                     onClick={() => setCanvasArtifact(null)}
                     aria-label="Close Canvas"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/8 hover:text-zinc-950 dark:hover:text-white cursor-pointer"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#6B7280] hover:bg-[#F3F4F8] dark:hover:bg-white/8 hover:text-[#0F1420] dark:hover:text-[#F4F6FA] cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -2855,7 +3196,7 @@ export function PlaygroundPage() {
                     className="h-full w-full flex-1 border-0 bg-white"
                   />
                 ) : (
-                  <pre className="h-full flex-1 overflow-auto bg-[#0B0B10] p-4 font-mono text-xs leading-relaxed text-zinc-100">
+                  <pre className="h-full flex-1 overflow-auto bg-[#0F1420] p-4 font-mono text-xs leading-relaxed text-[#E5E7EB]">
                     <code>{canvasArtifact.code}</code>
                   </pre>
                 )}

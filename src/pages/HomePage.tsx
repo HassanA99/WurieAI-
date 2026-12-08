@@ -1,1209 +1,1686 @@
 import * as React from "react";
-import { Link, useNavigate } from "react-router-dom";
-import {
-  Activity,
-  ArrowRight,
-  ArrowUpRight,
-  BarChart3,
-  Binary,
-  Bot,
-  Brain,
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  Code2,
-  Copy,
-  Cpu,
-  Database,
-  FileCode2,
-  FileText,
-  Layers,
-  Lock,
-  Mic,
-  Network,
-  Pause,
-  Play,
-  RefreshCw,
-  Server,
-  Shield,
-  ShieldCheck,
-  Sliders,
-  Terminal,
-  Volume2,
-  Workflow,
-  Zap,
-} from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, ArrowUpRight, Check, Copy, Pause, Play, Volume2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { Button } from "@/src/components/ui/button";
 import { AppDetailSheet } from "@/src/components/AppDetailSheet";
-import { KineticFieldCanvas } from "@/src/components/KineticFieldCanvas";
 import { WurieLogo } from "@/src/components/WurieLogo";
-import {
-  DEPLOYMENT_MODES,
-  WURIE_APPS,
-  type WurieAppItem,
-} from "@/src/data/wurieData";
+import { BenchmarkSection } from "@/src/components/BenchmarkSection";
+import { WURIE_APPS, type WurieAppItem } from "@/src/data/wurieData";
 import { cn } from "@/src/lib/utils";
 
 interface HomePageProps {
   onOpenPilot: (presetApp?: string) => void;
 }
 
-const EASE_SNAPPY = [0.16, 1, 0.3, 1] as const;
+const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
-// 4 First-Principles Architecture Pods inspired by Vizuara AI Pods
-type ArchitecturePodId = "pod-dialect" | "pod-speculative" | "pod-vision" | "pod-agents";
+type HeroTab = "speak" | "scripts" | "documents";
+type CapabilityTab = "speech" | "scripts" | "documents" | "hosting";
 
-interface ArchitecturePod {
-  id: ArchitecturePodId;
-  index: string;
-  badge: string;
+interface VoicePreview {
+  id: string;
   title: string;
-  headline: string;
-  firstPrinciplesProblem: string;
-  architecturalSolution: string;
-  formula: string;
-  formulaDescription: string;
-  tensorDimensions: string;
+  language: string;
+  spokenText: string;
+  duration: string;
+  durationSeconds: number;
+  context: string;
 }
 
-const ARCHITECTURE_PODS: ArchitecturePod[] = [
+const VOICE_PREVIEWS: VoicePreview[] = [
   {
-    id: "pod-dialect",
-    index: "POD 01",
-    badge: "Continuous Multilingual Latents",
-    title: "Dialect Acoustic Tokenizer",
-    headline: "Direct speech-to-latent tokenization for low-resource African phonetics.",
-    firstPrinciplesProblem:
-      "Standard text tokenizers exhibit severe Out-Of-Vocabulary (OOV) fragmentation on African languages (Pular, Susu, Malinke, Wolof), ballooning token sequences by up to 4.2x and degrading contextual coherence.",
-    architecturalSolution:
-      "A cross-lingual neural acoustic encoder mapping 24 kHz raw audio directly into shared continuous latent spaces, eliminating text transliteration bottlenecks and phonetic drift.",
-    formula: "L_{align} = -\\sum_{t=1}^T \\log P(w_t \\mid w_{<t}, \\mathbf{z}_{acoustic}) + \\lambda \\cdot \\mathcal{D}_{KL}(P_{dialect} \\parallel P_{anchor})",
-    formulaDescription:
-      "Joint phonetic alignment loss preserving tonal contours and regional code-switching nuances.",
-    tensorDimensions: "Tensor: [Batch: 32, Seq: 4096, d_model: 4096] · FlashAttention-3",
+    id: "port-dispatch",
+    title: "Port Berth Handover",
+    language: "French / Susu",
+    spokenText:
+      "Berth three crane hydraulics are cleared for vessel discharge. Hold truck staging behind line B until customs logs HS code eight-four-one-two on the afternoon manifest.",
+    duration: "14s",
+    durationSeconds: 14,
+    context: "88 dB berth clearance",
   },
   {
-    id: "pod-speculative",
-    index: "POD 02",
-    badge: "Quantized Edge Inference",
-    title: "Speculative Edge Decoder",
-    headline: "1.9B draft models driving 70B sovereign clusters at 18ms first token.",
-    firstPrinciplesProblem:
-      "Frontier 70B parameter models require massive memory bandwidth (1.8 TB/s) per token, generating high latency over remote field networks and mobile devices.",
-    architecturalSolution:
-      "A 1.9B on-device draft model predicts K=5 candidate tokens in a single forward pass, which the 70B sovereign target cluster verifies in parallel via causal masking, delivering 3.2x throughput speedups.",
-    formula: "P(x_{t+k} \\mid x_{<t+k}) = \\min\\left(1, \\frac{P_{target}(x_{t+k})}{P_{draft}(x_{t+k})}\\right) \\quad \\text{where } \\mathbb{E}[\\alpha] \\ge 84\\%",
-    formulaDescription:
-      "Exact mathematical preservation of 70B output distribution with zero loss in generation fidelity.",
-    tensorDimensions: "KV Cache: INT4-AWQ [Head: 64, Dim: 128] · 180 tok/s on Edge",
+    id: "clinic-triage",
+    title: "Pediatric Malaria Triage",
+    language: "Pular / French",
+    spokenText:
+      "Record axillary temperature first, run the rapid malaria test, and start oral rehydration salts immediately if the child shows lethargy. Escalate readings above thirty-nine degrees.",
+    duration: "15s",
+    durationSeconds: 15,
+    context: "Primary clinic intake",
   },
   {
-    id: "pod-vision",
-    index: "POD 03",
-    badge: "OCR-Free Spatial Vision",
-    title: "Document Tensor Vision",
-    headline: "Direct pixel-to-JSON extraction across crumpled field manifests and logs.",
-    firstPrinciplesProblem:
-      "Two-stage pipelines (OCR bounding boxes followed by LLM parsing) cascade errors when processing stamped customs manifests, carbon copies, and low-light field photography.",
-    architecturalSolution:
-      "A spatial vision transformer mapping 16x16 pixel patches directly into structured typed schemas, resolving handwritten signatures, tariff codes, and tables in one pass.",
-    formula: "\\mathbf{Z}_{doc} = \\text{Softmax}\\left(\\frac{\\mathbf{Q}_{schema} \\mathbf{K}_{patch}^T}{\\sqrt{d_k}} + \\mathbf{B}_{2D}\\right) \\mathbf{V}_{patch}",
-    formulaDescription:
-      "2D spatial relative positional bias encoding spatial table geometry directly into key-value projections.",
-    tensorDimensions: "Resolution: 1024x1024 px · 256 Patches · 98.4% Extraction F1",
-  },
-  {
-    id: "pod-agents",
-    index: "POD 04",
-    badge: "Deterministic Multi-Agent Systems",
-    title: "Arbitration & Dispatch",
-    headline: "Five specialized agents orchestrating deterministic tool-calling with signed webhooks.",
-    firstPrinciplesProblem:
-      "Autonomous LLM agents hallucinate external side-effects when raw reasoning is coupled directly to execution APIs without isolated verification gates.",
-    architecturalSolution:
-      "A 5-agent pipeline separating Goal Decomposition, Dialect Parsing, Document Extraction, and Regulatory Compliance Audit before firing cryptographic HMAC-SHA256 webhooks.",
-    formula: "\\text{Signature} = \\text{HMAC-SHA256}\\left(K_{secret}, \\text{Timestamp} \\parallel \\text{Payload}_{audit}\\right)",
-    formulaDescription:
-      "Deterministic cryptographic delivery gate ensuring zero non-audited side-effects across ERP and WhatsApp.",
-    tensorDimensions: "Pipeline: 5 Specialized Nodes · Max Timeout: 12s · SSRF-Gated",
+    id: "rail-safety",
+    title: "Rail Shift Lockout",
+    language: "Maninka / English",
+    spokenText:
+      "Isolate main breaker B4, attach personal padlock tags at the drive cabinet, and verify zero residual hydraulic pressure before opening inspection guards in sector four.",
+    duration: "13s",
+    durationSeconds: 13,
+    context: "Night shift LOTO protocol",
   },
 ];
 
-const DIALECT_SAMPLES = [
+interface ScriptSample {
+  id: string;
+  language: string;
+  scriptLabel: string;
+  region: string;
+  nativeText: string;
+  scriptClass?: "font-adlam" | "font-nko";
+  latinText: string;
+  gloss: string;
+}
+
+const SCRIPT_SAMPLES: ScriptSample[] = [
   {
-    id: "pular",
-    lang: "Pular (Fulfulde)",
-    region: "Fouta Djallon · Guinea & West Africa",
-    phoneticPrompt: "Jom suudu ina jogii nguleeki 39.2°C. Hol ko haani ƴeewteede?",
-    englishMeaning: "Patient has had a fever of 39.2°C for 3 days. What clinical protocol should be followed?",
-    compressionRatio: "3.4x denser than GPT-4o BPE",
-    audioSample: "Contrôle clinique et orientation sanitaire",
+    id: "pular-adlam",
+    language: "Pular",
+    scriptLabel: "Adlam · 𞤀𞤣𞤤𞤢𞤥",
+    region: "Fouta Djallon & Diaspora",
+    nativeText: "𞤖𞤮𞥅𞤪𞤫 𞤲'𞤣𞤢𞤥 𞤯𞤢𞤥 𞤴𞤢𞤸𞤭 𞤳𞤢 𞤣𞤢𞤲𞤣𞤢 𞤥𞤢𞥅𞤴𞤮⹁ 𞤩𞤫 𞤳𞤫𞤩𞤮𞤪𞤭 𞤳𞤢𞤴𞤣𞤭 𞤳𞤮 𞤴𞤢𞥅𞤱𞤭.",
+    scriptClass: "font-adlam",
+    latinText: "Hoore ndam ɗam yahi ka danda maayo, ɓe keɓori kaydi ko yaawi.",
+    gloss: "Cargo cleared port inspection cleanly and paperwork arrived on schedule.",
+  },
+  {
+    id: "maninka-nko",
+    language: "Maninka",
+    scriptLabel: "N'Ko · ߒߞߏ",
+    region: "Upper Guinea & Manding",
+    nativeText: "ߞߎ߲߬ߘߐ߬ߖߊ߲ ߣߌ߫ ߞߍ߲ߘߍߦߊ ߘߊߕߍ߮ ߟߎ߬ ߓߍ߯ ߛߓߍߣߍ߲߫ ߒߞߏ ߘߐ߫.",
+    scriptClass: "font-nko",
+    latinText: "Kunndɔjan ni kɛndɛya datɛɛ lu bɛɛ sɛbɛnɛn N'Ko dɔ.",
+    gloss: "Clinic triage procedures and hydration sheets are published natively in N'Ko.",
   },
   {
     id: "susu",
-    lang: "Susu (Sosoxui)",
-    region: "Coastal Maritime Guinea · Sierra Leone",
-    phoneticPrompt: "Muganyi bɔrɔma naxan na kɔrɔsi raba ra, xurase firin nan luxi.",
-    englishMeaning: "The customs clearance inspection at the wharf identified two unmanifested containers.",
-    compressionRatio: "3.2x denser than standard BPE",
-    audioSample: "Rapport douanier portuaire de Conakry",
+    language: "Susu",
+    scriptLabel: "Latin Orthography",
+    region: "Coastal Maritime Corridor",
+    nativeText: "Kɔntɛnɛr na bɛrɛ 4 ma, a xa tɔnɲɛ sɛbɛli mu na a ra, wo xa sɛbɛli xɛɛ.",
+    latinText: "Kɔntɛnɛr na bɛrɛ 4 ma · Susu Dispatch",
+    gloss: "Container is staged at Berth 4; its tonnage manifest is pending confirmation.",
   },
   {
-    id: "malinke",
-    lang: "Malinke (Maninka)",
-    region: "Upper Guinea · Mali · Côte d'Ivoire",
-    phoneticPrompt: "Saniya kɛmɛ fana bɛ kɔrɔbɔri kɔnɔ, sanu kɔrɔ tɛ dabila la.",
-    englishMeaning: "All mineral extraction manifests must be verified before port transit clearance.",
-    compressionRatio: "3.6x denser than standard BPE",
-    audioSample: "Protocole minier et logistique souveraine",
-  },
-  {
-    id: "wolof",
-    lang: "Wolof",
-    region: "Senegal · The Gambia · Mauritania",
-    phoneticPrompt: "Ndax mën nga bind ab lëkkaloo ngir faye facture yi ci WhatsApp?",
-    englishMeaning: "Can you generate an automated invoice reconciliation flow through WhatsApp?",
-    compressionRatio: "3.1x denser than standard BPE",
-    audioSample: "Système de rapprochement financier",
+    id: "krio",
+    language: "Krio",
+    scriptLabel: "Mano River Basin",
+    region: "Community Care & Trade",
+    nativeText: "Di dokta dɔn chɛk di pikin im fiva, mek wi gi am ORS wata wantɛm wantɛm.",
+    latinText: "Clinical & community handover",
+    gloss: "Clinician checked the fever; begin oral rehydration salts immediately.",
   },
 ];
 
-const BENCHMARK_COMPARISONS = [
+interface DocumentSample {
+  id: string;
+  name: string;
+  category: string;
+  sourcePreview: string;
+  summary: string;
+  actionItems: string[];
+  keyDetails: { label: string; value: string }[];
+}
+
+const DOCUMENT_SAMPLES: DocumentSample[] = [
   {
-    benchmark: "African Dialect Translation (chrF++)",
-    metric: "Pular / Susu / Malinke / Wolof",
-    wurie70b: "54.8",
-    llama370b: "24.1",
-    gpt4o: "31.2",
-    advantage: "+23.6 pts vs GPT-4o",
+    id: "manifest",
+    name: "Berth 3 Customs Manifest",
+    category: "Port Logistics",
+    sourcePreview:
+      "MV NIMBA HORIZON (IMO 9842110) · Quai 3. Lot 1: 42x Vérins Hydrauliques HD785 | SH 8412.21.00 | 18,450 kg | CIF 214,800 USD. Visa Douane #MP-TRM-09.",
+    summary:
+      "Verified trilingual vessel manifest for MV Nimba Horizon at Berth 3 covering 42 Komatsu hydraulic cylinders (18,450 kg, HS 8412.21.00) cleared under stamp #MP-TRM-09.",
+    actionItems: [
+      "Release Lot 1 (42 hydraulic units) to rail flatcar #RF-19",
+      "Cross-check serial seals against HS 8412.21.00",
+      "Archive signed customs stamp #MP-TRM-09",
+    ],
+    keyDetails: [
+      { label: "Vessel", value: "IMO 9842110" },
+      { label: "Gross Weight", value: "18,450 kg" },
+      { label: "Clearance", value: "Verified" },
+    ],
   },
   {
-    benchmark: "First-Token Latency (Edge Mobile)",
-    metric: "1.9B On-Device Speculative Draft",
-    wurie70b: "18 ms",
-    llama370b: "340 ms",
-    gpt4o: "410 ms",
-    advantage: "18.8x faster TTFT",
+    id: "medical",
+    name: "Clinic Follow-Up & Malaria RDT",
+    category: "Clinic Care",
+    sourcePreview:
+      "Patient RT-2026-4418 (34y, 68 kg). T°: 38.9°C. TDR Paludisme: POSITIF. Artéméther/Luméfantrine 20/120 mg 4 comp x2/j 3j. Contrôle J+3.",
+    summary:
+      "Positive malaria rapid test with 38.9°C fever. Start Artemether/Lumefantrine 20/120 mg (4 tablets twice daily for 3 days with meals) and schedule Day +3 follow-up.",
+    actionItems: [
+      "Dispense 24-tablet Artemether/Lumefantrine blister pack",
+      "Confirm Day +3 clinic temperature re-check",
+      "Log weight-adjusted antipyretic threshold (>38.5°C)",
+    ],
+    keyDetails: [
+      { label: "Malaria RDT", value: "Positive" },
+      { label: "Temperature", value: "38.9°C" },
+      { label: "Follow-Up", value: "Day +3" },
+    ],
   },
   {
-    benchmark: "Document Vision Extraction F1",
-    metric: "Crumpled customs & port manifests",
-    wurie70b: "98.4%",
-    llama370b: "79.1%",
-    gpt4o: "88.6%",
-    advantage: "OCR-Free Direct Patch",
+    id: "inspection",
+    name: "Field Rail & Pit Inspection",
+    category: "Safety Engineering",
+    sourcePreview:
+      "Corridor Km 142 · Engin #EXC-19 (14,822 h). Pression auxiliaire: 192 bar (min 210 bar). Note chef poste: ɗaɗol nebam ina siimta (raccord B).",
+    summary:
+      "Excavator #EXC-19 shows auxiliary hydraulic pressure at 192 bar (below 210 bar minimum) with a Pular operator note flagging oil weeping at fitting B before night shift.",
+    actionItems: [
+      "Replace high-pressure hose at fitting B prior to night shift",
+      "Verify auxiliary pressure recovers above 210 bar",
+      "Commit Pular field inspection note to offline HSE log",
+    ],
+    keyDetails: [
+      { label: "Asset", value: "#EXC-19" },
+      { label: "Measured", value: "192 bar" },
+      { label: "Window", value: "Pre-Shift" },
+    ],
+  },
+];
+
+const HOSTING_MODES = [
+  {
+    id: "cloud",
+    name: "Regional Cloud",
+    latency: "180 ms reply",
+    retention: "Zero outside retention",
+    footprint: "TLS 1.3 API endpoint",
+    headline: "Fast cloud API that does not keep your prompts for outside training.",
+    summary:
+      "Send voice notes, Adlam or N'Ko script jobs, and scanned paperwork through OpenAI-compatible endpoints without handing over customer data.",
   },
   {
-    benchmark: "Zero-Data Retention & Air-Gap SLA",
-    metric: "Sovereign on-premises deployment",
-    wurie70b: "Guaranteed Zero Log",
-    llama370b: "Self-hosted only",
-    gpt4o: "Hosted Cloud Only",
-    advantage: "Full Sovereignty",
+    id: "vpc",
+    name: "Private VPC",
+    latency: "110 ms cluster local",
+    retention: "Single-tenant keys",
+    footprint: "Dedicated cloud slice",
+    headline: "Isolated team hosting locked to your organization.",
+    summary:
+      "Run full 70B reasoning, WurieDoc vision, and team schedules inside a private VPC with your own encryption keys and request logs.",
+  },
+  {
+    id: "edge",
+    name: "Offline Site & Laptop",
+    latency: "38 tok/s offline",
+    retention: "Zero internet needed",
+    footprint: "2.1 GB compact weights",
+    headline: "Keeps running on your clinic desk when mobile signal drops.",
+    summary:
+      "Signed local packages and compact Android/laptop weights run clinical triage, Pular/Susu voice capture, and safety checklists completely offline.",
+  },
+];
+
+const TRACE_STEPS = [
+  {
+    num: 1,
+    name: "Voice Note in Real Noise",
+    desc: "Operator records a Pular, Susu, or French update beside generators or dock cranes.",
+  },
+  {
+    num: 2,
+    name: "Clean Text & Script",
+    desc: "Pulls out numbers, customs HS codes, or vital signs in Latin, Adlam, or N'Ko.",
+  },
+  {
+    num: 3,
+    name: "Threshold Check",
+    desc: "Flags low hydraulic pressure, malaria dosage warnings, or missing manifest stamps.",
+  },
+  {
+    num: 4,
+    name: "Saved & Sent",
+    desc: "Logs the row in your clinic or ERP sheet and sends a short confirmation on WhatsApp.",
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    question: "Which West African languages and scripts does Wuuri support?",
+    answer:
+      "Wuuri handles spoken and written Pular, Susu, Maninka, Krio, French, and English, including mixed sentences. It writes Pular in both Latin and Unicode Adlam script and Maninka in both Latin and Unicode N'Ko script.",
+  },
+  {
+    question: "Can I use Wuuri for free or pay with Orange Money Guinea?",
+    answer:
+      "Yes. Anyone can use Wuuri for free in the browser through the ad-supported tier. When you need higher limits or extra prepaid tokens without ads, you can top up in Guinean Francs using Orange Money (*144# or *146#), CinetPay, or PayCard.",
+  },
+  {
+    question: "Does WurieAI work in rural clinics or mine sites without internet?",
+    answer:
+      "Yes. WurieEdge models compress down to roughly 2 GB so clinics, midwives, and field supervisors can transcribe voice notes and run triage or safety checklists on ordinary laptops and Android tablets with zero cellular signal.",
+  },
+  {
+    question: "Are patient charts and customs manifests kept private?",
+    answer:
+      "Teams can send requests with a zero-retention header so prompts and documents are never stored or reused for training. Hospitals, ports, and ministries can also host WurieAI inside their own private cloud or local site server.",
   },
 ];
 
 export function HomePage({ onOpenPilot }: HomePageProps) {
-  const navigate = useNavigate();
-  const [activePod, setActivePod] = React.useState<ArchitecturePodId>("pod-dialect");
-  const [selectedDialect, setSelectedDialect] = React.useState(0);
-  const [contextSlider, setContextSlider] = React.useState(32);
-  const [quantPrecision, setQuantPrecision] = React.useState<"FP16" | "INT8" | "INT4">("INT4");
+  const [heroTab, setHeroTab] = React.useState<HeroTab>("speak");
+  const [heroScriptIdx, setHeroScriptIdx] = React.useState(0);
+  const [heroAudioLoading, setHeroAudioLoading] = React.useState(false);
+
+  const [capTab, setCapTab] = React.useState<CapabilityTab>("speech");
+
+  // Voice Studio state
+  const [voiceIndex, setVoiceIndex] = React.useState(0);
+  const [isPlaying, setIsPlaying] = React.useState(false);
+  const [isLoadingAudio, setIsLoadingAudio] = React.useState(false);
+  const [playbackSeconds, setPlaybackSeconds] = React.useState(0);
+  const audioRef = React.useRef<HTMLAudioElement | null>(null);
+
+  // Live Transliterator state
+  const [scriptSource, setScriptSource] = React.useState(
+    "Hoore ndam ɗam yahi ka danda maayo, kaydi ndii tabitinaama."
+  );
+  const [targetScript, setTargetScript] = React.useState<"Adlam" | "N'Ko" | "Latin">("Adlam");
+  const [translitResult, setTranslitResult] = React.useState<string>(
+    "𞤖𞤮𞥅𞤪𞤫 𞤲'𞤣𞤢𞤥 𞤯𞤢𞤥 𞤴𞤢𞤸𞤭 𞤳𞤢 𞤣𞤢𞤲𞤣𞤢 𞤥𞤢𞥅𞤴𞤮⹁ 𞤳𞤢𞤴𞤣𞤭 𞤲'𞤣𞤭𞥅 𞤼𞤢𞤦𞤭𞤼𞤭𞤲𞤢𞥅𞤥𞤢."
+  );
+  const [translating, setTranslating] = React.useState(false);
+  const [copiedScript, setCopiedScript] = React.useState(false);
+
+  // Document Reader state
+  const [docIndex, setDocIndex] = React.useState(0);
+  const [docViewMode, setDocViewMode] = React.useState<"summary" | "actions" | "raw">("summary");
+  const [checkedActions, setCheckedActions] = React.useState<Record<string, boolean>>({});
+
+  // Hosting state
+  const [hostingIdx, setHostingIdx] = React.useState(0);
+
+  // Trace state
+  const [traceStep, setTraceStep] = React.useState<number>(1);
+  const [traceAutoPlay, setTraceAutoPlay] = React.useState(true);
+
   const [selectedApp, setSelectedApp] = React.useState<WurieAppItem | null>(null);
-  const [activeDeploy, setActiveDeploy] = React.useState(0);
-  const [copiedCurl, setCopiedCurl] = React.useState(false);
 
-  const currentPod = ARCHITECTURE_PODS.find((p) => p.id === activePod) || ARCHITECTURE_PODS[0];
-  const currentDialect = DIALECT_SAMPLES[selectedDialect] || DIALECT_SAMPLES[0];
+  const currentVoice = VOICE_PREVIEWS[voiceIndex] || VOICE_PREVIEWS[0];
+  const currentDoc = DOCUMENT_SAMPLES[docIndex] || DOCUMENT_SAMPLES[0];
+  const currentHeroScript = SCRIPT_SAMPLES[heroScriptIdx] || SCRIPT_SAMPLES[0];
+  const currentHosting = HOSTING_MODES[hostingIdx] || HOSTING_MODES[0];
+  const featuredApps = WURIE_APPS.filter((app) => app.featuredOnHome);
 
-  // Calculated VRAM footprint based on context and precision
-  const computedVramGb = React.useMemo(() => {
-    const baseModel = quantPrecision === "INT4" ? 38 : quantPrecision === "INT8" ? 72 : 142;
-    const kvPerThousand = quantPrecision === "INT4" ? 0.35 : quantPrecision === "INT8" ? 0.7 : 1.4;
-    return (baseModel + contextSlider * kvPerThousand).toFixed(1);
-  }, [contextSlider, quantPrecision]);
+  React.useEffect(() => {
+    let interval: number | undefined;
+    if (isPlaying) {
+      interval = window.setInterval(() => {
+        setPlaybackSeconds((prev) => {
+          if (prev >= currentVoice.durationSeconds) {
+            setIsPlaying(false);
+            return 0;
+          }
+          return prev + 1;
+        });
+      }, 1000);
+    } else {
+      setPlaybackSeconds(0);
+    }
+    return () => {
+      if (interval) window.clearInterval(interval);
+    };
+  }, [isPlaying, currentVoice.durationSeconds]);
 
-  const computedTtftMs = React.useMemo(() => {
-    const base = quantPrecision === "INT4" ? 18 : quantPrecision === "INT8" ? 34 : 76;
-    return Math.round(base + contextSlider * 0.25);
-  }, [contextSlider, quantPrecision]);
+  React.useEffect(() => {
+    if (!traceAutoPlay) return;
+    const timer = window.setInterval(() => {
+      setTraceStep((prev) => (prev >= 4 ? 1 : prev + 1));
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, [traceAutoPlay]);
 
-  const curlSnippet = `curl https://api.wurieai.com/v1/chat/completions \\
-  -H "Authorization: Bearer wurie_sk_live_..." \\
-  -H "X-Wurie-Retention: zero" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "model": "wurie-llm-70b",
-    "language": "${currentDialect.lang.split(" ")[0]}",
-    "messages": [{"role": "user", "content": "${currentDialect.phoneticPrompt}"}]
-  }'`;
-
-  const handleCopyCurl = async () => {
+  const handlePlayHeroVoice = async () => {
+    if (heroAudioLoading) return;
+    setHeroAudioLoading(true);
     try {
-      await navigator.clipboard.writeText(curlSnippet);
-      setCopiedCurl(true);
-      toast.success("cURL command copied to clipboard");
-      setTimeout(() => setCopiedCurl(false), 2000);
+      const res = await fetch("/api/v1/audio/speech", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: VOICE_PREVIEWS[0].spokenText,
+          language: "English",
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.base64Wav) {
+        const audio = new Audio(`data:audio/wav;base64,${data.base64Wav}`);
+        await audio.play();
+      }
     } catch {
-      toast.error("Failed to copy snippet.");
+      // ignore playback restrictions
+    } finally {
+      setHeroAudioLoading(false);
     }
   };
 
-  const featuredApps = WURIE_APPS.filter((app) => app.featuredOnHome);
+  const handleToggleAudio = async () => {
+    if (isPlaying) {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      setIsPlaying(false);
+      return;
+    }
+
+    setIsLoadingAudio(true);
+    try {
+      const res = await fetch("/api/v1/audio/speech", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: currentVoice.spokenText,
+          language: "English",
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.base64Wav) {
+        const audio = new Audio(`data:audio/wav;base64,${data.base64Wav}`);
+        audioRef.current = audio;
+        audio.onended = () => {
+          setIsPlaying(false);
+          audioRef.current = null;
+        };
+        audio.onerror = () => {
+          setIsPlaying(false);
+          audioRef.current = null;
+        };
+        await audio.play();
+        setIsPlaying(true);
+      } else {
+        setIsPlaying(true);
+      }
+    } catch {
+      setIsPlaying(true);
+    } finally {
+      setIsLoadingAudio(false);
+    }
+  };
+
+  const handleSelectVoice = (idx: number) => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    setIsPlaying(false);
+    setVoiceIndex(idx);
+  };
+
+  const handleConvertScript = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (translating || !scriptSource.trim()) return;
+    setTranslating(true);
+    try {
+      const res = await fetch("/api/v1/scripts/transliterate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: scriptSource.trim(),
+          targetScript,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Conversion failed");
+      setTranslitResult(data.transliteratedText || scriptSource);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Unable to convert script right now.");
+    } finally {
+      setTranslating(false);
+    }
+  };
+
+  const handleCopyScript = async () => {
+    try {
+      await navigator.clipboard.writeText(translitResult);
+      setCopiedScript(true);
+      toast.success("Script copied");
+      setTimeout(() => setCopiedScript(false), 1600);
+    } catch {
+      toast.error("Copy unavailable");
+    }
+  };
+
+  const spokenWords = currentVoice.spokenText.split(" ");
+  const highlightedWordCount = isPlaying
+    ? Math.min(
+        spokenWords.length,
+        Math.max(
+          2,
+          Math.ceil(
+            ((playbackSeconds + 1) / Math.max(1, currentVoice.durationSeconds)) *
+              spokenWords.length
+          )
+        )
+      )
+    : spokenWords.length;
 
   return (
-    <div className="overflow-x-clip bg-white text-zinc-950 dark:bg-[#060609] dark:text-[#FAFAFA]">
-      {/* 1. First-Principles Engineering Hero (Vizuara-Inspired Architectural Depth) */}
-      <section className="relative border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[#07070B] overflow-hidden">
-        <KineticFieldCanvas />
+    <div className="min-h-screen bg-[#FAFAFB] text-[#0F1420] dark:bg-[#090A0E] dark:text-[#F4F6FA]">
+      {/* 1. Editorial Hero */}
+      <section className="border-b border-[#E3E6EE] dark:border-white/10">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+          <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-6">
+              <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                WurieGroup SAS · Built in Conakry
+              </p>
 
-        <div className="relative z-10 mx-auto max-w-7xl px-4 pt-20 pb-16 sm:px-6 sm:pt-28 sm:pb-24 lg:px-8">
-          <div className="max-w-4xl">
-            {/* Pedigree & Architectural Identity Strip */}
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#45148E] dark:text-violet-400">
-                <WurieLogo size="sm" showWordmark={false} />
-                WurieGroup · Sovereign General Intelligence
-              </span>
-              <span className="text-zinc-400 dark:text-zinc-600">/</span>
-              <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-                First-Principles Foundation Architectures
-              </span>
+              <h1 className="mt-4 max-w-xl text-balance font-display text-3xl font-semibold tracking-[-0.03em] text-[#0F1420] dark:text-[#F4F6FA] sm:text-5xl lg:text-[54px] lg:leading-[1.06]">
+                AI that understands Pular, Susu, Maninka, and French like people here actually speak.
+              </h1>
+
+              <p className="mt-5 max-w-lg text-base leading-relaxed text-[#4E5668] dark:text-[#9CA5B8] sm:text-lg">
+                Send voice notes, write natively in Adlam and N&apos;Ko, or pull structured rows out of crumpled customs manifests and clinic charts. Use Wuuri free in your browser, or top up in GNF with Orange Money.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link to="/wuuri">
+                  <Button
+                    size="lg"
+                    variant="accent"
+                    className="h-11 rounded-xl px-6 text-sm whitespace-nowrap shrink-0"
+                  >
+                    <span>Try Wuuri Free</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="outline"
+                  onClick={() => onOpenPilot()}
+                  className="h-11 rounded-xl px-6 text-sm whitespace-nowrap shrink-0"
+                >
+                  Book a Team Pilot
+                </Button>
+              </div>
+
+              <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#E3E6EE] dark:border-white/10 pt-5 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
+                <span>Free ad-supported tier</span>
+                <span aria-hidden="true">·</span>
+                <span>Orange Money *144# / *146#</span>
+                <span aria-hidden="true">·</span>
+                <span>Offline mode for clinics</span>
+              </div>
             </div>
 
-            {/* Authoritative Technical Headline */}
-            <h1 className="mt-6 font-display text-4xl font-bold tracking-[-0.035em] text-zinc-950 dark:text-white sm:text-6xl lg:text-[4.5rem] lg:leading-[1.03]">
-              Frontier reasoning built from{" "}
-              <span className="text-[#45148E] dark:text-violet-400">
-                first principles.
-              </span>
-            </h1>
+            {/* Right Clean Workbench */}
+            <div className="lg:col-span-6">
+              <div className="overflow-hidden rounded-2xl border border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-[#11131A]">
+                <div className="flex items-center justify-between gap-2 border-b border-[#E3E6EE] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#141720] px-5 py-3">
+                  <div className="flex items-center gap-1">
+                    {(
+                      [
+                        { id: "speak", label: "Voice" },
+                        { id: "scripts", label: "Adlam & N'Ko" },
+                        { id: "documents", label: "Paper Scan" },
+                      ] as const
+                    ).map((tab) => {
+                      const active = heroTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setHeroTab(tab.id)}
+                          className={cn(
+                            "rounded-lg px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer",
+                            active
+                              ? "bg-[#2836D8] text-white dark:bg-[#4F68F6]"
+                              : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
+                          )}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <span className="hidden sm:inline font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
+                    {heroTab === "speak"
+                      ? "88 dB dock audio"
+                      : heroTab === "scripts"
+                      ? "Unicode RTL + Latin"
+                      : "HS 8412.21.00"}
+                  </span>
+                </div>
 
-            <p className="mt-6 max-w-3xl text-base leading-relaxed text-zinc-600 dark:text-[#A1A1AA] sm:text-lg">
-              WurieAI engineers foundational multimodal speech codecs, edge-quantized
-              speculative decoders, and deterministic multi-agent systems—architected
-              for private enterprise sovereign compute and uncompromised African
-              dialect fluency.
-            </p>
+                <div className="min-h-[320px] p-6 sm:p-8 flex flex-col justify-between">
+                  <AnimatePresence mode="wait">
+                    {heroTab === "speak" && (
+                      <motion.div
+                        key="hero-speak"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.18, ease: EASE_OUT }}
+                        className="space-y-6"
+                      >
+                        <div className="flex items-center justify-between text-xs text-[#6B7280] dark:text-[#7B8498]">
+                          <span>Susu · French · English Handover</span>
+                          <span className="font-mono tabular-nums">180 ms</span>
+                        </div>
 
-            {/* High-Impact Actions */}
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
-              <a
-                href="#architecture-pods"
-                className="group inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#45148E] px-6 text-sm font-semibold text-white hover:bg-[#381075] transition-colors shadow-sm"
-              >
-                <span>Explore Architecture Pods</span>
-                <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
-              </a>
+                        <div className="flex h-14 items-center gap-1.5 py-2">
+                          {[
+                            26, 54, 82, 46, 94, 64, 38, 88, 72, 98, 56, 36, 78,
+                            62, 90, 48, 70, 42, 60, 32,
+                          ].map((barHeight, i) => (
+                            <motion.span
+                              key={i}
+                              animate={
+                                heroAudioLoading
+                                  ? { scaleY: [0.3, barHeight / 100, 0.25] }
+                                  : { scaleY: barHeight / 100 }
+                              }
+                              transition={
+                                heroAudioLoading
+                                  ? {
+                                      duration: 0.55 + (i % 4) * 0.1,
+                                      repeat: Infinity,
+                                      ease: "easeInOut",
+                                    }
+                                  : { duration: 0.25 }
+                              }
+                              className={cn(
+                                "h-full flex-1 rounded-full origin-center",
+                                i % 3 === 0
+                                  ? "bg-[#2836D8] dark:bg-[#5B76FF]"
+                                  : "bg-[#CDD3E0] dark:bg-white/20"
+                              )}
+                            />
+                          ))}
+                        </div>
 
-              <Link
-                to="/wuuri"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-zinc-200 dark:border-white/15 bg-white dark:bg-[#111116] px-5 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-white/5 transition-colors"
-              >
-                <Brain className="h-4 w-4 text-[#45148E] dark:text-violet-400" />
-                <span>Launch Wuuri Workspace</span>
-              </Link>
+                        <p className="font-display text-lg font-medium leading-relaxed text-[#0F1420] dark:text-[#F4F6FA] sm:text-xl">
+                          “Kɔntɛnɛr na bɛrɛ 3 ma, déchargement ouvert à 14h30. Hold
+                          flatcar lane B until customs stamp #MP-TRM-09 is logged.”
+                        </p>
 
-              <Link
-                to="/platform#api-docs"
-                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 dark:border-white/15 bg-white/70 dark:bg-[#111116]/70 px-4 text-xs font-mono text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
-              >
-                <Terminal className="h-3.5 w-3.5 text-zinc-400" />
-                <span>api.wurieai.com/v1</span>
-              </Link>
-            </div>
+                        <div className="flex items-center justify-between pt-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={handlePlayHeroVoice}
+                            disabled={heroAudioLoading}
+                          >
+                            <Volume2 className="h-3.5 w-3.5" />
+                            <span>
+                              {heroAudioLoading ? "Preparing audio..." : "Listen to Sample"}
+                            </span>
+                          </Button>
+                          <Link
+                            to="/models"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF] hover:underline"
+                          >
+                            <span>Speech accuracy notes</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
+                      </motion.div>
+                    )}
 
-            {/* Live Systems Telemetry Strip */}
-            <div className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-200 dark:bg-white/10 sm:grid-cols-4">
-              <div className="bg-white dark:bg-[#0A0A0F] p-4">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                  Parameter Scale
-                </p>
-                <p className="mt-1 font-mono text-lg font-bold text-zinc-950 dark:text-white tabular-nums">
-                  70B Active MoE
-                </p>
-                <p className="text-[11px] text-zinc-500">128k FlashAttention-3</p>
-              </div>
+                    {heroTab === "scripts" && (
+                      <motion.div
+                        key="hero-scripts"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.18, ease: EASE_OUT }}
+                        className="space-y-5"
+                      >
+                        <div className="flex flex-wrap gap-1.5">
+                          {SCRIPT_SAMPLES.map((s, idx) => (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => setHeroScriptIdx(idx)}
+                              className={cn(
+                                "rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+                                heroScriptIdx === idx
+                                  ? "bg-[#0F1420] text-white dark:bg-[#F4F6FA] dark:text-[#090A0E]"
+                                  : "bg-[#F3F4F8] dark:bg-white/5 text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
+                              )}
+                            >
+                              {s.language}
+                            </button>
+                          ))}
+                        </div>
 
-              <div className="bg-white dark:bg-[#0A0A0F] p-4">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                  First-Token Latency
-                </p>
-                <p className="mt-1 font-mono text-lg font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                  18 ms TTFT
-                </p>
-                <p className="text-[11px] text-zinc-500">Speculative Edge Draft</p>
-              </div>
+                        <div className="border-y border-[#E3E6EE] dark:border-white/10 py-5 space-y-3">
+                          <div className="flex items-center justify-between text-[11px] text-[#6B7280] dark:text-[#7B8498]">
+                            <span>{currentHeroScript.scriptLabel}</span>
+                            <span>{currentHeroScript.region}</span>
+                          </div>
+                          <p
+                            dir={currentHeroScript.scriptClass ? "rtl" : "auto"}
+                            className={cn(
+                              "text-xl font-medium leading-relaxed text-[#0F1420] dark:text-[#F4F6FA]",
+                              currentHeroScript.scriptClass
+                            )}
+                          >
+                            {currentHeroScript.nativeText}
+                          </p>
+                          <p className="font-mono text-xs text-[#4E5668] dark:text-[#9CA5B8]">
+                            {currentHeroScript.latinText}
+                          </p>
+                        </div>
 
-              <div className="bg-white dark:bg-[#0A0A0F] p-4">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                  Multimodal Acoustic
-                </p>
-                <p className="mt-1 font-mono text-lg font-bold text-zinc-950 dark:text-white tabular-nums">
-                  24 kHz Codec
-                </p>
-                <p className="text-[11px] text-zinc-500">Direct Speech Latents</p>
-              </div>
+                        <p className="text-xs leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                          “{currentHeroScript.gloss}”
+                        </p>
+                      </motion.div>
+                    )}
 
-              <div className="bg-white dark:bg-[#0A0A0F] p-4">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                  Data Sovereignty
-                </p>
-                <p className="mt-1 font-mono text-lg font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                  Zero Retention
-                </p>
-                <p className="text-[11px] text-zinc-500">Air-Gapped / Private VPC</p>
+                    {heroTab === "documents" && (
+                      <motion.div
+                        key="hero-documents"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.18, ease: EASE_OUT }}
+                        className="space-y-5"
+                      >
+                        <div className="border-y border-[#E3E6EE] dark:border-white/10 py-4 space-y-2">
+                          <div className="flex items-center justify-between text-[11px] font-mono text-[#6B7280] dark:text-[#7B8498]">
+                            <span>MV NIMBA HORIZON · QUAI 3</span>
+                            <span className="text-[#2836D8] dark:text-[#5B76FF]">96.8% F1</span>
+                          </div>
+                          <p className="font-mono text-xs leading-relaxed text-[#0F1420] dark:text-[#F4F6FA]">
+                            Lot 1: 42x Vérins Hydrauliques HD785 | SH 8412.21.00 |
+                            18,450 kg | Visa #MP-TRM-09
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-3">
+                          <div>
+                            <p className="text-[11px] text-[#6B7280] dark:text-[#7B8498]">
+                              HS Code
+                            </p>
+                            <p className="mt-1 font-mono text-sm font-semibold tabular-nums">
+                              8412.21.00
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-[#6B7280] dark:text-[#7B8498]">
+                              Weight
+                            </p>
+                            <p className="mt-1 font-mono text-sm font-semibold tabular-nums">
+                              18,450 kg
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] text-[#6B7280] dark:text-[#7B8498]">
+                              Customs Stamp
+                            </p>
+                            <p className="mt-1 font-mono text-sm font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                              #MP-TRM-09
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end pt-2">
+                          <Link
+                            to="/wuuri?tab=doc"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF] hover:underline"
+                          >
+                            <span>Scan your own paper</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. The Centerpiece: Wurie Architecture Pods (Vizuara-Inspired Deep Tech Visualizer) */}
-      <section
-        id="architecture-pods"
-        className="border-b border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#08080C] py-18 sm:py-24"
-      >
+      {/* 2. Real Field Context — Documentary Photography */}
+      <section className="border-b border-[#E3E6EE] dark:border-white/10 bg-white dark:bg-[#0D0F16]">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+              Why We Built This Here
+            </p>
+            <h2 className="mt-2 text-balance font-display text-2xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
+              Software shaped around Conakry docks, rail yards, and rural clinic desks.
+            </h2>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-2">
+            <figure className="space-y-4">
+              <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E3E6EE] dark:border-white/10 bg-[#F3F4F8] dark:bg-[#11131A]">
+                <img
+                  src="/src/assets/images/conakry_port_work_1796436359344.jpg"
+                  alt="Port logistics supervisor in Conakry checking cargo manifest on a rugged tablet"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover object-center"
+                />
+              </div>
+              <figcaption className="space-y-1.5">
+                <p className="font-display text-lg font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                  Maritime Terminals &amp; Rail Corridors
+                </p>
+                <p className="text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                  Crane crews speak Susu and Pular over diesel noise while manifests arrive in French, English, and Chinese. WurieOps logs the voice handover and verifies HS codes before trucks pull away from the berth.
+                </p>
+              </figcaption>
+            </figure>
+
+            <figure className="space-y-4">
+              <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E3E6EE] dark:border-white/10 bg-[#F3F4F8] dark:bg-[#11131A]">
+                <img
+                  src="/src/assets/images/fouta_clinic_desk_1796436359302.jpg"
+                  alt="Clinician writing notes in a handwritten consultation ledger beside a laptop in a Guinea health center"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover object-center"
+                />
+              </div>
+              <figcaption className="space-y-1.5">
+                <p className="font-display text-lg font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                  Primary Clinics &amp; Regional Health Posts
+                </p>
+                <p className="text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                  Doctors and midwives consult patients in Pular or Maninka and still need clean French notes when mobile data cuts out. WurieMed runs locally on standard laptops with zero patient records leaving the desk.
+                </p>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Try the Tools — Speech, Script Conversion, Paper Scan, Hosting */}
+      <section className="border-b border-[#E3E6EE] dark:border-white/10 py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#45148E] dark:text-violet-400">
-                Interactive Architecture Pods · First Principles
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                Interactive Workbench
               </p>
-              <h2 className="mt-2 text-balance font-display text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
-                Inspect the neural pipelines under the hood.
+              <h2 className="mt-2 text-balance font-display text-3xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-4xl">
+                Test voice playback, Adlam &amp; N&apos;Ko writing, or paper scanning right here.
               </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                Rather than treating AI as a black-box chatbot, examine the exact
-                tensor shapes, latent alignments, and decoding math powering
-                WurieAI.
-              </p>
             </div>
 
-            {/* Pod Selector Tabs */}
-            <div className="flex flex-wrap gap-1.5 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#101018] p-1.5">
-              {ARCHITECTURE_PODS.map((pod) => {
-                const isActive = activePod === pod.id;
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-[#11131A] p-1">
+              {[
+                { id: "speech", label: "Speech Studio" },
+                { id: "scripts", label: "Script Converter" },
+                { id: "documents", label: "Paper Reader" },
+                { id: "hosting", label: "Where It Runs" },
+              ].map((tab) => {
+                const active = capTab === tab.id;
                 return (
                   <button
-                    key={pod.id}
+                    key={tab.id}
                     type="button"
-                    onClick={() => setActivePod(pod.id)}
+                    onClick={() => setCapTab(tab.id as CapabilityTab)}
                     className={cn(
-                      "rounded-lg px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
-                      isActive
-                        ? "bg-[#45148E] text-white font-semibold shadow-sm"
-                        : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
+                      "rounded-lg px-4 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer",
+                      active
+                        ? "bg-[#2836D8] text-white dark:bg-[#4F68F6]"
+                        : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
                     )}
                   >
-                    <span className="font-mono text-[10px] opacity-75 mr-1.5">
-                      {pod.index}
-                    </span>
-                    <span>{pod.title}</span>
+                    {tab.label}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Active Architecture Pod Studio Canvas */}
-          <div className="mt-10 overflow-hidden rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A10] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.5)]">
-            <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-zinc-200 dark:divide-white/10">
-              {/* Left Column: Theoretical Deep-Dive & First-Principles Math */}
-              <div className="p-6 sm:p-8 lg:col-span-5 flex flex-col justify-between space-y-6">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-[#45148E] dark:text-violet-400">
-                      {currentPod.index}
-                    </span>
-                    <span className="text-zinc-300 dark:text-zinc-700">·</span>
-                    <span className="font-mono text-[11px] text-zinc-500 uppercase tracking-wider">
-                      {currentPod.badge}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-3 font-display text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
-                    {currentPod.headline}
-                  </h3>
-
-                  <div className="mt-6 space-y-4 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
-                    <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-4">
-                      <p className="font-mono text-[10px] uppercase tracking-wider text-rose-600 dark:text-rose-400 font-semibold">
-                        The First-Principles Bottleneck
-                      </p>
-                      <p className="mt-1.5 text-zinc-700 dark:text-zinc-300">
-                        {currentPod.firstPrinciplesProblem}
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
-                      <p className="font-mono text-[10px] uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-semibold">
-                        The Wurie Neural Architecture
-                      </p>
-                      <p className="mt-1.5 text-zinc-700 dark:text-zinc-300">
-                        {currentPod.architecturalSolution}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Mathematical Formulation Block */}
-                  <div className="mt-6 rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#07070B] p-4">
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                      Formal Objective Function
+          <div className="mt-8 overflow-hidden rounded-2xl border border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-[#11131A]">
+            <AnimatePresence mode="wait">
+              {capTab === "speech" && (
+                <motion.div
+                  key="cap-speech"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18, ease: EASE_OUT }}
+                  className="grid grid-cols-1 divide-y divide-[#E3E6EE] dark:divide-white/10 lg:grid-cols-12 lg:divide-x lg:divide-y-0"
+                >
+                  <div className="bg-[#FAFAFB] dark:bg-[#0D0F16] p-6 sm:p-8 lg:col-span-5">
+                    <h3 className="font-display text-xl font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                      Hear real shift dispatches.
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                      Pick a scenario and press Listen. Transcript highlighting follows the spoken cadence word by word.
                     </p>
-                    <div className="mt-2 overflow-x-auto py-2 font-mono text-xs text-[#45148E] dark:text-violet-300 font-medium">
-                      <code>{currentPod.formula}</code>
-                    </div>
-                    <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                      {currentPod.formulaDescription}
-                    </p>
-                  </div>
-                </div>
 
-                <div className="border-t border-zinc-200 dark:border-white/10 pt-4 flex items-center justify-between text-xs font-mono text-zinc-500">
-                  <span>{currentPod.tensorDimensions}</span>
-                </div>
-              </div>
-
-              {/* Right Column: Live Interactive Simulator for the Pod */}
-              <div className="p-6 sm:p-8 lg:col-span-7 bg-zinc-50/50 dark:bg-[#07070D] flex flex-col justify-between">
-                {activePod === "pod-dialect" && (
-                  <div className="space-y-6">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs text-zinc-500">
-                        INTERACTIVE DIALECT TOKENIZER INSPECTOR
-                      </span>
-                      <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
-                        Zero OOV Token Loss
-                      </span>
-                    </div>
-
-                    {/* Language Switcher */}
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {DIALECT_SAMPLES.map((d, i) => (
-                        <button
-                          key={d.id}
-                          type="button"
-                          onClick={() => setSelectedDialect(i)}
-                          className={cn(
-                            "rounded-lg border p-3 text-left transition-colors cursor-pointer",
-                            selectedDialect === i
-                              ? "border-[#45148E] bg-[#45148E]/10 dark:border-violet-500 dark:bg-violet-500/10"
-                              : "border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0E0E15] hover:border-zinc-300"
-                          )}
-                        >
-                          <p className="font-semibold text-xs text-zinc-950 dark:text-white">
-                            {d.lang.split(" ")[0]}
-                          </p>
-                          <p className="font-mono text-[10px] text-zinc-500 truncate mt-0.5">
-                            {d.region.split("·")[0]}
-                          </p>
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* Interactive Phonetic Inspection Card */}
-                    <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A12] p-5 space-y-4">
-                      <div>
-                        <p className="font-mono text-[10px] uppercase text-zinc-500">
-                          Phonetic Dialect Audio &amp; Native Script
-                        </p>
-                        <p className="mt-1 text-sm font-medium text-zinc-950 dark:text-white">
-                          “{currentDialect.phoneticPrompt}”
-                        </p>
-                        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                          Meaning: {currentDialect.englishMeaning}
-                        </p>
-                      </div>
-
-                      {/* Visual Neural Tokenizer Representation */}
-                      <div className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050508] p-4">
-                        <div className="flex items-center justify-between text-xs font-mono text-zinc-500 pb-2 border-b border-zinc-200 dark:border-white/10">
-                          <span>VOCABULARY COMPRESSION DENSITY</span>
-                          <span className="text-[#45148E] dark:text-violet-400 font-semibold">
-                            {currentDialect.compressionRatio}
-                          </span>
-                        </div>
-                        <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-xs">
-                          {currentDialect.phoneticPrompt.split(" ").map((token, idx) => (
-                            <span
-                              key={idx}
-                              className="rounded bg-[#45148E]/10 dark:bg-violet-400/15 text-[#45148E] dark:text-violet-300 px-2 py-1 border border-[#45148E]/20"
-                            >
-                              [{token}]
+                    <div className="mt-6 divide-y divide-[#E3E6EE] dark:divide-white/10 border-y border-[#E3E6EE] dark:border-white/10">
+                      {VOICE_PREVIEWS.map((vp, idx) => {
+                        const selected = voiceIndex === idx;
+                        return (
+                          <button
+                            key={vp.id}
+                            type="button"
+                            onClick={() => handleSelectVoice(idx)}
+                            className={cn(
+                              "flex w-full items-center justify-between py-3.5 px-3 text-left text-xs transition-colors cursor-pointer",
+                              selected
+                                ? "bg-white dark:bg-white/[0.05] font-semibold text-[#2836D8] dark:text-[#5B76FF]"
+                                : "text-[#4E5668] dark:text-[#9CA5B8] hover:bg-white/60 dark:hover:bg-white/[0.02]"
+                            )}
+                          >
+                            <div>
+                              <p className="text-sm text-[#0F1420] dark:text-[#F4F6FA]">
+                                {vp.title}
+                              </p>
+                              <p className="mt-0.5 text-[11px] font-normal text-[#6B7280] dark:text-[#7B8498]">
+                                {vp.language} · {vp.context}
+                              </p>
+                            </div>
+                            <span className="font-mono text-[11px] tabular-nums text-[#6B7280]">
+                              {vp.duration}
                             </span>
-                          ))}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="p-6 sm:p-10 lg:col-span-7 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between border-b border-[#E3E6EE] dark:border-white/10 pb-4">
+                        <div>
+                          <p className="font-display text-base font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                            {currentVoice.title}
+                          </p>
+                          <p className="text-xs text-[#6B7280] dark:text-[#7B8498]">
+                            {currentVoice.language} · {currentVoice.context}
+                          </p>
                         </div>
+                        <span className="font-mono text-xs tabular-nums text-[#2836D8] dark:text-[#5B76FF]">
+                          {isPlaying ? "Speaking" : "Ready"}
+                        </span>
                       </div>
+
+                      <p className="mt-6 font-display text-lg font-medium leading-relaxed sm:text-xl">
+                        “
+                        {spokenWords.map((word, wIdx) => {
+                          const active = wIdx < highlightedWordCount;
+                          return (
+                            <span
+                              key={`${currentVoice.id}-${wIdx}`}
+                              className={cn(
+                                "transition-colors duration-200",
+                                active
+                                  ? "text-[#0F1420] dark:text-[#F4F6FA]"
+                                  : "text-[#CDD3E0] dark:text-white/20"
+                              )}
+                            >
+                              {word}
+                              {wIdx < spokenWords.length - 1 ? " " : ""}
+                            </span>
+                          );
+                        })}
+                        ”
+                      </p>
                     </div>
 
-                    {/* cURL Sandbox */}
-                    <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-[#0A0A10] p-4 text-xs text-zinc-200 font-mono">
-                      <div className="flex items-center justify-between pb-2 border-b border-white/10 text-zinc-400">
-                        <span>Direct REST API Execution</span>
-                        <button
+                    <div className="mt-10 border-t border-[#E3E6EE] dark:border-white/10 pt-6">
+                      <div className="flex h-12 items-center gap-1.5">
+                        {[
+                          34, 68, 52, 90, 60, 28, 84, 98, 66, 42, 76, 56, 94, 46,
+                          78, 40, 62, 32, 72, 50, 86, 44, 64, 36,
+                        ].map((h, i) => (
+                          <motion.span
+                            key={i}
+                            animate={
+                              isPlaying
+                                ? {
+                                    scaleY: [
+                                      0.24,
+                                      h / 100,
+                                      0.2,
+                                      (h * 0.78) / 100,
+                                      0.24,
+                                    ],
+                                  }
+                                : { scaleY: 0.22 }
+                            }
+                            transition={
+                              isPlaying
+                                ? {
+                                    duration: 0.62 + (i % 5) * 0.12,
+                                    repeat: Infinity,
+                                    ease: "easeInOut",
+                                    delay: (i % 6) * 0.04,
+                                  }
+                                : { duration: 0.2 }
+                            }
+                            className={cn(
+                              "h-full flex-1 rounded-full origin-center transition-colors",
+                              isPlaying
+                                ? i % 3 === 0
+                                  ? "bg-[#2836D8] dark:bg-[#5B76FF]"
+                                  : "bg-[#4E5668] dark:bg-white/60"
+                                : "bg-[#E3E6EE] dark:bg-white/15"
+                            )}
+                          />
+                        ))}
+                      </div>
+
+                      <div className="mt-3 flex items-center justify-between text-xs font-mono tabular-nums text-[#6B7280] dark:text-[#7B8498]">
+                        <span>00:{String(playbackSeconds).padStart(2, "0")}</span>
+                        <span>{currentVoice.duration}</span>
+                      </div>
+
+                      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+                        <Button
                           type="button"
-                          onClick={handleCopyCurl}
-                          className="flex items-center gap-1 hover:text-white transition-colors cursor-pointer"
+                          variant="accent"
+                          onClick={handleToggleAudio}
+                          disabled={isLoadingAudio}
+                          className="h-10 rounded-xl px-5 text-xs"
                         >
-                          {copiedCurl ? (
+                          {isLoadingAudio ? (
+                            <span>Preparing voice...</span>
+                          ) : isPlaying ? (
                             <>
-                              <Check className="h-3 w-3 text-emerald-400" />
-                              <span className="text-emerald-400">Copied</span>
+                              <Pause className="h-3.5 w-3.5" />
+                              <span>Pause</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="h-3 w-3" />
+                              <Play className="h-3.5 w-3.5" />
+                              <span>Listen to Dispatch</span>
+                            </>
+                          )}
+                        </Button>
+
+                        <Link
+                          to="/wuuri?tab=chat"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF] hover:underline"
+                        >
+                          <span>Open Voice Workspace</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {capTab === "scripts" && (
+                <motion.div
+                  key="cap-scripts"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18, ease: EASE_OUT }}
+                  className="grid grid-cols-1 divide-y divide-[#E3E6EE] dark:divide-white/10 lg:grid-cols-12 lg:divide-x lg:divide-y-0"
+                >
+                  <div className="bg-[#FAFAFB] dark:bg-[#0D0F16] p-6 sm:p-9 lg:col-span-6">
+                    <h3 className="font-display text-xl font-semibold text-[#0F1420] dark:text-[#F4F6FA] sm:text-2xl">
+                      Type Latin and convert to Adlam or N&apos;Ko.
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                      Convert Pular, Susu, or Maninka into right-to-left Unicode scripts without losing numbers or punctuation.
+                    </p>
+
+                    <form onSubmit={handleConvertScript} className="mt-6 space-y-4">
+                      <textarea
+                        rows={3}
+                        value={scriptSource}
+                        onChange={(e) => setScriptSource(e.target.value)}
+                        aria-label="Source text for script conversion"
+                        className="w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-[#090A0E] p-4 text-sm text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
+                      />
+
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-1.5">
+                          {(["Adlam", "N'Ko", "Latin"] as const).map((sc) => (
+                            <button
+                              key={sc}
+                              type="button"
+                              onClick={() => setTargetScript(sc)}
+                              className={cn(
+                                "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                                targetScript === sc
+                                  ? "border-[#2836D8] bg-[#2836D8] text-white dark:border-[#5B76FF] dark:bg-[#5B76FF] dark:text-[#090A0E]"
+                                  : "border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-transparent text-[#4E5668] dark:text-[#9CA5B8]"
+                              )}
+                            >
+                              {sc === "Adlam"
+                                ? "Adlam · 𞤀𞤣𞤤𞤢𞤥"
+                                : sc === "N'Ko"
+                                ? "N'Ko · ߒߞߏ"
+                                : "Latin"}
+                            </button>
+                          ))}
+                        </div>
+
+                        <Button
+                          type="submit"
+                          size="sm"
+                          variant="accent"
+                          disabled={translating}
+                        >
+                          {translating ? "Converting..." : "Convert Script"}
+                        </Button>
+                      </div>
+                    </form>
+                  </div>
+
+                  <div className="p-6 sm:p-9 lg:col-span-6 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between border-b border-[#E3E6EE] dark:border-white/10 pb-3">
+                        <span className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                          Rendered {targetScript} Output
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleCopyScript}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#4E5668] hover:text-[#0F1420] dark:text-[#9CA5B8] dark:hover:text-[#F4F6FA] cursor-pointer"
+                        >
+                          {copiedScript ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-[#2836D8]" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
                               <span>Copy</span>
                             </>
                           )}
                         </button>
                       </div>
-                      <pre className="mt-3 overflow-x-auto text-[11px] leading-relaxed text-violet-200">
-                        <code>{curlSnippet}</code>
-                      </pre>
+
+                      <p
+                        dir={targetScript === "Latin" ? "ltr" : "rtl"}
+                        className={cn(
+                          "mt-6 text-2xl font-medium leading-relaxed text-[#0F1420] dark:text-[#F4F6FA]",
+                          targetScript === "Adlam"
+                            ? "font-adlam"
+                            : targetScript === "N'Ko"
+                            ? "font-nko"
+                            : ""
+                        )}
+                      >
+                        {translitResult}
+                      </p>
+                    </div>
+
+                    <div className="mt-8 flex items-center justify-between border-t border-[#E3E6EE] dark:border-white/10 pt-4 text-xs">
+                      <span className="text-[#6B7280] dark:text-[#7B8498]">
+                        Unicode right-to-left isolated formatting
+                      </span>
+                      <Link
+                        to="/wuuri"
+                        className="inline-flex items-center gap-1.5 font-semibold text-[#2836D8] dark:text-[#5B76FF] hover:underline"
+                      >
+                        <span>Open full converter</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
                     </div>
                   </div>
-                )}
+                </motion.div>
+              )}
 
-                {activePod === "pod-speculative" && (
-                  <div className="space-y-6">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs text-zinc-500">
-                        SPECULATIVE EDGE DECODING SIMULATOR
-                      </span>
-                      <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
-                        84.2% Speculative Acceptance
-                      </span>
+              {capTab === "documents" && (
+                <motion.div
+                  key="cap-documents"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18, ease: EASE_OUT }}
+                  className="grid grid-cols-1 divide-y divide-[#E3E6EE] dark:divide-white/10 lg:grid-cols-12 lg:divide-x lg:divide-y-0"
+                >
+                  <div className="bg-[#FAFAFB] dark:bg-[#0D0F16] p-6 sm:p-9 lg:col-span-5">
+                    <h3 className="font-display text-xl font-semibold text-[#0F1420] dark:text-[#F4F6FA] sm:text-2xl">
+                      Pull clean rows from scanned pages.
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                      Switch between the plain summary, tickable safety actions, or raw text pulled from the scan.
+                    </p>
+
+                    <div className="mt-6 divide-y divide-[#E3E6EE] dark:divide-white/10 border-y border-[#E3E6EE] dark:border-white/10">
+                      {DOCUMENT_SAMPLES.map((doc, idx) => (
+                        <button
+                          key={doc.id}
+                          type="button"
+                          onClick={() => setDocIndex(idx)}
+                          className={cn(
+                            "flex w-full items-center justify-between py-3.5 px-3 text-left text-xs transition-colors cursor-pointer",
+                            docIndex === idx
+                              ? "bg-white dark:bg-white/[0.05] font-semibold text-[#2836D8] dark:text-[#5B76FF]"
+                              : "text-[#4E5668] dark:text-[#9CA5B8] hover:bg-white/60 dark:hover:bg-white/[0.02]"
+                          )}
+                        >
+                          <div>
+                            <p className="text-sm text-[#0F1420] dark:text-[#F4F6FA]">
+                              {doc.name}
+                            </p>
+                            <p className="mt-0.5 text-[11px] font-normal text-[#6B7280] dark:text-[#7B8498]">
+                              {doc.category}
+                            </p>
+                          </div>
+                          <span className="font-mono text-xs tabular-nums text-[#6B7280]">
+                            0{idx + 1}
+                          </span>
+                        </button>
+                      ))}
                     </div>
+                  </div>
 
-                    {/* Context Length Slider */}
-                    <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A12] p-5 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-semibold text-zinc-950 dark:text-white">
-                          Active Context Window Length
-                        </label>
-                        <span className="font-mono text-xs text-[#45148E] dark:text-violet-400 font-bold tabular-nums">
-                          {contextSlider.toLocaleString()} k tokens
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min={4}
-                        max={128}
-                        step={4}
-                        value={contextSlider}
-                        onChange={(e) => setContextSlider(Number(e.target.value))}
-                        className="w-full accent-[#45148E]"
-                      />
+                  <div className="p-6 sm:p-10 lg:col-span-7 flex flex-col justify-between">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E6EE] dark:border-white/10 pb-4">
+                        <div>
+                          <p className="font-display text-base font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                            {currentDoc.name}
+                          </p>
+                          <p className="text-xs text-[#6B7280] dark:text-[#7B8498]">
+                            {currentDoc.category}
+                          </p>
+                        </div>
 
-                      {/* Quantization Buttons */}
-                      <div className="flex items-center justify-between pt-2 border-t border-zinc-200 dark:border-white/10">
-                        <span className="text-xs text-zinc-500">Quantization Mode</span>
-                        <div className="inline-flex rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050508] p-0.5">
-                          {(["INT4", "INT8", "FP16"] as const).map((q) => (
+                        <div className="inline-flex rounded-lg border border-[#E3E6EE] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#090A0E] p-0.5 text-xs">
+                          {(["summary", "actions", "raw"] as const).map((mode) => (
                             <button
-                              key={q}
+                              key={mode}
                               type="button"
-                              onClick={() => setQuantPrecision(q)}
+                              onClick={() => setDocViewMode(mode)}
                               className={cn(
-                                "rounded-md px-3 py-1 font-mono text-xs transition-colors cursor-pointer",
-                                quantPrecision === q
-                                  ? "bg-[#45148E] text-white font-semibold"
-                                  : "text-zinc-600 dark:text-zinc-400"
+                                "rounded-md px-3 py-1.5 transition-colors cursor-pointer",
+                                docViewMode === mode
+                                  ? "bg-[#2836D8] text-white dark:bg-[#4F68F6] font-semibold"
+                                  : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
                               )}
                             >
-                              {q}
+                              {mode === "raw"
+                                ? "Original"
+                                : mode === "actions"
+                                ? "Checklist"
+                                : "Summary"}
                             </button>
                           ))}
                         </div>
                       </div>
+
+                      <div className="mt-6 min-h-[200px]">
+                        <AnimatePresence mode="wait">
+                          <motion.div
+                            key={`${currentDoc.id}-${docViewMode}`}
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.16, ease: EASE_OUT }}
+                          >
+                            {docViewMode === "summary" && (
+                              <div className="space-y-6">
+                                <p className="text-base leading-relaxed text-[#0F1420] dark:text-[#E5E7EB]">
+                                  {currentDoc.summary}
+                                </p>
+                                <div className="grid grid-cols-3 divide-x divide-[#E3E6EE] dark:divide-white/10 border-t border-[#E3E6EE] dark:border-white/10 pt-5">
+                                  {currentDoc.keyDetails.map((kd) => (
+                                    <div key={kd.label} className="px-3 first:pl-0">
+                                      <p className="text-[11px] text-[#6B7280] dark:text-[#7B8498]">
+                                        {kd.label}
+                                      </p>
+                                      <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#0F1420] dark:text-[#F4F6FA]">
+                                        {kd.value}
+                                      </p>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {docViewMode === "actions" && (
+                              <div className="divide-y divide-[#E3E6EE] dark:divide-white/10">
+                                {currentDoc.actionItems.map((item, idx) => {
+                                  const key = `${currentDoc.id}-${idx}`;
+                                  const checked = !!checkedActions[key];
+                                  return (
+                                    <button
+                                      key={idx}
+                                      type="button"
+                                      onClick={() =>
+                                        setCheckedActions((prev) => ({
+                                          ...prev,
+                                          [key]: !prev[key],
+                                        }))
+                                      }
+                                      className="flex w-full items-center justify-between gap-4 py-3.5 text-left text-sm transition-colors hover:bg-[#FAFAFB] dark:hover:bg-white/[0.02] cursor-pointer px-1"
+                                    >
+                                      <div className="flex items-center gap-3.5">
+                                        <span
+                                          className={cn(
+                                            "flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[11px] font-bold transition-colors",
+                                            checked
+                                              ? "border-[#2836D8] bg-[#2836D8] text-white"
+                                              : "border-[#CDD3E0] dark:border-white/25"
+                                          )}
+                                        >
+                                          {checked ? "✓" : ""}
+                                        </span>
+                                        <span
+                                          className={cn(
+                                            "transition-colors",
+                                            checked
+                                              ? "line-through text-[#6B7280]"
+                                              : "text-[#0F1420] dark:text-[#F4F6FA]"
+                                          )}
+                                        >
+                                          {item}
+                                        </span>
+                                      </div>
+                                      <span className="font-mono text-[11px] text-[#6B7280]">
+                                        {checked ? "Done" : `0${idx + 1}`}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            {docViewMode === "raw" && (
+                              <p className="font-mono text-xs leading-relaxed text-[#0F1420] dark:text-[#E5E7EB] bg-[#FAFAFB] dark:bg-[#090A0E] p-4 rounded-xl border border-[#E3E6EE] dark:border-white/10">
+                                {currentDoc.sourcePreview}
+                              </p>
+                            )}
+                          </motion.div>
+                        </AnimatePresence>
+                      </div>
                     </div>
 
-                    {/* Calculated Output Matrix */}
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A12] p-4">
-                        <p className="font-mono text-[10px] uppercase text-zinc-500">
-                          Estimated Hardware VRAM Footprint
-                        </p>
-                        <p className="mt-2 font-mono text-2xl font-bold text-zinc-950 dark:text-white tabular-nums">
-                          {computedVramGb} GB
-                        </p>
-                        <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1">
-                          Fits on Single NVIDIA L40S or Apple M3 Max
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A12] p-4">
-                        <p className="font-mono text-[10px] uppercase text-zinc-500">
-                          Time-To-First-Token (TTFT)
-                        </p>
-                        <p className="mt-2 font-mono text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                          {computedTtftMs} ms
-                        </p>
-                        <p className="text-[11px] text-zinc-500 mt-1">
-                          3.2x faster than standard autoregressive decode
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Visual pipeline stages */}
-                    <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A12] p-5">
-                      <p className="font-mono text-[10px] uppercase text-zinc-500 mb-3">
-                        Parallel Draft Verification Pipeline
-                      </p>
-                      <div className="flex items-center justify-between text-xs font-mono gap-2">
-                        <div className="rounded-lg bg-zinc-100 dark:bg-white/5 p-2.5 flex-1 text-center">
-                          <p className="text-zinc-400 text-[10px]">STAGE 1</p>
-                          <p className="text-zinc-950 dark:text-white mt-1">1.9B Draft</p>
-                          <p className="text-emerald-500 text-[10px] mt-0.5">K=5 tokens</p>
-                        </div>
-                        <ArrowRight className="h-4 w-4 text-zinc-400 shrink-0" />
-                        <div className="rounded-lg bg-[#45148E]/10 dark:bg-violet-500/10 border border-[#45148E]/30 p-2.5 flex-1 text-center">
-                          <p className="text-violet-400 text-[10px]">STAGE 2</p>
-                          <p className="text-zinc-950 dark:text-white mt-1">70B Sovereign</p>
-                          <p className="text-violet-400 text-[10px] mt-0.5">1-Pass Verify</p>
-                        </div>
-                        <ArrowRight className="h-4 w-4 text-zinc-400 shrink-0" />
-                        <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-2.5 flex-1 text-center">
-                          <p className="text-emerald-500 text-[10px]">STAGE 3</p>
-                          <p className="text-zinc-950 dark:text-white mt-1">Stream Out</p>
-                          <p className="text-emerald-500 text-[10px] mt-0.5">180 tok/sec</p>
-                        </div>
-                      </div>
+                    <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#E3E6EE] dark:border-white/10 pt-4 text-xs">
+                      <span className="text-[#6B7280] dark:text-[#7B8498]">
+                        Reads tilted phone photos, customs stamps, and handwritten slips.
+                      </span>
+                      <Link
+                        to="/wuuri?tab=doc"
+                        className="inline-flex items-center gap-1.5 font-semibold text-[#2836D8] dark:text-[#5B76FF] hover:underline"
+                      >
+                        <span>Upload a document</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
                     </div>
                   </div>
-                )}
+                </motion.div>
+              )}
 
-                {activePod === "pod-vision" && (
-                  <div className="space-y-6">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs text-zinc-500">
-                        DIRECT OCR-FREE SPATIAL EXTRACTION
-                      </span>
-                      <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
-                        98.4% Precision on Stamped Manifests
-                      </span>
-                    </div>
+              {capTab === "hosting" && (
+                <motion.div
+                  key="cap-hosting"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18, ease: EASE_OUT }}
+                  className="grid grid-cols-1 divide-y divide-[#E3E6EE] dark:divide-white/10 lg:grid-cols-12 lg:divide-x lg:divide-y-0"
+                >
+                  <div className="bg-[#FAFAFB] dark:bg-[#0D0F16] p-6 sm:p-9 lg:col-span-5 space-y-2">
+                    <h3 className="font-display text-xl font-semibold text-[#0F1420] dark:text-[#F4F6FA] sm:text-2xl">
+                      Host on our cloud or your own server.
+                    </h3>
+                    <p className="text-sm text-[#4E5668] dark:text-[#9CA5B8] pb-4">
+                      Compare response times, disk retention, and offline support.
+                    </p>
+                    {HOSTING_MODES.map((mode, idx) => (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        onClick={() => setHostingIdx(idx)}
+                        className={cn(
+                          "w-full rounded-xl border p-4 text-left transition-colors cursor-pointer",
+                          hostingIdx === idx
+                            ? "border-[#2836D8]/40 bg-white dark:bg-white/[0.05]"
+                            : "border-transparent hover:bg-white/60 dark:hover:bg-white/[0.02]"
+                        )}
+                      >
+                        <p className="font-display text-sm font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                          {mode.name}
+                        </p>
+                        <p className="mt-1 font-mono text-xs text-[#2836D8] dark:text-[#5B76FF]">
+                          {mode.footprint} · {mode.latency}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
 
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A12] p-4">
-                        <div className="flex items-center gap-1.5 font-mono text-[10px] text-zinc-500 pb-2 border-b border-zinc-200 dark:border-white/10">
-                          <FileText className="h-3.5 w-3.5 text-zinc-400" />
-                          <span>FIELD SCAN: CONAKRY BERTH 3</span>
-                        </div>
-                        <div className="mt-3 space-y-2 font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
-                          <p className="font-semibold text-zinc-950 dark:text-white">
-                            SHIPPING MANIFEST #GN-CKY-2026-884
+                  <div className="p-6 sm:p-10 lg:col-span-7 flex flex-col justify-between">
+                    <div className="space-y-5">
+                      <span className="font-mono text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                        {currentHosting.name}
+                      </span>
+                      <h4 className="font-display text-2xl font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                        {currentHosting.headline}
+                      </h4>
+                      <p className="text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8] sm:text-base">
+                        {currentHosting.summary}
+                      </p>
+
+                      <div className="grid grid-cols-3 gap-4 border-t border-[#E3E6EE] dark:border-white/10 pt-5">
+                        <div>
+                          <p className="text-[11px] text-[#6B7280] dark:text-[#7B8498]">Speed</p>
+                          <p className="mt-1 font-mono text-sm font-semibold tabular-nums">
+                            {currentHosting.latency}
                           </p>
-                          <p>Vessel: MV KAMSAR VOYAGER · Flag: LR</p>
-                          <p>Cargo: Bauxite Calcined · HS Code: 2606.00</p>
-                          <p>Gross Weight: 52,400.00 MT</p>
-                          <p className="text-emerald-600 dark:text-emerald-400">
-                            Stamp: AUTORITÉ PORTUAIRE [VERIFIED]
+                        </div>
+                        <div>
+                          <p className="text-[11px] text-[#6B7280] dark:text-[#7B8498]">Privacy</p>
+                          <p className="mt-1 font-mono text-sm font-semibold">
+                            {currentHosting.retention}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] text-[#6B7280] dark:text-[#7B8498]">Setup</p>
+                          <p className="mt-1 font-mono text-sm font-semibold">
+                            {currentHosting.footprint}
                           </p>
                         </div>
                       </div>
-
-                      <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-[#060609] p-4 font-mono text-[11px] text-zinc-200">
-                        <div className="flex items-center justify-between pb-2 border-b border-white/10 text-zinc-400 text-[10px]">
-                          <span>EMITTED STRICT JSON</span>
-                          <span className="text-emerald-400">12ms Parse</span>
-                        </div>
-                        <pre className="mt-3 text-[10px] leading-relaxed text-violet-300 overflow-x-auto">
-{`{
-  "manifest_id": "GN-CKY-2026-884",
-  "vessel": "MV KAMSAR VOYAGER",
-  "cargo_type": "Bauxite Calcined",
-  "hs_code": "2606.00.00",
-  "tonnage_mt": 52400.0,
-  "customs_cleared": true
-}`}
-                        </pre>
-                      </div>
                     </div>
 
-                    <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A12] p-4 text-xs">
-                      <p className="font-mono text-[10px] text-zinc-500 uppercase">
-                        Zero-Shot Schema Validation Guardrail
-                      </p>
-                      <p className="mt-1 text-zinc-700 dark:text-zinc-300">
-                        Input images are divided into 16x16 visual tokens and projected into schema slots. If a field fails type checks or checksum validations, it is flagged automatically before database insertion.
-                      </p>
+                    <div className="mt-8 flex justify-end border-t border-[#E3E6EE] dark:border-white/10 pt-4">
+                      <Link
+                        to="/platform#pricing"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF] hover:underline"
+                      >
+                        <span>Compare plans &amp; Orange Money packs</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
                     </div>
                   </div>
-                )}
-
-                {activePod === "pod-agents" && (
-                  <div className="space-y-6">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs text-zinc-500">
-                        MULTI-AGENT DETERMINISTIC ORCHESTRATION
-                      </span>
-                      <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
-                        Cryptographic HMAC-SHA256 Webhooks
-                      </span>
-                    </div>
-
-                    {/* Agent Nodes Flow */}
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-5 text-xs">
-                      {[
-                        { step: "01", name: "Orchestrator", role: "Decomposes Goal" },
-                        { step: "02", name: "Dialect Agent", role: "Translates & Grounds" },
-                        { step: "03", name: "Extractor", role: "Formats Schema" },
-                        { step: "04", name: "Compliance", role: "Audits Rules" },
-                        { step: "05", name: "Dispatcher", role: "Fires Webhook" },
-                      ].map((a, i) => (
-                        <div
-                          key={a.step}
-                          className="rounded-lg border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A12] p-3 text-center"
-                        >
-                          <span className="font-mono text-[10px] text-violet-500 font-bold">
-                            {a.step}
-                          </span>
-                          <p className="font-semibold text-zinc-950 dark:text-white mt-1 truncate">
-                            {a.name}
-                          </p>
-                          <p className="text-[10px] text-zinc-500 mt-0.5 truncate">
-                            {a.role}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-[#07070C] p-4 font-mono text-[11px] text-zinc-200">
-                      <p className="text-[10px] text-zinc-400 uppercase tracking-wider mb-2">
-                        Execution Trace Log (Live Run #agt-9921b)
-                      </p>
-                      <div className="space-y-1.5 text-zinc-300">
-                        <p><span className="text-violet-400">[01:02.120]</span> Orchestrator received WhatsApp payload from +224 ••• ••8841</p>
-                        <p><span className="text-violet-400">[01:02.340]</span> Dialect Agent detected Pular (Fouta Djallon). Normalized to target terminology.</p>
-                        <p><span className="text-violet-400">[01:02.890]</span> Extraction Agent verified HS 2606.00 manifest schema integrity.</p>
-                        <p><span className="text-emerald-400">[01:03.110]</span> Compliance Agent validated export duty exemptions.</p>
-                        <p><span className="text-emerald-400">[01:03.450]</span> Dispatcher delivered signed HMAC webhook to port ERP (Status: 200 OK).</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <div className="mt-8 flex items-center justify-between border-t border-zinc-200 dark:border-white/10 pt-4">
-                  <span className="text-xs text-zinc-500">
-                    Need custom architecture scoping for your enterprise?
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onOpenPilot(currentPod.title)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#45148E] dark:text-violet-400 hover:underline cursor-pointer"
-                  >
-                    <span>Request Technical Blueprint</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </section>
 
-      {/* 3. Empirical Systems Benchmark Matrix (Academic Rigor & First-Principles Proof) */}
-      <section className="border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[#07070A] py-16 sm:py-20">
+      {/* 4. How One Voice Note Moves Through the System */}
+      <section className="border-b border-[#E3E6EE] dark:border-white/10 bg-white dark:bg-[#0D0F16] py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl">
-            <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#45148E] dark:text-violet-400">
-              Empirical Evaluations · Reproducible Benchmarks
-            </p>
-            <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
-              Measured against frontier baselines.
-            </h2>
-            <p className="mt-2 text-sm text-zinc-600 dark:text-[#A1A1AA]">
-              We evaluate our models directly on low-resource African speech,
-              speculative edge latency, and zero-retention regulatory compliance.
-            </p>
-          </div>
-
-          <div className="mt-8 overflow-x-auto rounded-xl border border-zinc-200 dark:border-white/10">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#0E0E14] text-zinc-500 font-mono text-[11px]">
-                  <th className="py-3.5 px-4 font-medium">BENCHMARK DIMENSION</th>
-                  <th className="py-3.5 px-4 font-medium">EVALUATION METRIC</th>
-                  <th className="py-3.5 px-4 font-medium text-[#45148E] dark:text-violet-400">
-                    WURIE-70B SOVEREIGN
-                  </th>
-                  <th className="py-3.5 px-4 font-medium">LLAMA 3 70B</th>
-                  <th className="py-3.5 px-4 font-medium">GPT-4O</th>
-                  <th className="py-3.5 px-4 font-medium text-emerald-600 dark:text-emerald-400">
-                    DELTA
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-200 dark:divide-white/10 font-mono text-[11px]">
-                {BENCHMARK_COMPARISONS.map((row) => (
-                  <tr key={row.benchmark} className="hover:bg-zinc-50/50 dark:hover:bg-white/5 transition-colors">
-                    <td className="py-3.5 px-4 font-semibold text-zinc-950 dark:text-white font-sans text-xs">
-                      {row.benchmark}
-                    </td>
-                    <td className="py-3.5 px-4 text-zinc-500">{row.metric}</td>
-                    <td className="py-3.5 px-4 font-bold text-[#45148E] dark:text-violet-400">
-                      {row.wurie70b}
-                    </td>
-                    <td className="py-3.5 px-4 text-zinc-600 dark:text-zinc-400">
-                      {row.llama370b}
-                    </td>
-                    <td className="py-3.5 px-4 text-zinc-600 dark:text-zinc-400">
-                      {row.gpt4o}
-                    </td>
-                    <td className="py-3.5 px-4 text-emerald-600 dark:text-emerald-400 font-bold">
-                      {row.advantage}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Deep-Tech Production Bento Grid */}
-      <section className="border-b border-zinc-200 dark:border-white/10 bg-zinc-50/60 dark:bg-[#08080C] py-16 sm:py-22">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#45148E] dark:text-violet-400">
-                Sovereign Infrastructure &amp; Tooling
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                Step by Step
               </p>
-              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-                Engineered for private clouds and air-gapped sites.
+              <h2 className="mt-2 text-balance font-display text-2xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
+                How a WhatsApp or radio voice note turns into a logged entry.
               </h2>
             </div>
-            <Link
-              to="/platform"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#45148E] dark:text-violet-400 hover:underline"
+            <button
+              type="button"
+              onClick={() => setTraceAutoPlay((prev) => !prev)}
+              className="text-xs font-medium text-[#4E5668] hover:text-[#0F1420] dark:text-[#9CA5B8] dark:hover:text-[#F4F6FA] cursor-pointer"
             >
-              <span>Explore Developer Platform</span>
-              <ArrowUpRight className="h-4 w-4" />
-            </Link>
+              {traceAutoPlay ? "Pause steps" : "Resume steps"}
+            </button>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {/* Bento Card 1: Private Bare Metal & Edge Appliance */}
-            <div className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A10] p-6 sm:p-7 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between text-xs font-mono text-zinc-500">
-                  <span>AIR-GAPPED COMPUTE</span>
-                  <Server className="h-4 w-4 text-[#45148E] dark:text-violet-400" />
-                </div>
-                <h3 className="mt-4 text-lg font-bold text-zinc-950 dark:text-white">
-                  Rugged Sovereign Edge Appliance
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                  Deploy 1.9B models directly into industrial edge servers, port dispatch centers, and mining vehicles. Operates with zero internet connectivity and zero cloud telemetry.
-                </p>
-                <div className="mt-5 space-y-2 border-t border-zinc-200 dark:border-white/10 pt-4 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
-                  <p>· Quantization: INT4-AWQ via vLLM / llama.cpp</p>
-                  <p>· Footprint: 1.9 GB on local NVMe storage</p>
-                  <p>· Hardware: NVIDIA Jetson / L40S / Apple Silicon</p>
-                </div>
-              </div>
-              <div className="mt-6 pt-4 border-t border-zinc-200 dark:border-white/10">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
-                  onClick={() => onOpenPilot("Rugged Sovereign Edge Appliance")}
+          <div className="mt-8 h-0.5 w-full overflow-hidden bg-[#E3E6EE] dark:bg-white/10">
+            <motion.div
+              className="h-full w-full bg-[#2836D8] dark:bg-[#5B76FF]"
+              animate={{ scaleX: traceStep / 4 }}
+              transition={{ duration: 0.35, ease: EASE_OUT }}
+              style={{ transformOrigin: "left" }}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 divide-y divide-[#E3E6EE] dark:divide-white/10 sm:grid-cols-4 sm:divide-x sm:divide-y-0 border-b border-[#E3E6EE] dark:border-white/10">
+            {TRACE_STEPS.map((step) => {
+              const isActive = traceStep === step.num;
+              return (
+                <button
+                  key={step.num}
+                  type="button"
+                  onClick={() => {
+                    setTraceStep(step.num);
+                    setTraceAutoPlay(false);
+                  }}
+                  className={cn(
+                    "py-6 sm:px-6 first:sm:pl-0 last:sm:pr-0 text-left transition-opacity cursor-pointer",
+                    isActive ? "opacity-100" : "opacity-65 hover:opacity-100"
+                  )}
                 >
-                  Scope Edge Deployment
-                </Button>
-              </div>
-            </div>
-
-            {/* Bento Card 2: Dialect Voice Flywheel & Open Research */}
-            <div className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A10] p-6 sm:p-7 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between text-xs font-mono text-zinc-500">
-                  <span>COMMUNITY FLYWHEEL</span>
-                  <Mic className="h-4 w-4 text-emerald-500" />
-                </div>
-                <h3 className="mt-4 text-lg font-bold text-zinc-950 dark:text-white">
-                  Open Multilingual Preservation
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                  Native speakers record, verify, and transcribe dialect phrases in exchange for token credits. Reviewed datasets are open-sourced alongside Pullo-Africa-Protagonist.
-                </p>
-                <div className="mt-5 space-y-2 border-t border-zinc-200 dark:border-white/10 pt-4 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
-                  <p>· PII Scrubbing: Automated ID &amp; Email Stripping</p>
-                  <p>· Audio Verification: Direct Founder Audio Queue</p>
-                  <p>· Formats: JSONL Corpora + 24kHz FLAC</p>
-                </div>
-              </div>
-              <div className="mt-6 pt-4 border-t border-zinc-200 dark:border-white/10">
-                <Link to="/wuuri">
-                  <Button variant="outline" size="sm" className="w-full">
-                    Speak &amp; Earn Credits in Wuuri
-                  </Button>
-                </Link>
-              </div>
-            </div>
-
-            {/* Bento Card 3: Multi-Seat Team Workspaces & Autonomous Scheduler */}
-            <div className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A10] p-6 sm:p-7 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between text-xs font-mono text-zinc-500">
-                  <span>ENTERPRISE RBAC</span>
-                  <Workflow className="h-4 w-4 text-violet-500" />
-                </div>
-                <h3 className="mt-4 text-lg font-bold text-zinc-950 dark:text-white">
-                  Autonomous Multi-Seat Teams
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                  Organize engineers into team workspaces with granular Admin, Operator, and Member roles. Schedule hourly, daily, or weekly multi-agent briefs with WhatsApp sync.
-                </p>
-                <div className="mt-5 space-y-2 border-t border-zinc-200 dark:border-white/10 pt-4 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
-                  <p>· Team Invites: Verified Google Account Activation</p>
-                  <p>· Scheduler: 60-Second Background Cloud SQL Poller</p>
-                  <p>· Channels: Web Dashboard + WhatsApp Sync</p>
-                </div>
-              </div>
-              <div className="mt-6 pt-4 border-t border-zinc-200 dark:border-white/10">
-                <Link to="/platform#orgs">
-                  <Button variant="outline" size="sm" className="w-full">
-                    Manage Team &amp; Orgs
-                  </Button>
-                </Link>
-              </div>
-            </div>
+                  <span
+                    className={cn(
+                      "font-mono text-xs font-bold tabular-nums",
+                      isActive ? "text-[#2836D8] dark:text-[#5B76FF]" : "text-[#6B7280]"
+                    )}
+                  >
+                    0{step.num}
+                  </span>
+                  <p className="mt-3 font-display text-base font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                    {step.name}
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                    {step.desc}
+                  </p>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* 5. Executive Founder & Group Lineage Spotlight */}
-      <section className="border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[#07070A] py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-10 rounded-2xl border border-zinc-200 dark:border-white/10 bg-gradient-to-br from-white via-zinc-50/70 to-violet-50/25 dark:from-[#09090E] dark:via-[#08080C] dark:to-[#120B20] p-6 sm:p-10 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-5 flex justify-center lg:justify-start">
-              <div className="relative w-full max-w-[280px]">
-                <div className="relative overflow-hidden rounded-2xl border border-[#45148E]/25 dark:border-violet-400/25 bg-zinc-950 shadow-[0_24px_60px_-24px_rgba(69,20,142,0.55)]">
-                  <div className="aspect-[4/5] w-full overflow-hidden">
+      {/* 5. Measured Benchmarks & Live Side-by-Side Test */}
+      <BenchmarkSection />
+
+      {/* 6. Note from Hassana Diallo & Field Applications */}
+      <section className="border-b border-[#E3E6EE] dark:border-white/10 py-16 sm:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-20">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-4">
+              <div className="overflow-hidden rounded-2xl border border-[#CDD3E0] dark:border-white/15 bg-[#0F1420] max-w-[300px]">
+                <div className="aspect-[4/5] w-full overflow-hidden">
+                  <img
+                    src="/assets/aistudio/FB_IMG_1794265359780_654c77fb.jpg"
+                    alt="Hassana Diallo, Founder of WurieAI"
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover object-top"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-[#0F1420] px-4 py-3.5 text-[#F4F6FA]">
+                  <div>
+                    <p className="font-display text-sm font-semibold tracking-tight">
+                      Hassana Diallo
+                    </p>
+                    <p className="text-xs text-[#9CA5B8]">
+                      Founder · Conakry, Guinea
+                    </p>
+                  </div>
+                  <div className="h-8 w-8 overflow-hidden rounded-lg bg-white ring-1 ring-white/20 shrink-0">
                     <img
-                      src="/assets/aistudio/FB_IMG_1794265359780_654c77fb.jpg"
-                      alt="Hassana Diallo — Founder & Chief Architect of WurieAI"
+                      src="/assets/aistudio/FB_IMG_1795201146067__1__ea8bfb31.jpg"
+                      alt="WurieGroup Crest"
                       referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover object-top"
+                      className="h-full w-full object-cover object-center origin-[50%_59%] scale-[1.34]"
                     />
                   </div>
-                  <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-zinc-950/95 px-4 py-3 text-white">
-                    <div className="min-w-0">
-                      <p className="truncate font-display text-sm font-bold tracking-tight">
-                        Hassana Diallo
-                      </p>
-                      <p className="truncate text-[11px] text-zinc-400">
-                        Founder · Chief Architect
-                      </p>
-                    </div>
-                    <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-white/20">
-                      <img
-                        src="/assets/aistudio/FB_IMG_1795201146067__1__ea8bfb31.jpg"
-                        alt="WurieAI Crest"
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover object-center origin-[50%_59%] scale-[1.34]"
-                      />
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="lg:col-span-7 space-y-4">
-              <div className="flex items-center gap-2">
+            <div className="lg:col-span-8 space-y-5">
+              <div className="flex items-center gap-2.5">
                 <WurieLogo size="sm" showWordmark={false} />
-                <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#45148E] dark:text-violet-400">
-                  Leadership · WurieGroup Lineage
+                <span className="text-xs font-medium text-[#6B7280] dark:text-[#7B8498]">
+                  A note from WurieGroup
                 </span>
               </div>
-              <h2 className="font-display text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-                Architecting African AI sovereignty.
+
+              <h2 className="font-display text-2xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl text-balance">
+                Why we started building Wuuri in Conakry.
               </h2>
-              <p className="text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                WurieAI was founded by{" "}
-                <span className="font-semibold text-zinc-950 dark:text-white">
-                  Hassana Diallo
+
+              <p className="text-base leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                Most AI products still trip over our accents, scramble Adlam and N&apos;Ko text, and assume everyone has steady fiber internet plus a foreign Visa card. I started WurieAI under{" "}
+                <span className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                  WurieGroup SAS
                 </span>{" "}
-                as the artificial intelligence research and deployment arm of{" "}
-                <span className="font-semibold text-zinc-950 dark:text-white">
-                  WurieGroup
-                </span>
-                . In partnership with community linguists and researchers published
-                with{" "}
-                <span className="font-mono text-xs text-zinc-900 dark:text-zinc-200">
-                  Pullo-Africa-Protagonist
-                </span>
-                , we are proving that frontier intelligence does not belong to a
-                handful of centralized silicon monopolies.
+                so students, nurses, port teams, and developers across Guinea and West Africa have voice and document tools in our own languages, payable in Guinean Francs with Orange Money or hosted directly on local servers.
               </p>
 
-              <div className="pt-2 flex flex-wrap gap-4 text-xs font-mono">
-                <a
-                  href="mailto:hassana.diallo.wuuri@gmail.com"
-                  className="text-zinc-950 dark:text-zinc-100 hover:text-[#45148E] dark:hover:text-violet-400 transition-colors"
+              <div className="grid grid-cols-1 gap-4 border-t border-[#E3E6EE] dark:border-white/10 pt-5 sm:grid-cols-2 text-xs">
+                <div>
+                  <p className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                    Direct to Hassana Diallo
+                  </p>
+                  <a
+                    href="mailto:hassana.diallo.wuuri@gmail.com"
+                    className="mt-1 block text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#2836D8] dark:hover:text-[#5B76FF]"
+                  >
+                    hassana.diallo.wuuri@gmail.com
+                  </a>
+                </div>
+                <div>
+                  <p className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                    Team &amp; Pilot Inquiries
+                  </p>
+                  <a
+                    href="mailto:lab@wurieai.com"
+                    className="mt-1 block text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#2836D8] dark:hover:text-[#5B76FF]"
+                  >
+                    lab@wurieai.com
+                  </a>
+                </div>
+              </div>
+
+              <div className="pt-1 flex flex-wrap items-center gap-4 text-xs font-semibold">
+                <Link
+                  to="/about"
+                  className="inline-flex items-center gap-1.5 text-[#2836D8] dark:text-[#5B76FF] hover:underline"
                 >
-                  Founder: hassana.diallo.wuuri@gmail.com
-                </a>
-                <span className="text-zinc-400">·</span>
+                  <span>Read more about WurieGroup</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <span className="text-[#CDD3E0] dark:text-white/20">·</span>
                 <Link
                   to="/admin"
-                  className="text-[#45148E] dark:text-violet-400 hover:underline"
+                  className="inline-flex items-center gap-1.5 text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
                 >
-                  Open Founder Command Console →
+                  <span>Founder Desk</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* 6. Production Software Suites (WurieApps) */}
-      <section className="border-b border-zinc-200 dark:border-white/10 bg-zinc-50/60 dark:bg-[#08080C] py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.16em] text-zinc-500 dark:text-zinc-400">
-                Production Vertical Suites
-              </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-                Ready-to-deploy enterprise software.
-              </h2>
-            </div>
-            <Link
-              to="/apps"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#45148E] dark:text-violet-400 hover:underline"
-            >
-              <span>View All 12 Solutions</span>
-              <ArrowUpRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-200 dark:bg-white/10 md:grid-cols-2">
-            {featuredApps.map((app) => (
-              <button
-                key={app.id}
-                type="button"
-                onClick={() => setSelectedApp(app)}
-                className="group flex h-full w-full flex-col justify-between bg-white dark:bg-[#0A0A10] p-6 sm:p-8 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-[#101018] cursor-pointer"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-3 text-xs">
-                    <span className="font-mono text-zinc-500">
-                      {app.category} · {app.status}
-                    </span>
-                    <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
-                      {app.metricsLabel}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-3 text-xl font-semibold tracking-tight text-zinc-950 dark:text-white group-hover:text-[#45148E] dark:group-hover:text-violet-400 transition-colors">
-                    {app.name}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                    {app.tagline}
-                  </p>
-                </div>
-
-                <div className="mt-6 flex items-center justify-between gap-4 border-t border-zinc-200 dark:border-white/10 pt-4 text-xs">
-                  <span className="font-mono text-zinc-500 truncate">
-                    {app.deploymentMode}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-medium text-zinc-900 dark:text-zinc-200 group-hover:text-[#45148E] dark:group-hover:text-violet-400 shrink-0">
-                    <span>Inspect Specs</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Final Executive Scope & Pilot Request */}
-      <section className="bg-white dark:bg-[#060609] py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="overflow-hidden rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#0A0A10]">
-            <div className="grid grid-cols-1 lg:grid-cols-12">
-              <div className="p-8 sm:p-10 lg:col-span-7">
-                <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#45148E] dark:text-violet-400">
-                  Deploy Sovereign General Intelligence
+          {/* Field Tools */}
+          <div>
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                  Tools We Ship
                 </p>
-                <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
-                  Ready to test on your own data and infrastructure?
+                <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA]">
+                  Four apps built on the same voice and document core.
                 </h2>
-                <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-                  Launch Wuuri Workspace immediately, integrate via standard OpenAI-compatible API endpoints, or request a dedicated cluster pilot for air-gapped field operations.
-                </p>
-
-                <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <Link
-                    to="/wuuri"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#45148E] px-6 text-sm font-semibold text-white hover:bg-[#381075] transition-colors"
-                  >
-                    <span>Launch Wuuri Workspace</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    onClick={() => onOpenPilot()}
-                  >
-                    Request Enterprise Pilot
-                  </Button>
-                </div>
               </div>
-
-              <div className="border-t border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0E0E16] p-6 sm:p-8 lg:col-span-5 lg:border-t-0 lg:border-l">
-                <p className="font-mono text-xs uppercase tracking-wider text-zinc-500 mb-3">
-                  Infrastructure Deployment Target
-                </p>
-                <div className="inline-flex flex-wrap rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050508] p-0.5 mb-4">
-                  {DEPLOYMENT_MODES.map((mode, idx) => (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() => setActiveDeploy(idx)}
-                      className={cn(
-                        "rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
-                        activeDeploy === idx
-                          ? "bg-[#45148E] text-white font-semibold"
-                          : "text-zinc-600 dark:text-zinc-400"
-                      )}
-                    >
-                      {mode.name}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="space-y-2 text-xs border-t border-zinc-200 dark:border-white/10 pt-3">
-                  <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-white/5">
-                    <span className="text-zinc-500">Latency Target</span>
-                    <span className="font-mono text-emerald-600 dark:text-emerald-400">
-                      {DEPLOYMENT_MODES[activeDeploy].latencyTarget}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-white/5">
-                    <span className="text-zinc-500">Data Residency</span>
-                    <span className="text-zinc-900 dark:text-zinc-200">
-                      {DEPLOYMENT_MODES[activeDeploy].residency}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-1">
-                    <span className="text-zinc-500">Retention SLA</span>
-                    <span className="font-mono text-emerald-600 dark:text-emerald-400">
-                      {DEPLOYMENT_MODES[activeDeploy].retentionPolicy}
-                    </span>
-                  </div>
-                </div>
-              </div>
+              <Link
+                to="/apps"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF] hover:underline"
+              >
+                <span>See all 6 tools</span>
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
             </div>
+
+            <div className="mt-8 grid grid-cols-1 divide-y divide-[#E3E6EE] dark:divide-white/10 border-y border-[#E3E6EE] dark:border-white/10 md:grid-cols-2 md:divide-x">
+              {featuredApps.map((app) => (
+                <button
+                  key={app.id}
+                  type="button"
+                  onClick={() => setSelectedApp(app)}
+                  className="group flex flex-col justify-between bg-transparent p-7 sm:p-8 text-left transition-colors hover:bg-white dark:hover:bg-[#11131A] cursor-pointer"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3 text-xs text-[#6B7280] dark:text-[#7B8498]">
+                      <span className="font-medium text-[#0F1420] dark:text-[#F4F6FA]">
+                        {app.category}
+                      </span>
+                      <span>{app.status}</span>
+                    </div>
+                    <h3 className="mt-4 font-display text-2xl font-semibold text-[#0F1420] dark:text-[#F4F6FA] group-hover:text-[#2836D8] dark:group-hover:text-[#5B76FF] transition-colors">
+                      {app.name}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+                      {app.tagline}
+                    </p>
+                  </div>
+
+                  <div className="mt-8 flex items-center justify-between border-t border-[#E3E6EE] dark:border-white/10 pt-4 text-xs">
+                    <span className="text-[#6B7280] dark:text-[#7B8498]">
+                      {app.deploymentMode}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#0F1420] dark:text-[#F4F6FA] group-hover:text-[#2836D8] dark:group-hover:text-[#5B76FF]">
+                      <span>Details</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Direct Answers & Common Questions (GEO + Search Extractable) */}
+      <section className="border-b border-[#E3E6EE] dark:border-white/10 bg-white dark:bg-[#0D0F16] py-16 sm:py-20">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+            Quick Answers
+          </p>
+          <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
+            Common questions about Wuuri, Orange Money, and offline clinics.
+          </h2>
+
+          <dl className="mt-8 divide-y divide-[#E3E6EE] dark:divide-white/10 border-y border-[#E3E6EE] dark:border-white/10">
+            {FAQ_ITEMS.map((item) => (
+              <div key={item.question} className="py-6">
+                <dt className="font-display text-base font-semibold text-[#0F1420] dark:text-[#F4F6FA] sm:text-lg">
+                  {item.question}
+                </dt>
+                <dd className="mt-2 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8] sm:text-base">
+                  {item.answer}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      {/* 8. Quiet Closing Invitation */}
+      <section className="py-16 sm:py-24">
+        <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+          <h2 className="font-display text-3xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-4xl text-balance">
+            Open Wuuri in your browser, or talk to us about hosting.
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-base text-[#4E5668] dark:text-[#9CA5B8]">
+            Try voice, Adlam and N&apos;Ko writing, and paper scanning for free, or book a call to install WurieAI on your own clinic or site server.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link to="/wuuri">
+              <Button size="lg" variant="accent" className="h-11 rounded-xl px-6 text-sm whitespace-nowrap shrink-0">
+                <span>Try Wuuri Free</span>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => onOpenPilot()}
+              className="h-11 rounded-xl px-6 text-sm whitespace-nowrap shrink-0"
+            >
+              Book a Team Pilot
+            </Button>
           </div>
         </div>
       </section>

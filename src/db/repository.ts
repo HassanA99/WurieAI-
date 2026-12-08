@@ -1,19 +1,41 @@
 import crypto from "node:crypto";
-import { and, asc, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  lte,
+  ne,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 import { db } from "./index.ts";
 import {
   agentRuns,
   agentSchedules,
   agentWorkflows,
   apiKeys,
+  benchVotes,
   chatMessages,
   chatSessions,
+  dialectReviews,
   docExtractions,
+  knowledgeBases,
+  knowledgeChunks,
+  knowledgeDocuments,
   languageContributions,
+  monetizationConfig,
   organizations,
   orgMembers,
+  paymentOrders,
   pilotRequests,
+  publicAgentLinks,
   rateLimitBuckets,
+  sponsorCampaigns,
   usageLogs,
   users,
   whatsappEvents,
@@ -57,6 +79,7 @@ export interface QuotaStatusDTO {
   plan: string;
   monthlyQuotaTokens: number;
   bonusQuotaTokens: number;
+  paidTokensBalance: number;
   monthlyTokensUsed: number;
   remainingTokens: number;
   percentUsed: number;
@@ -233,7 +256,7 @@ export async function createPilotRequest(input: {
   notes: string;
 }): Promise<PilotRequestDTO> {
   try {
-    const id = `WR-2026-${crypto.randomInt(1000, 9999)}`;
+    const id = `WR-2027-${crypto.randomInt(1000, 9999)}`;
     const inserted = await db
       .insert(pilotRequests)
       .values({
@@ -273,6 +296,7 @@ export async function getUserMonthlyQuotaStatus(
           plan: users.plan,
           monthlyQuotaTokens: users.monthlyQuotaTokens,
           bonusQuotaTokens: users.bonusQuotaTokens,
+          paidTokensBalance: users.paidTokensBalance,
         })
         .from(users)
         .where(eq(users.uid, userUid))
@@ -293,8 +317,11 @@ export async function getUserMonthlyQuotaStatus(
     const userRow = userRows[0];
     const plan = userRow?.plan || "developer";
     const bonusQuotaTokens = Number(userRow?.bonusQuotaTokens ?? 0);
+    const paidTokensBalance = Number(userRow?.paidTokensBalance ?? 0);
     const monthlyQuotaTokens =
-      (userRow?.monthlyQuotaTokens ?? PLAN_QUOTAS.developer) + bonusQuotaTokens;
+      (userRow?.monthlyQuotaTokens ?? PLAN_QUOTAS.developer) +
+      bonusQuotaTokens +
+      paidTokensBalance;
     const monthlyTokensUsed = Number(usageRows[0]?.tokens ?? 0);
     const remainingTokens = Math.max(0, monthlyQuotaTokens - monthlyTokensUsed);
     const percentUsed =
@@ -313,6 +340,7 @@ export async function getUserMonthlyQuotaStatus(
       plan,
       monthlyQuotaTokens,
       bonusQuotaTokens,
+      paidTokensBalance,
       monthlyTokensUsed,
       remainingTokens,
       percentUsed,
@@ -325,6 +353,7 @@ export async function getUserMonthlyQuotaStatus(
       plan: "developer",
       monthlyQuotaTokens: PLAN_QUOTAS.developer,
       bonusQuotaTokens: 0,
+      paidTokensBalance: 0,
       monthlyTokensUsed: 0,
       remainingTokens: PLAN_QUOTAS.developer,
       percentUsed: 0,
@@ -734,7 +763,7 @@ export async function recordApiUsage(input: {
   apiKeyId?: string | null;
   endpoint: string;
   modelId: string;
-  authMode: "firebase_session" | "api_key" | "web_sandbox";
+  authMode: "firebase_session" | "api_key" | "web_sandbox" | "public_widget";
   statusCode: number;
   latencyMs: number;
   promptTokens: number;
@@ -1261,6 +1290,14 @@ export async function checkSharedRateLimit(
       windowResetAt: rateLimitBuckets.windowResetAt,
     });
 
+  if (Math.random() < 0.025) {
+    const staleBefore = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    void db
+      .delete(rateLimitBuckets)
+      .where(lt(rateLimitBuckets.windowResetAt, staleBefore))
+      .catch(() => {});
+  }
+
   const row = rows[0];
   if (!row) {
     return { allowed: true, remaining: Math.max(0, maxRequests - 1), retryAfterSeconds: 0 };
@@ -1340,12 +1377,14 @@ export async function createLanguageContribution(input: {
 }
 
 export async function getLanguageContributionsSummary(userUid?: string | null) {
-  const [byLangRows, myRows, userRows] = await Promise.all([
+  const [byLangRows, myRows, userRows, reviewTotals] = await Promise.all([
     db
       .select({
         language: languageContributions.language,
         totalCount: sql<number>`count(*)::int`,
         audioCount: sql<number>`sum(case when ${languageContributions.hasAudio} then 1 else 0 end)::int`,
+        approvedCount: sql<number>`sum(case when ${languageContributions.status} = 'approved' then 1 else 0 end)::int`,
+        reviewVotesCount: sql<number>`coalesce(sum(${languageContributions.upvotesCount} + ${languageContributions.flagsCount}), 0)::int`,
       })
       .from(languageContributions)
       .groupBy(languageContributions.language),
@@ -1359,6 +1398,8 @@ export async function getLanguageContributionsSummary(userUid?: string | null) {
             hasAudio: languageContributions.hasAudio,
             tokensAwarded: languageContributions.tokensAwarded,
             status: languageContributions.status,
+            upvotesCount: languageContributions.upvotesCount,
+            flagsCount: languageContributions.flagsCount,
             createdAt: languageContributions.createdAt,
           })
           .from(languageContributions)
@@ -1373,6 +1414,9 @@ export async function getLanguageContributionsSummary(userUid?: string | null) {
           .where(eq(users.uid, userUid))
           .limit(1)
       : Promise.resolve([]),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(dialectReviews),
   ]);
 
   const totalCount = byLangRows.reduce((acc, r) => acc + Number(r.totalCount), 0);
@@ -1380,15 +1424,23 @@ export async function getLanguageContributionsSummary(userUid?: string | null) {
     (acc, r) => acc + Number(r.audioCount),
     0
   );
+  const totalApprovedCount = byLangRows.reduce(
+    (acc, r) => acc + Number(r.approvedCount),
+    0
+  );
 
   return {
     totalCount,
     totalAudioCount,
+    totalApprovedCount,
+    totalReviewVotes: Number(reviewTotals[0]?.count ?? 0),
     byLanguage: byLangRows
       .map((r) => ({
         language: r.language,
         totalCount: Number(r.totalCount),
         audioCount: Number(r.audioCount),
+        approvedCount: Number(r.approvedCount),
+        reviewVotesCount: Number(r.reviewVotesCount),
       }))
       .sort((a, b) => b.totalCount - a.totalCount),
     bonusQuotaTokens: Number(userRows[0]?.bonusQuotaTokens ?? 0),
@@ -2313,4 +2365,1610 @@ export async function getWhatsappLinkByUserUid(userUid: string) {
     .limit(1);
   return rows[0] ?? null;
 }
+
+// =========================================================================
+// Knowledge Bases (Workspace RAG) — Strictly Ownership-Scoped
+// =========================================================================
+
+function extractChunkKeywords(text: string): string {
+  const tokens = text
+    .toLowerCase()
+    .replace(/[^a-z0-9àâäçéèêëîïôöùûüÿñɓɗƴŋ\s-]/gi, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 3);
+  const unique = Array.from(new Set(tokens)).slice(0, 60);
+  return unique.join(" ");
+}
+
+export function chunkTextWithOverlap(
+  rawText: string,
+  maxChunkChars = 900,
+  overlapChars = 140
+): string[] {
+  const cleaned = rawText.replace(/\r\n/g, "\n").trim();
+  if (!cleaned) return [];
+  const chunks: string[] = [];
+  let cursor = 0;
+  while (cursor < cleaned.length && chunks.length < 180) {
+    let end = Math.min(cleaned.length, cursor + maxChunkChars);
+    if (end < cleaned.length) {
+      const lastBreak = Math.max(
+        cleaned.lastIndexOf("\n\n", end),
+        cleaned.lastIndexOf(". ", end),
+        cleaned.lastIndexOf(" ", end)
+      );
+      if (lastBreak > cursor + Math.floor(maxChunkChars * 0.45)) {
+        end = lastBreak + 1;
+      }
+    }
+    const slice = cleaned.slice(cursor, end).trim();
+    if (slice) chunks.push(slice);
+    if (end >= cleaned.length) break;
+    cursor = Math.max(end - overlapChars, cursor + 1);
+  }
+  return chunks;
+}
+
+export async function listUserKnowledgeBases(userUid: string) {
+  const kbs = await db
+    .select()
+    .from(knowledgeBases)
+    .where(eq(knowledgeBases.userUid, userUid))
+    .orderBy(desc(knowledgeBases.updatedAt))
+    .limit(20);
+
+  if (kbs.length === 0) return [];
+  const kbIds = kbs.map((k) => k.id);
+  const docs = await db
+    .select({
+      id: knowledgeDocuments.id,
+      kbId: knowledgeDocuments.kbId,
+      title: knowledgeDocuments.title,
+      mimeType: knowledgeDocuments.mimeType,
+      charCount: knowledgeDocuments.charCount,
+      chunkCount: knowledgeDocuments.chunkCount,
+      createdAt: knowledgeDocuments.createdAt,
+    })
+    .from(knowledgeDocuments)
+    .where(
+      and(
+        eq(knowledgeDocuments.userUid, userUid),
+        inArray(knowledgeDocuments.kbId, kbIds)
+      )
+    )
+    .orderBy(desc(knowledgeDocuments.createdAt));
+
+  return kbs.map((kb) => ({
+    id: kb.id,
+    name: kb.name,
+    description: kb.description,
+    docCount: kb.docCount,
+    createdAt: kb.createdAt.toISOString(),
+    updatedAt: kb.updatedAt.toISOString(),
+    documents: docs
+      .filter((d) => d.kbId === kb.id)
+      .map((d) => ({
+        ...d,
+        createdAt: d.createdAt.toISOString(),
+      })),
+  }));
+}
+
+export async function getUserKnowledgeBaseById(kbId: string, userUid: string) {
+  const rows = await db
+    .select()
+    .from(knowledgeBases)
+    .where(and(eq(knowledgeBases.id, kbId), eq(knowledgeBases.userUid, userUid)))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export async function createKnowledgeBase(input: {
+  userUid: string;
+  name: string;
+  description: string;
+}) {
+  const existing = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(knowledgeBases)
+    .where(eq(knowledgeBases.userUid, input.userUid));
+
+  if (Number(existing[0]?.count ?? 0) >= 12) {
+    throw new Error("KNOWLEDGE_BASE_LIMIT_REACHED");
+  }
+
+  const id = `kb-${crypto.randomUUID()}`;
+  const inserted = await db
+    .insert(knowledgeBases)
+    .values({
+      id,
+      userUid: input.userUid,
+      name: input.name,
+      description: input.description,
+      docCount: 0,
+    })
+    .returning();
+  const row = inserted[0];
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    docCount: row.docCount,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    documents: [],
+  };
+}
+
+export async function deleteKnowledgeBase(
+  kbId: string,
+  userUid: string
+): Promise<boolean> {
+  const deleted = await db
+    .delete(knowledgeBases)
+    .where(and(eq(knowledgeBases.id, kbId), eq(knowledgeBases.userUid, userUid)))
+    .returning({ id: knowledgeBases.id });
+  return deleted.length > 0;
+}
+
+export async function addKnowledgeDocumentWithChunks(input: {
+  kbId: string;
+  userUid: string;
+  title: string;
+  mimeType: string;
+  text: string;
+}) {
+  const kb = await getUserKnowledgeBaseById(input.kbId, input.userUid);
+  if (!kb) {
+    throw new Error("KNOWLEDGE_BASE_NOT_FOUND");
+  }
+
+  const existingDocs = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(knowledgeDocuments)
+    .where(
+      and(
+        eq(knowledgeDocuments.kbId, input.kbId),
+        eq(knowledgeDocuments.userUid, input.userUid)
+      )
+    );
+  if (Number(existingDocs[0]?.count ?? 0) >= 25) {
+    throw new Error("DOCUMENT_LIMIT_REACHED");
+  }
+
+  const boundedText = input.text.trim().slice(0, 150_000);
+  const chunks = chunkTextWithOverlap(boundedText);
+  if (chunks.length === 0) {
+    throw new Error("EMPTY_DOCUMENT");
+  }
+
+  const docId = `kbdoc-${crypto.randomUUID()}`;
+
+  const docRow = await db.transaction(async (tx) => {
+    const insertedDoc = await tx
+      .insert(knowledgeDocuments)
+      .values({
+        id: docId,
+        kbId: input.kbId,
+        userUid: input.userUid,
+        title: input.title,
+        mimeType: input.mimeType,
+        charCount: boundedText.length,
+        chunkCount: chunks.length,
+      })
+      .returning();
+
+    const chunkValues = chunks.map((chunkText, index) => ({
+      id: `kbchk-${crypto.randomUUID()}`,
+      kbId: input.kbId,
+      docId,
+      userUid: input.userUid,
+      chunkIndex: index,
+      content: chunkText,
+      keywords: extractChunkKeywords(chunkText),
+    }));
+
+    await tx.insert(knowledgeChunks).values(chunkValues);
+
+    await tx
+      .update(knowledgeBases)
+      .set({
+        docCount: sql`${knowledgeBases.docCount} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(eq(knowledgeBases.id, input.kbId), eq(knowledgeBases.userUid, input.userUid))
+      );
+
+    return insertedDoc[0];
+  });
+
+  return {
+    id: docRow.id,
+    kbId: docRow.kbId,
+    title: docRow.title,
+    mimeType: docRow.mimeType,
+    charCount: docRow.charCount,
+    chunkCount: docRow.chunkCount,
+    createdAt: docRow.createdAt.toISOString(),
+  };
+}
+
+export async function deleteKnowledgeDocument(
+  kbId: string,
+  docId: string,
+  userUid: string
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const deleted = await tx
+      .delete(knowledgeDocuments)
+      .where(
+        and(
+          eq(knowledgeDocuments.id, docId),
+          eq(knowledgeDocuments.kbId, kbId),
+          eq(knowledgeDocuments.userUid, userUid)
+        )
+      )
+      .returning({ id: knowledgeDocuments.id });
+    if (deleted.length === 0) return false;
+
+    await tx
+      .update(knowledgeBases)
+      .set({
+        docCount: sql`greatest(0, ${knowledgeBases.docCount} - 1)`,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(knowledgeBases.id, kbId), eq(knowledgeBases.userUid, userUid)));
+
+    return true;
+  });
+}
+
+export async function searchKnowledgeChunksForUser(input: {
+  kbId: string;
+  ownerUid: string;
+  query: string;
+  limit?: number;
+}): Promise<
+  Array<{
+    docTitle: string;
+    chunkIndex: number;
+    content: string;
+    score: number;
+  }>
+> {
+  const kb = await getUserKnowledgeBaseById(input.kbId, input.ownerUid);
+  if (!kb) {
+    throw new Error("KNOWLEDGE_BASE_ACCESS_DENIED");
+  }
+
+  const rows = await db
+    .select({
+      chunkIndex: knowledgeChunks.chunkIndex,
+      content: knowledgeChunks.content,
+      keywords: knowledgeChunks.keywords,
+      docTitle: knowledgeDocuments.title,
+    })
+    .from(knowledgeChunks)
+    .innerJoin(
+      knowledgeDocuments,
+      eq(knowledgeChunks.docId, knowledgeDocuments.id)
+    )
+    .where(
+      and(
+        eq(knowledgeChunks.kbId, input.kbId),
+        eq(knowledgeChunks.userUid, input.ownerUid)
+      )
+    )
+    .orderBy(asc(knowledgeChunks.chunkIndex))
+    .limit(400);
+
+  if (rows.length === 0) return [];
+
+  const queryClean = input.query.toLowerCase().trim();
+  const terms = Array.from(
+    new Set(
+      queryClean
+        .replace(/[^a-z0-9àâäçéèêëîïôöùûüÿñɓɗƴŋ\s-]/gi, " ")
+        .split(/\s+/)
+        .filter((t) => t.length >= 2)
+    )
+  ).slice(0, 16);
+
+  const scored = rows.map((row) => {
+    const haystack = `${row.docTitle} ${row.content}`.toLowerCase();
+    let score = 0;
+    if (queryClean.length >= 6 && haystack.includes(queryClean.slice(0, 48))) {
+      score += 8;
+    }
+    for (const term of terms) {
+      if (row.docTitle.toLowerCase().includes(term)) score += 3;
+      if (row.keywords.includes(term)) score += 2;
+      if (haystack.includes(term)) score += 1.5;
+    }
+    return {
+      docTitle: row.docTitle,
+      chunkIndex: row.chunkIndex,
+      content: row.content,
+      score,
+    };
+  });
+
+  const maxResults = Math.min(8, Math.max(1, input.limit ?? 5));
+  const matched = scored
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || a.chunkIndex - b.chunkIndex)
+    .slice(0, maxResults);
+
+  if (matched.length > 0) return matched;
+  return scored.slice(0, Math.min(3, maxResults));
+}
+
+// =========================================================================
+// Shareable Public Agent Links & Embeddable Widget
+// =========================================================================
+
+function slugifyTitle(text: string): string {
+  const base = text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 28);
+  return base || "agent";
+}
+
+export async function listUserPublicAgentLinks(userUid: string) {
+  const rows = await db
+    .select({
+      id: publicAgentLinks.id,
+      workflowId: publicAgentLinks.workflowId,
+      slug: publicAgentLinks.slug,
+      title: publicAgentLinks.title,
+      welcomeMessage: publicAgentLinks.welcomeMessage,
+      allowedLanguages: publicAgentLinks.allowedLanguages,
+      accentColor: publicAgentLinks.accentColor,
+      knowledgeBaseId: publicAgentLinks.knowledgeBaseId,
+      enabled: publicAgentLinks.enabled,
+      totalRuns: publicAgentLinks.totalRuns,
+      createdAt: publicAgentLinks.createdAt,
+      updatedAt: publicAgentLinks.updatedAt,
+      workflowName: agentWorkflows.name,
+      workflowEnabled: agentWorkflows.enabled,
+    })
+    .from(publicAgentLinks)
+    .innerJoin(
+      agentWorkflows,
+      eq(publicAgentLinks.workflowId, agentWorkflows.id)
+    )
+    .where(eq(publicAgentLinks.userUid, userUid))
+    .orderBy(desc(publicAgentLinks.updatedAt));
+
+  return rows.map((r) => ({
+    ...r,
+    allowedLanguages: r.allowedLanguages
+      .split(",")
+      .map((l) => l.trim())
+      .filter(Boolean),
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  }));
+}
+
+export async function upsertPublicAgentLink(input: {
+  userUid: string;
+  workflowId: string;
+  title: string;
+  welcomeMessage: string;
+  allowedLanguages: string[];
+  accentColor: string;
+  knowledgeBaseId?: string | null;
+  enabled: boolean;
+}) {
+  const wf = await db
+    .select()
+    .from(agentWorkflows)
+    .where(
+      and(
+        eq(agentWorkflows.id, input.workflowId),
+        eq(agentWorkflows.userUid, input.userUid)
+      )
+    )
+    .limit(1);
+
+  if (!wf[0]) {
+    throw new Error("WORKFLOW_NOT_FOUND");
+  }
+
+  let validatedKbId: string | null = null;
+  if (input.knowledgeBaseId) {
+    const kb = await getUserKnowledgeBaseById(
+      input.knowledgeBaseId,
+      input.userUid
+    );
+    if (!kb) {
+      throw new Error("KNOWLEDGE_BASE_NOT_FOUND");
+    }
+    validatedKbId = kb.id;
+  }
+
+  const existing = await db
+    .select()
+    .from(publicAgentLinks)
+    .where(
+      and(
+        eq(publicAgentLinks.workflowId, input.workflowId),
+        eq(publicAgentLinks.userUid, input.userUid)
+      )
+    )
+    .limit(1);
+
+  const safeColor = /^#[0-9a-fA-F]{6}$/.test(input.accentColor)
+    ? input.accentColor
+    : "#2836D8";
+  const langsCsv = input.allowedLanguages.join(",");
+
+  if (existing[0]) {
+    const updated = await db
+      .update(publicAgentLinks)
+      .set({
+        title: input.title,
+        welcomeMessage: input.welcomeMessage,
+        allowedLanguages: langsCsv,
+        accentColor: safeColor,
+        knowledgeBaseId: validatedKbId,
+        enabled: input.enabled,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(publicAgentLinks.id, existing[0].id),
+          eq(publicAgentLinks.userUid, input.userUid)
+        )
+      )
+      .returning();
+    const r = updated[0];
+    return {
+      ...r,
+      allowedLanguages: r.allowedLanguages
+        .split(",")
+        .map((l) => l.trim())
+        .filter(Boolean),
+      createdAt: r.createdAt.toISOString(),
+      updatedAt: r.updatedAt.toISOString(),
+    };
+  }
+
+  const randomSuffix = crypto.randomBytes(4).toString("hex");
+  const slug = `${slugifyTitle(input.title)}-${randomSuffix}`;
+  const inserted = await db
+    .insert(publicAgentLinks)
+    .values({
+      id: `pag-${crypto.randomUUID()}`,
+      workflowId: input.workflowId,
+      userUid: input.userUid,
+      slug,
+      title: input.title,
+      welcomeMessage: input.welcomeMessage,
+      allowedLanguages: langsCsv,
+      accentColor: safeColor,
+      knowledgeBaseId: validatedKbId,
+      enabled: input.enabled,
+    })
+    .returning();
+
+  const r = inserted[0];
+  return {
+    ...r,
+    allowedLanguages: r.allowedLanguages
+      .split(",")
+      .map((l) => l.trim())
+      .filter(Boolean),
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  };
+}
+
+export async function deletePublicAgentLink(
+  id: string,
+  userUid: string
+): Promise<boolean> {
+  const deleted = await db
+    .delete(publicAgentLinks)
+    .where(and(eq(publicAgentLinks.id, id), eq(publicAgentLinks.userUid, userUid)))
+    .returning({ id: publicAgentLinks.id });
+  return deleted.length > 0;
+}
+
+export async function getPublicAgentConfigBySlug(slug: string) {
+  const rows = await db
+    .select({
+      slug: publicAgentLinks.slug,
+      title: publicAgentLinks.title,
+      welcomeMessage: publicAgentLinks.welcomeMessage,
+      allowedLanguages: publicAgentLinks.allowedLanguages,
+      accentColor: publicAgentLinks.accentColor,
+      linkEnabled: publicAgentLinks.enabled,
+      workflowEnabled: agentWorkflows.enabled,
+      hasKnowledgeBase: sql<boolean>`${publicAgentLinks.knowledgeBaseId} is not null`,
+    })
+    .from(publicAgentLinks)
+    .innerJoin(
+      agentWorkflows,
+      eq(publicAgentLinks.workflowId, agentWorkflows.id)
+    )
+    .where(eq(publicAgentLinks.slug, slug))
+    .limit(1);
+
+  const row = rows[0];
+  if (!row || !row.linkEnabled || !row.workflowEnabled) {
+    return null;
+  }
+
+  return {
+    slug: row.slug,
+    title: row.title,
+    welcomeMessage: row.welcomeMessage,
+    allowedLanguages: row.allowedLanguages
+      .split(",")
+      .map((l) => l.trim())
+      .filter(Boolean),
+    accentColor: row.accentColor,
+    hasKnowledgeBase: Boolean(row.hasKnowledgeBase),
+  };
+}
+
+export async function getPublicAgentRuntimeBySlug(slug: string) {
+  const rows = await db
+    .select({
+      link: publicAgentLinks,
+      workflow: agentWorkflows,
+    })
+    .from(publicAgentLinks)
+    .innerJoin(
+      agentWorkflows,
+      eq(publicAgentLinks.workflowId, agentWorkflows.id)
+    )
+    .where(eq(publicAgentLinks.slug, slug))
+    .limit(1);
+
+  const row = rows[0];
+  if (!row || !row.link.enabled || !row.workflow.enabled) {
+    return null;
+  }
+  return row;
+}
+
+export async function incrementPublicAgentLinkRuns(linkId: string) {
+  await db
+    .update(publicAgentLinks)
+    .set({
+      totalRuns: sql`${publicAgentLinks.totalRuns} + 1`,
+      updatedAt: new Date(),
+    })
+    .where(eq(publicAgentLinks.id, linkId));
+}
+
+// =========================================================================
+// Community Dialect Peer Review Queue (PII-Stripped & Anti-Self-Vote)
+// =========================================================================
+
+export async function listCommunityReviewQueue(
+  reviewerUid: string,
+  languageFilter?: string
+) {
+  const cleanLang =
+    languageFilter && languageFilter !== "All" ? languageFilter.trim() : null;
+
+  const baseCond = and(
+    ne(languageContributions.userUid, reviewerUid),
+    inArray(languageContributions.status, ["verified", "approved"]),
+    notExists(
+      db
+        .select({ id: dialectReviews.id })
+        .from(dialectReviews)
+        .where(
+          and(
+            eq(dialectReviews.contributionId, languageContributions.id),
+            eq(dialectReviews.reviewerUid, reviewerUid)
+          )
+        )
+    )
+  );
+
+  const whereExpr = cleanLang
+    ? and(baseCond, eq(languageContributions.language, cleanLang))
+    : baseCond;
+
+  const rows = await db
+    .select({
+      id: languageContributions.id,
+      language: languageContributions.language,
+      sourceText: languageContributions.sourceText,
+      correctedText: languageContributions.correctedText,
+      contextNotes: languageContributions.contextNotes,
+      hasAudio: languageContributions.hasAudio,
+      status: languageContributions.status,
+      upvotesCount: languageContributions.upvotesCount,
+      flagsCount: languageContributions.flagsCount,
+      createdAt: languageContributions.createdAt,
+    })
+    .from(languageContributions)
+    .where(whereExpr)
+    .orderBy(asc(languageContributions.upvotesCount), desc(languageContributions.createdAt))
+    .limit(24);
+
+  return rows.map((r) => ({
+    ...r,
+    createdAt: r.createdAt.toISOString(),
+  }));
+}
+
+export async function getCommunityContributionAudio(id: string) {
+  const rows = await db
+    .select({
+      id: languageContributions.id,
+      audioBase64: languageContributions.audioBase64,
+      audioMimeType: languageContributions.audioMimeType,
+      hasAudio: languageContributions.hasAudio,
+      status: languageContributions.status,
+    })
+    .from(languageContributions)
+    .where(eq(languageContributions.id, id))
+    .limit(1);
+
+  const row = rows[0];
+  if (!row || !row.hasAudio || !row.audioBase64 || row.status === "flagged") {
+    return null;
+  }
+  return {
+    id: row.id,
+    audioBase64: row.audioBase64,
+    audioMimeType: row.audioMimeType || "audio/webm",
+  };
+}
+
+export async function submitDialectReviewVote(input: {
+  contributionId: string;
+  reviewerUid: string;
+  vote: "accurate" | "needs_fix";
+  note?: string;
+  rewardTokens: number;
+}) {
+  return db.transaction(async (tx) => {
+    const contribRows = await tx
+      .select({
+        id: languageContributions.id,
+        userUid: languageContributions.userUid,
+        status: languageContributions.status,
+        upvotesCount: languageContributions.upvotesCount,
+        flagsCount: languageContributions.flagsCount,
+      })
+      .from(languageContributions)
+      .where(eq(languageContributions.id, input.contributionId))
+      .limit(1);
+
+    const contrib = contribRows[0];
+    if (!contrib) {
+      throw new Error("CONTRIBUTION_NOT_FOUND");
+    }
+    if (contrib.userUid === input.reviewerUid) {
+      throw new Error("SELF_VOTE_FORBIDDEN");
+    }
+
+    const existingVote = await tx
+      .select({ id: dialectReviews.id })
+      .from(dialectReviews)
+      .where(
+        and(
+          eq(dialectReviews.contributionId, input.contributionId),
+          eq(dialectReviews.reviewerUid, input.reviewerUid)
+        )
+      )
+      .limit(1);
+
+    if (existingVote[0]) {
+      throw new Error("ALREADY_REVIEWED");
+    }
+
+    await tx.insert(dialectReviews).values({
+      id: `rev-${crypto.randomUUID()}`,
+      contributionId: input.contributionId,
+      reviewerUid: input.reviewerUid,
+      vote: input.vote,
+      note: (input.note || "").slice(0, 300),
+    });
+
+    const newUpvotes =
+      contrib.upvotesCount + (input.vote === "accurate" ? 1 : 0);
+    const newFlags = contrib.flagsCount + (input.vote === "needs_fix" ? 1 : 0);
+
+    let nextStatus = contrib.status;
+    if (newFlags >= 3 && newFlags > newUpvotes) {
+      nextStatus = "flagged";
+    } else if (newUpvotes >= 3 && newFlags === 0 && contrib.status === "verified") {
+      nextStatus = "approved";
+    }
+
+    const updated = await tx
+      .update(languageContributions)
+      .set({
+        upvotesCount: newUpvotes,
+        flagsCount: newFlags,
+        status: nextStatus,
+      })
+      .where(eq(languageContributions.id, input.contributionId))
+      .returning({
+        id: languageContributions.id,
+        status: languageContributions.status,
+        upvotesCount: languageContributions.upvotesCount,
+        flagsCount: languageContributions.flagsCount,
+      });
+
+    if (input.rewardTokens > 0) {
+      await tx
+        .update(users)
+        .set({
+          bonusQuotaTokens: sql`${users.bonusQuotaTokens} + ${input.rewardTokens}`,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.uid, input.reviewerUid));
+    }
+
+    return updated[0];
+  });
+}
+
+// =========================================================================
+// Live Community-Grounded Dialect Inference Helpers (PII-Stripped)
+// =========================================================================
+
+export interface VerifiedDialectExample {
+  id: string;
+  language: string;
+  sourceText: string;
+  correctedText: string;
+  contextNotes: string;
+  status: string;
+}
+
+export async function getVerifiedDialectExamples(input: {
+  language: string;
+  queryText: string;
+  limit?: number;
+}): Promise<VerifiedDialectExample[]> {
+  const normalizedLang = (input.language || "Auto").trim();
+  const targetLanguages =
+    normalizedLang.toLowerCase() === "auto" ||
+    normalizedLang.toLowerCase() === "code-switched"
+      ? ["Pular", "Susu", "Maninka", "Krio", "Code-Switched"]
+      : [normalizedLang, "Code-Switched"];
+
+  const rows = await db
+    .select({
+      id: languageContributions.id,
+      language: languageContributions.language,
+      sourceText: languageContributions.sourceText,
+      correctedText: languageContributions.correctedText,
+      contextNotes: languageContributions.contextNotes,
+      status: languageContributions.status,
+      upvotesCount: languageContributions.upvotesCount,
+    })
+    .from(languageContributions)
+    .where(
+      and(
+        inArray(languageContributions.language, targetLanguages),
+        inArray(languageContributions.status, ["approved", "verified"]),
+        eq(languageContributions.flagsCount, 0)
+      )
+    )
+    .orderBy(desc(languageContributions.upvotesCount), desc(languageContributions.createdAt))
+    .limit(60);
+
+  if (rows.length === 0) return [];
+
+  const terms = Array.from(
+    new Set(
+      (input.queryText || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9àâäçéèêëîïôöùûüÿñɓɗƴŋ\u07C0-\u07FF\u{1E900}-\u{1E95F}\s-]/giu, " ")
+        .split(/\s+/)
+        .filter((w) => w.length >= 2)
+    )
+  ).slice(0, 14);
+
+  const scored = rows.map((row) => {
+    const haystack =
+      `${row.language} ${row.sourceText} ${row.correctedText} ${row.contextNotes}`.toLowerCase();
+    let score = row.status === "approved" ? 4 : 1;
+    score += Math.min(4, row.upvotesCount);
+    if (
+      normalizedLang.toLowerCase() !== "auto" &&
+      row.language.toLowerCase() === normalizedLang.toLowerCase()
+    ) {
+      score += 3;
+    }
+    for (const term of terms) {
+      if (haystack.includes(term)) score += 3;
+    }
+    return { row, score };
+  });
+
+  const maxLimit = Math.min(8, Math.max(1, input.limit ?? 5));
+  return scored
+    .sort((a, b) => b.score - a.score)
+    .slice(0, maxLimit)
+    .map(({ row }) => ({
+      id: row.id,
+      language: row.language,
+      sourceText: row.sourceText.slice(0, 320),
+      correctedText: row.correctedText.slice(0, 320),
+      contextNotes: row.contextNotes.slice(0, 160),
+      status: row.status,
+    }));
+}
+
+// =========================================================================
+// WurieBench Live Voting & Aggregated Telemetry
+// =========================================================================
+
+export async function getBenchVoteSummary() {
+  try {
+    const rows = await db
+      .select({
+        caseId: benchVotes.caseId,
+        winnerChoice: benchVotes.winnerChoice,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(benchVotes)
+      .groupBy(benchVotes.caseId, benchVotes.winnerChoice);
+
+    const byCase: Record<
+      string,
+      { wurie: number; baseline: number; tie: number; total: number }
+    > = {};
+    let totalVotes = 0;
+    let totalWurieWins = 0;
+
+    for (const r of rows) {
+      const cId = r.caseId;
+      const cnt = Number(r.count);
+      if (!byCase[cId]) {
+        byCase[cId] = { wurie: 0, baseline: 0, tie: 0, total: 0 };
+      }
+      if (r.winnerChoice === "wurie") {
+        byCase[cId].wurie += cnt;
+        totalWurieWins += cnt;
+      } else if (r.winnerChoice === "baseline") {
+        byCase[cId].baseline += cnt;
+      } else if (r.winnerChoice === "tie") {
+        byCase[cId].tie += cnt;
+      }
+      byCase[cId].total += cnt;
+      totalVotes += cnt;
+    }
+
+    return {
+      totalVotes,
+      totalWurieWins,
+      byCase,
+    };
+  } catch (err) {
+    console.error("Failed to aggregate bench votes:", err);
+    return {
+      totalVotes: 0,
+      totalWurieWins: 0,
+      byCase: {},
+    };
+  }
+}
+
+export async function submitBenchVote(input: {
+  caseId: string;
+  winnerChoice: "wurie" | "baseline" | "tie";
+  voterFingerprint: string;
+}) {
+  const voterHash = hashSecret(`bench:${input.voterFingerprint}`);
+  const voteDay = new Date().toISOString().slice(0, 10);
+
+  await db
+    .insert(benchVotes)
+    .values({
+      id: `bv-${crypto.randomUUID()}`,
+      caseId: input.caseId.slice(0, 64),
+      winnerChoice: input.winnerChoice,
+      voterHash,
+      voteDay,
+    })
+    .onConflictDoUpdate({
+      target: [benchVotes.caseId, benchVotes.voterHash, benchVotes.voteDay],
+      set: {
+        winnerChoice: input.winnerChoice,
+      },
+    });
+
+  return getBenchVoteSummary();
+}
+
+// =========================================================================
+// Sponsored Public Wuuri Tier & Google AdSense Configuration
+// =========================================================================
+
+export interface PublicMonetizationConfig {
+  directSponsorsEnabled: boolean;
+  adsenseEnabled: boolean;
+  adsenseClientId: string;
+  adsenseSlotId: string;
+  orangeMerchantCode: string;
+  orangeMerchantName: string;
+}
+
+export interface SponsorCampaignDTO {
+  id: string;
+  sponsorName: string;
+  headline: string;
+  bodyText: string;
+  ctaLabel: string;
+  targetUrl: string;
+  categoryTag: string;
+  languageTag: string;
+  active: boolean;
+  priority: number;
+  impressionsCount: number;
+  clicksCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+let sponsorsSeeded = false;
+
+async function ensureMonetizationInitialized() {
+  if (!sponsorsSeeded) {
+    sponsorsSeeded = true;
+    try {
+      const existingConfig = await db
+        .select({ id: monetizationConfig.id })
+        .from(monetizationConfig)
+        .where(eq(monetizationConfig.id, "global"))
+        .limit(1);
+
+      if (!existingConfig[0]) {
+        const envClientId = (process.env.ADSENSE_CLIENT_ID || "").trim();
+        const envSlotId = (process.env.ADSENSE_SLOT_ID || "").trim();
+        const envOrangeMerchant = (
+          process.env.ORANGE_MONEY_MERCHANT_CODE || ""
+        ).trim();
+        await db
+          .insert(monetizationConfig)
+          .values({
+            id: "global",
+            directSponsorsEnabled: true,
+            adsenseEnabled: Boolean(envClientId && envSlotId),
+            adsenseClientId: envClientId,
+            adsenseSlotId: envSlotId,
+            orangeMerchantCode: envOrangeMerchant,
+            orangeMerchantName: "WurieGroup SAS",
+          })
+          .onConflictDoNothing();
+      }
+
+      const existingCampaigns = await db
+        .select({ id: sponsorCampaigns.id })
+        .from(sponsorCampaigns)
+        .limit(1);
+
+      if (!existingCampaigns[0]) {
+        await db
+          .insert(sponsorCampaigns)
+          .values([
+            {
+              id: "spn-wurie-partner-01",
+              sponsorName: "Wurie Partner Desk",
+              headline:
+                "Reach West African developers, clinicians & logistics operators inside Wuuri",
+              bodyText:
+                "Reserve this native, privacy-safe sponsored card for regional fintech, telecom bundles, or developer tools—no cross-site tracking cookies.",
+              ctaLabel: "Become a Partner",
+              targetUrl: "https://wurieai.com/about#pilot",
+              categoryTag: "general",
+              languageTag: "all",
+              active: true,
+              priority: 10,
+            },
+            {
+              id: "spn-token-factory-02",
+              sponsorName: "Wurie Token Factory",
+              headline:
+                "Go ad-free with zero-retention API keys and Orange Money Guinea (*146#) top-ups",
+              bodyText:
+                "Top up prepaid token packs in GNF via Orange Money (*146#) or upgrade to Growth API for ad-free zero-retention access.",
+              ctaLabel: "Top Up Now",
+              targetUrl: "https://wurieai.com/platform?tab=pricing#orange-money",
+              categoryTag: "developer",
+              languageTag: "all",
+              active: true,
+              priority: 20,
+            },
+          ])
+          .onConflictDoNothing();
+      }
+    } catch (err) {
+      sponsorsSeeded = false;
+      console.error("Failed to initialize monetization defaults:", err);
+    }
+  }
+}
+
+export async function getMonetizationConfig(): Promise<PublicMonetizationConfig> {
+  await ensureMonetizationInitialized();
+  const rows = await db
+    .select()
+    .from(monetizationConfig)
+    .where(eq(monetizationConfig.id, "global"))
+    .limit(1);
+
+  const row = rows[0];
+  const envOrangeCode = (process.env.ORANGE_MONEY_MERCHANT_CODE || "").trim();
+  if (!row) {
+    return {
+      directSponsorsEnabled: true,
+      adsenseEnabled: false,
+      adsenseClientId: "",
+      adsenseSlotId: "",
+      orangeMerchantCode: envOrangeCode,
+      orangeMerchantName: "WurieGroup SAS",
+    };
+  }
+  return {
+    directSponsorsEnabled: row.directSponsorsEnabled,
+    adsenseEnabled: row.adsenseEnabled,
+    adsenseClientId: row.adsenseClientId,
+    adsenseSlotId: row.adsenseSlotId,
+    orangeMerchantCode: row.orangeMerchantCode || envOrangeCode,
+    orangeMerchantName: row.orangeMerchantName || "WurieGroup SAS",
+  };
+}
+
+export async function updateMonetizationConfig(input: {
+  directSponsorsEnabled: boolean;
+  adsenseEnabled: boolean;
+  adsenseClientId: string;
+  adsenseSlotId: string;
+  orangeMerchantCode?: string;
+  orangeMerchantName?: string;
+  updatedByEmail: string;
+}): Promise<PublicMonetizationConfig> {
+  await ensureMonetizationInitialized();
+  const current = await getMonetizationConfig();
+  const nextMerchantCode =
+    input.orangeMerchantCode !== undefined
+      ? input.orangeMerchantCode
+      : current.orangeMerchantCode;
+  const nextMerchantName =
+    input.orangeMerchantName !== undefined
+      ? input.orangeMerchantName
+      : current.orangeMerchantName;
+  const now = new Date();
+  await db
+    .insert(monetizationConfig)
+    .values({
+      id: "global",
+      directSponsorsEnabled: input.directSponsorsEnabled,
+      adsenseEnabled: input.adsenseEnabled,
+      adsenseClientId: input.adsenseClientId,
+      adsenseSlotId: input.adsenseSlotId,
+      orangeMerchantCode: nextMerchantCode,
+      orangeMerchantName: nextMerchantName,
+      updatedByEmail: input.updatedByEmail,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: monetizationConfig.id,
+      set: {
+        directSponsorsEnabled: input.directSponsorsEnabled,
+        adsenseEnabled: input.adsenseEnabled,
+        adsenseClientId: input.adsenseClientId,
+        adsenseSlotId: input.adsenseSlotId,
+        orangeMerchantCode: nextMerchantCode,
+        orangeMerchantName: nextMerchantName,
+        updatedByEmail: input.updatedByEmail,
+        updatedAt: now,
+      },
+    });
+
+  return getMonetizationConfig();
+}
+
+function serializeSponsorRow(
+  row: typeof sponsorCampaigns.$inferSelect
+): SponsorCampaignDTO {
+  return {
+    id: row.id,
+    sponsorName: row.sponsorName,
+    headline: row.headline,
+    bodyText: row.bodyText,
+    ctaLabel: row.ctaLabel,
+    targetUrl: row.targetUrl,
+    categoryTag: row.categoryTag,
+    languageTag: row.languageTag,
+    active: row.active,
+    priority: row.priority,
+    impressionsCount: row.impressionsCount,
+    clicksCount: row.clicksCount,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export async function matchActiveSponsor(input: {
+  category?: string;
+  language?: string;
+}): Promise<SponsorCampaignDTO | null> {
+  await ensureMonetizationInitialized();
+  const rows = await db
+    .select()
+    .from(sponsorCampaigns)
+    .where(eq(sponsorCampaigns.active, true))
+    .orderBy(asc(sponsorCampaigns.priority), asc(sponsorCampaigns.impressionsCount))
+    .limit(40);
+
+  if (rows.length === 0) return null;
+
+  const targetCat = (input.category || "general").trim().toLowerCase();
+  const targetLang = (input.language || "all").trim().toLowerCase();
+
+  let best = rows[0];
+  let bestScore = -1;
+
+  for (const row of rows) {
+    const rCat = row.categoryTag.toLowerCase();
+    const rLang = row.languageTag.toLowerCase();
+
+    if (rCat !== "general" && rCat !== targetCat && targetCat !== "general") {
+      // Allow fallback only if score beats alternatives, or skip hard mismatch when general exists
+    }
+
+    let score = Math.max(0, 100 - row.priority);
+    if (rCat === targetCat) score += 40;
+    else if (rCat === "general") score += 15;
+
+    if (targetLang !== "all" && targetLang !== "auto" && rLang === targetLang) {
+      score += 30;
+    } else if (rLang === "all") {
+      score += 10;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      best = row;
+    }
+  }
+
+  return serializeSponsorRow(best);
+}
+
+export async function recordSponsorEvent(
+  campaignId: string,
+  eventType: "impression" | "click"
+): Promise<boolean> {
+  const result = await db
+    .update(sponsorCampaigns)
+    .set(
+      eventType === "click"
+        ? {
+            clicksCount: sql`${sponsorCampaigns.clicksCount} + 1`,
+            updatedAt: new Date(),
+          }
+        : {
+            impressionsCount: sql`${sponsorCampaigns.impressionsCount} + 1`,
+            updatedAt: new Date(),
+          }
+    )
+    .where(and(eq(sponsorCampaigns.id, campaignId), eq(sponsorCampaigns.active, true)))
+    .returning({ id: sponsorCampaigns.id });
+
+  return result.length > 0;
+}
+
+export async function listAdminSponsorCampaigns(): Promise<
+  SponsorCampaignDTO[]
+> {
+  await ensureMonetizationInitialized();
+  const rows = await db
+    .select()
+    .from(sponsorCampaigns)
+    .orderBy(asc(sponsorCampaigns.priority), desc(sponsorCampaigns.createdAt));
+  return rows.map(serializeSponsorRow);
+}
+
+export async function createAdminSponsorCampaign(input: {
+  sponsorName: string;
+  headline: string;
+  bodyText: string;
+  ctaLabel: string;
+  targetUrl: string;
+  categoryTag: string;
+  languageTag: string;
+  priority: number;
+  active: boolean;
+}): Promise<SponsorCampaignDTO> {
+  await ensureMonetizationInitialized();
+  const inserted = await db
+    .insert(sponsorCampaigns)
+    .values({
+      id: `spn-${crypto.randomUUID().slice(0, 8)}`,
+      sponsorName: input.sponsorName,
+      headline: input.headline,
+      bodyText: input.bodyText,
+      ctaLabel: input.ctaLabel,
+      targetUrl: input.targetUrl,
+      categoryTag: input.categoryTag,
+      languageTag: input.languageTag,
+      priority: input.priority,
+      active: input.active,
+    })
+    .returning();
+  return serializeSponsorRow(inserted[0]);
+}
+
+export async function updateAdminSponsorCampaign(
+  id: string,
+  input: Partial<{
+    sponsorName: string;
+    headline: string;
+    bodyText: string;
+    ctaLabel: string;
+    targetUrl: string;
+    categoryTag: string;
+    languageTag: string;
+    priority: number;
+    active: boolean;
+  }>
+): Promise<SponsorCampaignDTO | null> {
+  const updated = await db
+    .update(sponsorCampaigns)
+    .set({
+      ...input,
+      updatedAt: new Date(),
+    })
+    .where(eq(sponsorCampaigns.id, id))
+    .returning();
+  return updated[0] ? serializeSponsorRow(updated[0]) : null;
+}
+
+export async function deleteAdminSponsorCampaign(id: string): Promise<boolean> {
+  const deleted = await db
+    .delete(sponsorCampaigns)
+    .where(eq(sponsorCampaigns.id, id))
+    .returning({ id: sponsorCampaigns.id });
+  return deleted.length > 0;
+}
+
+// =========================================================================
+// Orange Money Guinea (*146#) Prepaid Packs & Atomic Settlement Ledger
+// =========================================================================
+
+export interface OrangeMoneyPack {
+  id: "starter_gnf" | "pro_gnf" | "growth_gnf";
+  name: string;
+  amountGnf: number;
+  usdApprox: string;
+  tokensCredit: number;
+  grantsGrowthPlan: boolean;
+  summary: string;
+}
+
+export const ORANGE_MONEY_PACKS: Record<
+  OrangeMoneyPack["id"],
+  OrangeMoneyPack
+> = {
+  starter_gnf: {
+    id: "starter_gnf",
+    name: "Starter Ad-Free Pack",
+    amountGnf: 25_000,
+    usdApprox: "~$3",
+    tokensCredit: 1_000_000,
+    grantsGrowthPlan: false,
+    summary: "1M ad-free tokens for Wuuri chat, Adlam/N'Ko, and Document Vision",
+  },
+  pro_gnf: {
+    id: "pro_gnf",
+    name: "Pro Voice & Dubbing Pack",
+    amountGnf: 75_000,
+    usdApprox: "~$8.50",
+    tokensCredit: 3_500_000,
+    grantsGrowthPlan: false,
+    summary: "3.5M ad-free tokens including Voice Mode and Audio Studio",
+  },
+  growth_gnf: {
+    id: "growth_gnf",
+    name: "Growth Tier (Ad-Free + API)",
+    amountGnf: 250_000,
+    usdApprox: "~$29",
+    tokensCredit: 5_000_000,
+    grantsGrowthPlan: true,
+    summary: "5M monthly tokens + Growth API tier with strict zero retention",
+  },
+};
+
+export interface PaymentOrderDTO {
+  id: string;
+  orderRef: string;
+  provider: string;
+  packId: string;
+  packName: string;
+  amountGnf: number;
+  tokensCredit: number;
+  grantsGrowthPlan: boolean;
+  phoneMasked: string;
+  mode: string;
+  ussdReceiptRef: string | null;
+  status: string;
+  reviewedByEmail: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  userEmail?: string;
+}
+
+function serializePaymentOrder(
+  row: typeof paymentOrders.$inferSelect,
+  userEmail?: string
+): PaymentOrderDTO {
+  const pack =
+    ORANGE_MONEY_PACKS[row.packId as OrangeMoneyPack["id"]] ||
+    ORANGE_MONEY_PACKS.starter_gnf;
+  return {
+    id: row.id,
+    orderRef: row.orderRef,
+    provider: row.provider,
+    packId: row.packId,
+    packName: pack.name,
+    amountGnf: row.amountGnf,
+    tokensCredit: row.tokensCredit,
+    grantsGrowthPlan: row.grantsGrowthPlan,
+    phoneMasked: row.phoneMasked,
+    mode: row.mode,
+    ussdReceiptRef: row.ussdReceiptRef ?? null,
+    status: row.status,
+    reviewedByEmail: row.reviewedByEmail ?? null,
+    paidAt: row.paidAt ? row.paidAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+    ...(userEmail ? { userEmail } : {}),
+  };
+}
+
+export async function createOrangeMoneyOrder(input: {
+  userUid: string;
+  packId: OrangeMoneyPack["id"];
+  phoneNormalized: string;
+  phoneMasked: string;
+  provider?: "orange_money_guinea" | "cinetpay_gnf" | "paycard_gnf";
+  mode: "ussd_manual" | "orange_webpay" | "cinetpay" | "paycard";
+  orderRef?: string;
+  payToken?: string | null;
+  notifToken?: string | null;
+}): Promise<PaymentOrderDTO> {
+  const pack = ORANGE_MONEY_PACKS[input.packId];
+  const orderRef =
+    input.orderRef ||
+    `WR-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  const notifTokenHash = input.notifToken
+    ? hashSecret(`om:${input.notifToken}`)
+    : null;
+  const phoneHash = hashSecret(`gn-phone:${input.phoneNormalized}`);
+
+  const inserted = await db
+    .insert(paymentOrders)
+    .values({
+      id: `pay-${crypto.randomUUID()}`,
+      orderRef,
+      userUid: input.userUid,
+      provider: input.provider || "orange_money_guinea",
+      packId: pack.id,
+      amountGnf: pack.amountGnf,
+      tokensCredit: pack.tokensCredit,
+      grantsGrowthPlan: pack.grantsGrowthPlan,
+      phoneMasked: input.phoneMasked,
+      phoneHash,
+      mode: input.mode,
+      payToken: input.payToken ?? null,
+      notifTokenHash,
+      status: "pending",
+    })
+    .returning();
+
+  return serializePaymentOrder(inserted[0]);
+}
+
+export async function getPaymentOrderRowByRef(orderRef: string) {
+  const rows = await db
+    .select()
+    .from(paymentOrders)
+    .where(eq(paymentOrders.orderRef, orderRef))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export async function getPaymentOrderRowForUser(
+  orderRefOrId: string,
+  userUid: string
+) {
+  const rows = await db
+    .select()
+    .from(paymentOrders)
+    .where(
+      and(
+        or(
+          eq(paymentOrders.id, orderRefOrId),
+          eq(paymentOrders.orderRef, orderRefOrId)
+        ),
+        eq(paymentOrders.userUid, userUid)
+      )
+    )
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export async function submitUssdReceiptForOrder(input: {
+  orderId: string;
+  userUid: string;
+  ussdReceiptRef: string;
+}): Promise<PaymentOrderDTO | null> {
+  const updated = await db
+    .update(paymentOrders)
+    .set({
+      ussdReceiptRef: input.ussdReceiptRef,
+      status: "submitted",
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(paymentOrders.id, input.orderId),
+        eq(paymentOrders.userUid, input.userUid),
+        inArray(paymentOrders.status, ["pending", "submitted"])
+      )
+    )
+    .returning();
+
+  return updated[0] ? serializePaymentOrder(updated[0]) : null;
+}
+
+export async function listUserPaymentOrders(
+  userUid: string
+): Promise<PaymentOrderDTO[]> {
+  const rows = await db
+    .select()
+    .from(paymentOrders)
+    .where(eq(paymentOrders.userUid, userUid))
+    .orderBy(desc(paymentOrders.createdAt))
+    .limit(20);
+  return rows.map((r) => serializePaymentOrder(r));
+}
+
+export async function listAdminPaymentOrders(): Promise<PaymentOrderDTO[]> {
+  const rows = await db
+    .select({
+      order: paymentOrders,
+      userEmail: users.email,
+    })
+    .from(paymentOrders)
+    .leftJoin(users, eq(paymentOrders.userUid, users.uid))
+    .orderBy(desc(paymentOrders.createdAt))
+    .limit(60);
+
+  return rows.map((r) =>
+    serializePaymentOrder(r.order, r.userEmail || undefined)
+  );
+}
+
+export async function settlePaymentOrderAtomically(input: {
+  orderId?: string;
+  orderRef?: string;
+  notifToken?: string;
+  reviewedByEmail: string;
+}): Promise<{ order: PaymentOrderDTO; alreadyPaid: boolean } | null> {
+  return db.transaction(async (tx) => {
+    const whereClause = input.orderId
+      ? eq(paymentOrders.id, input.orderId)
+      : input.orderRef
+      ? eq(paymentOrders.orderRef, input.orderRef)
+      : null;
+
+    if (!whereClause) return null;
+
+    const existingRows = await tx
+      .select()
+      .from(paymentOrders)
+      .where(whereClause)
+      .limit(1);
+
+    const existing = existingRows[0];
+    if (!existing) return null;
+
+    if (input.notifToken !== undefined) {
+      if (!existing.notifTokenHash) {
+        throw new Error("WEBHOOK_TOKEN_MISSING");
+      }
+      const candidateHash = hashSecret(`om:${input.notifToken}`);
+      const a = Buffer.from(candidateHash, "hex");
+      const b = Buffer.from(existing.notifTokenHash, "hex");
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        throw new Error("INVALID_WEBHOOK_TOKEN");
+      }
+    }
+
+    if (existing.status === "paid") {
+      return { order: serializePaymentOrder(existing), alreadyPaid: true };
+    }
+
+    const now = new Date();
+    const updatedOrderRows = await tx
+      .update(paymentOrders)
+      .set({
+        status: "paid",
+        reviewedByEmail: input.reviewedByEmail,
+        paidAt: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(paymentOrders.id, existing.id),
+          ne(paymentOrders.status, "paid")
+        )
+      )
+      .returning();
+
+    const updatedOrder = updatedOrderRows[0];
+    if (!updatedOrder) {
+      return { order: serializePaymentOrder(existing), alreadyPaid: true };
+    }
+
+    if (updatedOrder.grantsGrowthPlan) {
+      await tx
+        .update(users)
+        .set({
+          plan: "growth",
+          monthlyQuotaTokens: PLAN_QUOTAS.growth,
+          paidTokensBalance: sql`${users.paidTokensBalance} + ${updatedOrder.tokensCredit}`,
+          updatedAt: now,
+        })
+        .where(eq(users.uid, updatedOrder.userUid));
+    } else {
+      await tx
+        .update(users)
+        .set({
+          paidTokensBalance: sql`${users.paidTokensBalance} + ${updatedOrder.tokensCredit}`,
+          updatedAt: now,
+        })
+        .where(eq(users.uid, updatedOrder.userUid));
+    }
+
+    return { order: serializePaymentOrder(updatedOrder), alreadyPaid: false };
+  });
+}
+
+export async function rejectPaymentOrderAdmin(input: {
+  orderId: string;
+  reviewedByEmail: string;
+}): Promise<PaymentOrderDTO | null> {
+  const updated = await db
+    .update(paymentOrders)
+    .set({
+      status: "failed",
+      reviewedByEmail: input.reviewedByEmail,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(paymentOrders.id, input.orderId),
+        ne(paymentOrders.status, "paid")
+      )
+    )
+    .returning();
+
+  return updated[0] ? serializePaymentOrder(updated[0]) : null;
+}
+
+
+
+
 

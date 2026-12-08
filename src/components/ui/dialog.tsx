@@ -43,26 +43,26 @@ export function Modal({
       aria-labelledby="modal-title"
     >
       <div
-        className="fixed inset-0 bg-zinc-950/70 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-[#090A0E]/65 backdrop-blur-xs transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
       <div
         className={cn(
-          "relative z-10 w-full max-w-lg rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#111114] p-6 shadow-2xl transition-all",
+          "relative z-10 w-full max-w-lg rounded-2xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] p-6 shadow-2xl transition-all",
           className
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-zinc-200 dark:border-white/10 pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E3E6EE] dark:border-white/10 pb-4">
           <div>
             <h2
               id="modal-title"
-              className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]"
+              className="font-display text-lg font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA]"
             >
               {title}
             </h2>
             {description && (
-              <p className="mt-1 text-sm text-zinc-600 dark:text-[#A1A1AA]">
+              <p className="mt-1 text-sm text-[#4E5668] dark:text-[#9CA5B8]">
                 {description}
               </p>
             )}
@@ -71,7 +71,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#4E5668] hover:bg-[#F1F3F8] hover:text-[#0F1420] dark:text-[#9CA5B8] dark:hover:bg-white/5 dark:hover:text-[#F4F6FA] transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -115,21 +115,21 @@ export function Sheet({ open, onClose, title, subtitle, children }: SheetProps) 
       aria-labelledby="sheet-title"
     >
       <div
-        className="fixed inset-0 bg-zinc-950/70 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-[#090A0E]/65 backdrop-blur-xs transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-zinc-200 dark:border-white/10 bg-white dark:bg-[#111114] shadow-2xl overflow-y-auto">
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-zinc-200 dark:border-white/10 bg-white/95 dark:bg-[#111114]/95 backdrop-blur-sm px-6 py-5">
+      <div className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] shadow-2xl overflow-y-auto">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF]/95 dark:bg-[#11131A]/95 backdrop-blur-sm px-6 py-5">
           <div>
             {subtitle && (
-              <p className="font-mono text-xs text-zinc-500 dark:text-[#A1A1AA]">
+              <p className="text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]">
                 {subtitle}
               </p>
             )}
             <h2
               id="sheet-title"
-              className="mt-1 text-xl font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]"
+              className="mt-1 font-display text-xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA]"
             >
               {title}
             </h2>
@@ -138,7 +138,7 @@ export function Sheet({ open, onClose, title, subtitle, children }: SheetProps) 
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#4E5668] hover:bg-[#F1F3F8] hover:text-[#0F1420] dark:text-[#9CA5B8] dark:hover:bg-white/5 dark:hover:text-[#F4F6FA] transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>

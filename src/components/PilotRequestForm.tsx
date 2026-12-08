@@ -136,27 +136,26 @@ export function PilotRequestForm({
 
   if (submittedRecord) {
     return (
-      <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-6">
+      <div className="rounded-xl border border-emerald-600/30 bg-emerald-600/5 p-6">
         <div className="flex items-start gap-3">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <div>
-            <p className="font-mono text-xs text-emerald-600 dark:text-emerald-400">
+            <p className="font-mono text-xs text-emerald-700 dark:text-emerald-400">
               Reference {submittedRecord.id} · {submittedRecord.status}
             </p>
-            <h3 className="mt-1 text-base font-semibold text-zinc-950 dark:text-white">
-              Pilot & API Brief Registered
+            <h3 className="mt-1 font-display text-base font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+              Pilot &amp; Deployment Brief Registered
             </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+            <p className="mt-1.5 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
               Thank you,{" "}
-              <span className="font-medium text-zinc-950 dark:text-zinc-200">
+              <span className="font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                 {submittedRecord.fullName}
               </span>
               . Your request for{" "}
-              <span className="font-medium text-zinc-950 dark:text-zinc-200">
+              <span className="font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                 {submittedRecord.focus}
               </span>{" "}
-              ({submittedRecord.deployment}) is persisted in our engineering
-              intake queue.
+              ({submittedRecord.deployment}) is in our engineering queue.
             </p>
             <Button
               type="button"
@@ -182,7 +181,7 @@ export function PilotRequestForm({
         <div>
           <label
             htmlFor="pilot-name"
-            className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+            className="block text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]"
           >
             Full Name
           </label>
@@ -195,17 +194,19 @@ export function PilotRequestForm({
               if (errors.fullName) setErrors({ ...errors, fullName: "" });
             }}
             placeholder="Mamadou Diallo"
-            className="mt-1.5 w-full rounded-lg border border-zinc-200 dark:border-white/15 bg-white dark:bg-[#09090B] px-3 py-2 text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E] px-3 py-2 text-sm text-[#0F1420] dark:text-[#F4F6FA] placeholder:text-[#7B8498] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
           />
           {errors.fullName && (
-            <p className="mt-1 text-xs text-rose-500">{errors.fullName}</p>
+            <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+              {errors.fullName}
+            </p>
           )}
         </div>
 
         <div>
           <label
             htmlFor="pilot-org"
-            className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+            className="block text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]"
           >
             Organization / Ministry
           </label>
@@ -219,10 +220,12 @@ export function PilotRequestForm({
                 setErrors({ ...errors, organization: "" });
             }}
             placeholder="Meridian Logistics Corp"
-            className="mt-1.5 w-full rounded-lg border border-zinc-200 dark:border-white/15 bg-white dark:bg-[#09090B] px-3 py-2 text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E] px-3 py-2 text-sm text-[#0F1420] dark:text-[#F4F6FA] placeholder:text-[#7B8498] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
           />
           {errors.organization && (
-            <p className="mt-1 text-xs text-rose-500">{errors.organization}</p>
+            <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+              {errors.organization}
+            </p>
           )}
         </div>
       </div>
@@ -230,7 +233,7 @@ export function PilotRequestForm({
       <div>
         <label
           htmlFor="pilot-email"
-          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+          className="block text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]"
         >
           Work Email
         </label>
@@ -243,10 +246,12 @@ export function PilotRequestForm({
             if (errors.email) setErrors({ ...errors, email: "" });
           }}
           placeholder="ops@meridian-logistics.com"
-          className="mt-1.5 w-full rounded-lg border border-zinc-200 dark:border-white/15 bg-white dark:bg-[#09090B] px-3 py-2 text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none"
+          className="mt-1.5 w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E] px-3 py-2 text-sm text-[#0F1420] dark:text-[#F4F6FA] placeholder:text-[#7B8498] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
         />
         {errors.email && (
-          <p className="mt-1 text-xs text-rose-500">{errors.email}</p>
+          <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+            {errors.email}
+          </p>
         )}
       </div>
 
@@ -254,7 +259,7 @@ export function PilotRequestForm({
         <div>
           <label
             htmlFor="pilot-focus"
-            className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+            className="block text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]"
           >
             Product or API Focus
           </label>
@@ -262,7 +267,7 @@ export function PilotRequestForm({
             id="pilot-focus"
             value={focus}
             onChange={(e) => setFocus(e.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-zinc-200 dark:border-white/15 bg-white dark:bg-[#09090B] px-3 py-2 text-sm text-zinc-950 dark:text-white focus:border-amber-500 focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E] px-3 py-2 text-sm text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
           >
             {FOCUS_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>
@@ -275,7 +280,7 @@ export function PilotRequestForm({
         <div>
           <label
             htmlFor="pilot-deployment"
-            className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+            className="block text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]"
           >
             Deployment Mode
           </label>
@@ -283,7 +288,7 @@ export function PilotRequestForm({
             id="pilot-deployment"
             value={deployment}
             onChange={(e) => setDeployment(e.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-zinc-200 dark:border-white/15 bg-white dark:bg-[#09090B] px-3 py-2 text-sm text-zinc-950 dark:text-white focus:border-amber-500 focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E] px-3 py-2 text-sm text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
           >
             {DEPLOYMENT_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>
@@ -297,7 +302,7 @@ export function PilotRequestForm({
       <div>
         <label
           htmlFor="pilot-notes"
-          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+          className="block text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]"
         >
           Operational Requirements (Optional)
         </label>
@@ -307,12 +312,12 @@ export function PilotRequestForm({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Target languages, document volume, offline site requirements..."
-          className="mt-1.5 w-full rounded-lg border border-zinc-200 dark:border-white/15 bg-white dark:bg-[#09090B] px-3 py-2 text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:border-amber-500 focus:outline-none"
+          className="mt-1.5 w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E] px-3 py-2 text-sm text-[#0F1420] dark:text-[#F4F6FA] placeholder:text-[#7B8498] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
         />
       </div>
 
       <div className="pt-1">
-        <Button type="submit" className="w-full" disabled={submitting}>
+        <Button type="submit" variant="accent" className="w-full" disabled={submitting}>
           {submitting ? "Registering Pilot Request..." : "Submit Pilot Request"}
         </Button>
       </div>

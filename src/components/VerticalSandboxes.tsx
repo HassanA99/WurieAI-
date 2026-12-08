@@ -4,14 +4,12 @@ import {
   Check,
   CheckSquare,
   Copy,
-  HeartPulse,
   Mic,
-  Pickaxe,
   Play,
-  ShieldAlert,
   Square,
   Volume2,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { toast } from "sonner";
 import { Button } from "@/src/components/ui/button";
 import { useAuth } from "@/src/contexts/AuthContext";
@@ -387,72 +385,73 @@ Return JSON with keys:
   return (
     <section
       id="sandboxes"
-      className="border-t border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-[#050507]"
+      className="border-t border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#0D0F16]"
     >
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Live Vertical Sandboxes · WurieCore
+            <p className="text-xs font-medium text-[#2836D8] dark:text-[#5B76FF]">
+              Live Field Workflows · WurieCore
             </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-              Test WurieOps & WurieMed Workflows Live
+            <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
+              Try WurieOps &amp; WurieMed Live
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-zinc-600 dark:text-[#A1A1AA]">
-              Run real-time voice or text logs through our vertical extraction
-              pipelines for heavy-haul industrial checklists and clinical SOAP
-              triage notes.
+            <p className="mt-2 max-w-2xl text-sm text-[#4E5668] dark:text-[#9CA5B8]">
+              Run real voice or text notes through our domain pipelines for
+              heavy-haul industrial checklists and clinical SOAP triage notes.
             </p>
           </div>
 
           <div
             role="tablist"
             aria-label="Select Vertical Sandbox"
-            className="inline-flex rounded-lg border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0D0D10] p-1 shrink-0"
+            className="inline-flex rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#F3F4F8]/70 dark:bg-[#090A0E] p-1 shrink-0"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeSandbox === "wurieops"}
-              onClick={() => onSelectSandbox("wurieops")}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer",
-                activeSandbox === "wurieops"
-                  ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-semibold"
-                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
-              )}
-            >
-              <Pickaxe className="h-3.5 w-3.5" />
-              WurieOps Sandbox
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeSandbox === "wuriemed"}
-              onClick={() => onSelectSandbox("wuriemed")}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer",
-                activeSandbox === "wuriemed"
-                  ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-semibold"
-                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
-              )}
-            >
-              <HeartPulse className="h-3.5 w-3.5" />
-              WurieMed Sandbox
-            </button>
+            {(
+              [
+                { id: "wurieops" as const, label: "01 · WurieOps" },
+                { id: "wuriemed" as const, label: "02 · WurieMed" },
+              ] as const
+            ).map((tab) => {
+              const isSelected = activeSandbox === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => onSelectSandbox(tab.id)}
+                  className={cn(
+                    "relative rounded-lg px-4 py-2 text-xs font-medium transition-colors cursor-pointer",
+                    isSelected
+                      ? "text-[#0F1420] dark:text-[#F4F6FA] font-semibold"
+                      : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-white"
+                  )}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="sandbox-tab-active"
+                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-white dark:bg-[#161923] shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {activeSandbox === "wurieops" ? (
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Left Input Panel */}
-            <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6 lg:col-span-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-white/10 pb-4">
+            <div className="rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6 lg:col-span-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E6EE] dark:border-white/10 pb-4">
                 <div>
-                  <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">
+                  <h3 className="font-display text-base font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                     Industrial Shift / Manifest Input
                   </h3>
-                  <p className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                  <p className="mt-0.5 font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                     wurie-speech-v1 + wurie-doc-v1
                   </p>
                 </div>
@@ -461,7 +460,7 @@ Return JSON with keys:
                   value={opsMode}
                   onChange={(e) => setOpsMode(e.target.value)}
                   aria-label="WurieOps Output Mode"
-                  className="rounded-md border border-zinc-200 dark:border-white/15 bg-zinc-50 dark:bg-[#050507] px-2.5 py-1.5 font-mono text-xs text-zinc-900 dark:text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  className="rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E] px-2.5 py-1.5 font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] focus:outline-none"
                 >
                   <option value="HSE Safety Checklist">
                     HSE Safety Checklist
@@ -484,10 +483,10 @@ Return JSON with keys:
                       setOpsError(null);
                     }}
                     className={cn(
-                      "rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                      "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                       opsPresetId === preset.id
-                        ? "border-violet-500 bg-violet-500/10 text-violet-600 dark:text-violet-400"
-                        : "border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
+                        ? "border-[#2836D8] bg-[#2836D8]/10 text-[#2836D8] dark:border-[#5B76FF] dark:bg-[#5B76FF]/15 dark:text-[#5B76FF]"
+                        : "border-[#CDD3E0] dark:border-white/10 text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-white"
                     )}
                   >
                     {preset.label}
@@ -500,7 +499,7 @@ Return JSON with keys:
                 value={opsInput}
                 onChange={(e) => setOpsInput(e.target.value)}
                 placeholder="Paste operator shift log, equipment inspection note, or customs manifest..."
-                className="mt-4 w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] p-4 font-mono text-xs leading-relaxed text-zinc-900 dark:text-zinc-200 focus:border-violet-500 focus:outline-none"
+                className="mt-4 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-4 font-mono text-xs leading-relaxed text-[#0F1420] dark:text-[#E5E7EB] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
               />
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -509,10 +508,10 @@ Return JSON with keys:
                   onClick={() => handleToggleVoiceInput("wurieops")}
                   disabled={transcribingFor === "wurieops"}
                   className={cn(
-                    "inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer",
+                    "inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors cursor-pointer",
                     recordingFor === "wurieops"
-                      ? "border-rose-500 bg-rose-500 text-white"
-                      : "border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5"
+                      ? "border-[#2836D8] bg-[#2836D8] text-white"
+                      : "border-[#CDD3E0] dark:border-white/10 text-[#0F1420] dark:text-[#F4F6FA] hover:bg-[#F3F4F8] dark:hover:bg-white/5"
                   )}
                 >
                   {recordingFor === "wurieops" ? (
@@ -524,7 +523,7 @@ Return JSON with keys:
                     <span>Transcribing audio...</span>
                   ) : (
                     <>
-                      <Mic className="h-3.5 w-3.5 text-violet-500" />
+                      <Mic className="h-3.5 w-3.5 text-[#2836D8] dark:text-[#5B76FF]" />
                       Dictate Shift Log
                     </>
                   )}
@@ -532,6 +531,7 @@ Return JSON with keys:
 
                 <Button
                   type="button"
+                  variant="accent"
                   onClick={handleRunOps}
                   disabled={opsLoading || !opsInput.trim()}
                 >
@@ -544,13 +544,13 @@ Return JSON with keys:
             </div>
 
             {/* Right Output Panel */}
-            <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6 lg:col-span-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-white/10 pb-4">
+            <div className="rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6 lg:col-span-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E6EE] dark:border-white/10 pb-4">
                 <div>
-                  <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">
-                    Operational Dispatch & Checklist
+                  <h3 className="font-display text-base font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                    Operational Dispatch &amp; Checklist
                   </h3>
-                  <p className="mt-0.5 font-mono text-[11px] text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  <p className="mt-0.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums">
                     {opsLatency !== null
                       ? `Extracted in ${opsLatency} ms`
                       : "Ready for live extraction"}
@@ -562,7 +562,7 @@ Return JSON with keys:
                     <button
                       type="button"
                       onClick={() => setOpsShowRaw((prev) => !prev)}
-                      className="rounded-md border border-zinc-200 dark:border-white/10 px-2.5 py-1 font-mono text-[11px] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 cursor-pointer"
+                      className="rounded-lg border border-[#CDD3E0] dark:border-white/10 px-2.5 py-1 font-mono text-[11px] text-[#4E5668] dark:text-[#D5D0C5] hover:bg-[#F3F4F8] dark:hover:bg-white/5 cursor-pointer"
                     >
                       {opsShowRaw ? "Checklist View" : "Raw JSON"}
                     </button>
@@ -574,7 +574,7 @@ Return JSON with keys:
                         );
                         toast.success("WurieOps output copied");
                       }}
-                      className="inline-flex items-center gap-1 rounded-md border border-zinc-200 dark:border-white/10 px-2.5 py-1 font-mono text-[11px] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#CDD3E0] dark:border-white/10 px-2.5 py-1 font-mono text-[11px] text-[#4E5668] dark:text-[#D5D0C5] hover:bg-[#F3F4F8] dark:hover:bg-white/5 cursor-pointer"
                     >
                       <Copy className="h-3 w-3" />
                       Copy
@@ -584,48 +584,48 @@ Return JSON with keys:
               </div>
 
               {opsError && (
-                <div className="mt-4 flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-500">
+                <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-600/30 bg-rose-600/10 p-3 text-xs text-rose-600 dark:text-rose-400">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{opsError}</span>
                 </div>
               )}
 
               {!opsResult && !opsLoading ? (
-                <div className="py-20 text-center text-xs text-zinc-500">
+                <div className="py-20 text-center text-xs text-[#6B7280] dark:text-[#7B8498]">
                   Select a preset or dictate an operator note and click{" "}
-                  <span className="font-semibold text-zinc-900 dark:text-zinc-200">
+                  <span className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                     Generate Ops Checklist
                   </span>
                   .
                 </div>
               ) : opsLoading ? (
-                <div className="py-20 text-center font-mono text-xs text-violet-500">
-                  Running WurieOps telemetry & compliance extraction...
+                <div className="py-20 text-center font-mono text-xs text-[#2836D8] dark:text-[#5B76FF]">
+                  Running WurieOps field checklist extraction...
                 </div>
               ) : opsResult && opsShowRaw ? (
-                <pre className="mt-4 max-h-[360px] overflow-auto rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-950 p-4 font-mono text-xs text-zinc-200">
+                <pre className="mt-4 max-h-[360px] overflow-auto rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#0F1420] p-4 font-mono text-xs text-[#F4F6FA]">
                   <code>{JSON.stringify(opsResult, null, 2)}</code>
                 </pre>
               ) : opsResult ? (
                 <div className="mt-4 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-3.5">
                     <div>
-                      <p className="font-mono text-[11px] text-zinc-500">
+                      <p className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                         {String(opsResult.asset_or_vessel || "Field Asset")}
                       </p>
-                      <p className="mt-0.5 text-xs font-medium text-zinc-950 dark:text-white">
+                      <p className="mt-0.5 text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                         {String(opsResult.summary || "Operational assessment complete.")}
                       </p>
                     </div>
                     <span
                       className={cn(
-                        "rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold uppercase",
+                        "rounded-lg px-2.5 py-1 text-xs font-semibold",
                         String(opsResult.overall_risk).toUpperCase() === "CRITICAL"
-                          ? "bg-rose-500/15 text-rose-500"
+                          ? "bg-rose-600/15 text-rose-600 dark:text-rose-400"
                           : String(opsResult.overall_risk).toUpperCase() ===
                             "WARNING"
-                          ? "bg-amber-500/15 text-amber-500"
-                          : "bg-emerald-500/15 text-emerald-500"
+                          ? "bg-[#2836D8]/15 text-[#2836D8] dark:text-[#5B76FF]"
+                          : "bg-emerald-600/15 text-emerald-700 dark:text-emerald-400"
                       )}
                     >
                       {String(opsResult.overall_risk || "REVIEW")}
@@ -634,7 +634,7 @@ Return JSON with keys:
 
                   {opsChecklist.length > 0 && (
                     <div className="space-y-2">
-                      <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                      <p className="text-xs font-semibold text-[#6B7280] dark:text-[#7B8498]">
                         Actionable Field Checklist
                       </p>
                       {opsChecklist.map((item, idx) => {
@@ -650,16 +650,16 @@ Return JSON with keys:
                               }))
                             }
                             className={cn(
-                              "flex w-full items-start gap-3 rounded-lg border p-3 text-left text-xs transition-colors cursor-pointer",
+                              "flex w-full items-start gap-3 rounded-xl border p-3 text-left text-xs transition-colors cursor-pointer",
                               checked
-                                ? "border-emerald-500/40 bg-emerald-500/5"
-                                : "border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#050507]"
+                                ? "border-emerald-600/40 bg-emerald-600/5"
+                                : "border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E]"
                             )}
                           >
                             <CheckSquare
                               className={cn(
                                 "mt-0.5 h-4 w-4 shrink-0",
-                                checked ? "text-emerald-500" : "text-zinc-400"
+                                checked ? "text-emerald-600 dark:text-emerald-400" : "text-[#7B8498]"
                               )}
                             />
                             <div className="flex-1">
@@ -667,13 +667,13 @@ Return JSON with keys:
                                 className={cn(
                                   "font-medium",
                                   checked
-                                    ? "line-through text-zinc-500"
-                                    : "text-zinc-900 dark:text-zinc-100"
+                                    ? "line-through text-[#7B8498]"
+                                    : "text-[#0F1420] dark:text-[#F4F6FA]"
                                 )}
                               >
                                 {item.step}
                               </p>
-                              <p className="mt-0.5 font-mono text-[10px] text-zinc-500">
+                              <p className="mt-0.5 font-mono text-[10px] text-[#6B7280] dark:text-[#7B8498]">
                                 {item.system || "Operations"} ·{" "}
                                 {item.priority || "STANDARD"}
                               </p>
@@ -685,12 +685,11 @@ Return JSON with keys:
                   )}
 
                   {opsFlags.length > 0 && (
-                    <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-                      <p className="flex items-center gap-1.5 font-mono text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-                        <ShieldAlert className="h-3.5 w-3.5" />
-                        Compliance & Hazard Flags
+                    <div className="rounded-xl border border-[#2836D8]/30 bg-[#2836D8]/8 p-3">
+                      <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                        Compliance &amp; Hazard Flags
                       </p>
-                      <ul className="mt-1.5 space-y-1 text-xs text-zinc-700 dark:text-zinc-300">
+                      <ul className="mt-1.5 space-y-1 text-xs text-[#1E2538] dark:text-[#E5E7EB]">
                         {opsFlags.map((flag, idx) => (
                           <li key={idx}>• {flag}</li>
                         ))}
@@ -699,7 +698,7 @@ Return JSON with keys:
                   )}
 
                   {Boolean(opsResult.recommended_dispatch) && (
-                    <p className="font-mono text-xs text-violet-600 dark:text-violet-400">
+                    <p className="font-mono text-xs text-[#2836D8] dark:text-[#5B76FF]">
                       Dispatch: {String(opsResult.recommended_dispatch)}
                     </p>
                   )}
@@ -711,13 +710,13 @@ Return JSON with keys:
           /* WurieMed Clinical SOAP Scribe Sandbox */
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Left Clinical Input */}
-            <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6 lg:col-span-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-white/10 pb-4">
+            <div className="rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6 lg:col-span-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E6EE] dark:border-white/10 pb-4">
                 <div>
-                  <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">
-                    Patient Triage / Ambient Encounter Transcript
+                  <h3 className="font-display text-base font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                    Patient Triage &amp; Encounter Notes
                   </h3>
-                  <p className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                  <p className="mt-0.5 font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                     wurie-speech-v1 + wurie-edge-3b-q4
                   </p>
                 </div>
@@ -726,7 +725,7 @@ Return JSON with keys:
                   value={medLang}
                   onChange={(e) => setMedLang(e.target.value)}
                   aria-label="SOAP Note Language"
-                  className="rounded-md border border-zinc-200 dark:border-white/15 bg-zinc-50 dark:bg-[#050507] px-2.5 py-1.5 font-mono text-xs text-zinc-900 dark:text-zinc-100 focus:border-violet-500 focus:outline-none"
+                  className="rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#090A0E] px-2.5 py-1.5 font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] focus:outline-none"
                 >
                   <option value="French">French SOAP</option>
                   <option value="English">English SOAP</option>
@@ -748,10 +747,10 @@ Return JSON with keys:
                       setMedError(null);
                     }}
                     className={cn(
-                      "rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                      "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                       medPresetId === preset.id
-                        ? "border-violet-500 bg-violet-500/10 text-violet-600 dark:text-violet-400"
-                        : "border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
+                        ? "border-[#2836D8] bg-[#2836D8]/10 text-[#2836D8] dark:border-[#5B76FF] dark:bg-[#5B76FF]/15 dark:text-[#5B76FF]"
+                        : "border-[#CDD3E0] dark:border-white/10 text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-white"
                     )}
                   >
                     {preset.label}
@@ -764,7 +763,7 @@ Return JSON with keys:
                 value={medInput}
                 onChange={(e) => setMedInput(e.target.value)}
                 placeholder="Dictate or paste consultation notes, vitals, and spoken patient history..."
-                className="mt-4 w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] p-4 font-mono text-xs leading-relaxed text-zinc-900 dark:text-zinc-200 focus:border-violet-500 focus:outline-none"
+                className="mt-4 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-4 font-mono text-xs leading-relaxed text-[#0F1420] dark:text-[#E5E7EB] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
               />
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -773,10 +772,10 @@ Return JSON with keys:
                   onClick={() => handleToggleVoiceInput("wuriemed")}
                   disabled={transcribingFor === "wuriemed"}
                   className={cn(
-                    "inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer",
+                    "inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors cursor-pointer",
                     recordingFor === "wuriemed"
-                      ? "border-rose-500 bg-rose-500 text-white"
-                      : "border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5"
+                      ? "border-[#2836D8] bg-[#2836D8] text-white"
+                      : "border-[#CDD3E0] dark:border-white/10 text-[#0F1420] dark:text-[#F4F6FA] hover:bg-[#F3F4F8] dark:hover:bg-white/5"
                   )}
                 >
                   {recordingFor === "wuriemed" ? (
@@ -788,7 +787,7 @@ Return JSON with keys:
                     <span>Transcribing...</span>
                   ) : (
                     <>
-                      <Mic className="h-3.5 w-3.5 text-violet-500" />
+                      <Mic className="h-3.5 w-3.5 text-[#2836D8] dark:text-[#5B76FF]" />
                       Dictate Encounter
                     </>
                   )}
@@ -796,6 +795,7 @@ Return JSON with keys:
 
                 <Button
                   type="button"
+                  variant="accent"
                   onClick={handleRunMed}
                   disabled={medLoading || !medInput.trim()}
                 >
@@ -808,13 +808,13 @@ Return JSON with keys:
             </div>
 
             {/* Right Clinical SOAP Card */}
-            <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0A0A0C] p-6 lg:col-span-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-white/10 pb-4">
+            <div className="rounded-3xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#11131A] p-6 lg:col-span-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E6EE] dark:border-white/10 pb-4">
                 <div>
-                  <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">
+                  <h3 className="font-display text-base font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                     Structured Clinical SOAP Note
                   </h3>
-                  <p className="mt-0.5 font-mono text-[11px] text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  <p className="mt-0.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums">
                     {medLatency !== null
                       ? `Generated in ${medLatency} ms`
                       : "Decision-support draft · Clinician review required"}
@@ -827,10 +827,10 @@ Return JSON with keys:
                       type="button"
                       onClick={handleListenSoap}
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-md border border-zinc-200 dark:border-white/10 px-2.5 py-1 font-mono text-[11px] cursor-pointer",
+                        "inline-flex items-center gap-1 rounded-lg border border-[#CDD3E0] dark:border-white/10 px-2.5 py-1 font-mono text-[11px] cursor-pointer",
                         isSpeakingSoap
-                          ? "text-violet-500 font-semibold"
-                          : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5"
+                          ? "text-[#2836D8] dark:text-[#5B76FF] font-semibold"
+                          : "text-[#4E5668] dark:text-[#D5D0C5] hover:bg-[#F3F4F8] dark:hover:bg-white/5"
                       )}
                     >
                       {isSpeakingSoap ? (
@@ -848,7 +848,7 @@ Return JSON with keys:
                     <button
                       type="button"
                       onClick={() => setMedShowRaw((prev) => !prev)}
-                      className="rounded-md border border-zinc-200 dark:border-white/10 px-2.5 py-1 font-mono text-[11px] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 cursor-pointer"
+                      className="rounded-lg border border-[#CDD3E0] dark:border-white/10 px-2.5 py-1 font-mono text-[11px] text-[#4E5668] dark:text-[#D5D0C5] hover:bg-[#F3F4F8] dark:hover:bg-white/5 cursor-pointer"
                     >
                       {medShowRaw ? "SOAP View" : "Raw JSON"}
                     </button>
@@ -860,7 +860,7 @@ Return JSON with keys:
                         );
                         toast.success("Clinical SOAP note copied");
                       }}
-                      className="inline-flex items-center gap-1 rounded-md border border-zinc-200 dark:border-white/10 px-2.5 py-1 font-mono text-[11px] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#CDD3E0] dark:border-white/10 px-2.5 py-1 font-mono text-[11px] text-[#4E5668] dark:text-[#D5D0C5] hover:bg-[#F3F4F8] dark:hover:bg-white/5 cursor-pointer"
                     >
                       <Copy className="h-3 w-3" />
                       Copy
@@ -870,44 +870,44 @@ Return JSON with keys:
               </div>
 
               {medError && (
-                <div className="mt-4 flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-500">
+                <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-600/30 bg-rose-600/10 p-3 text-xs text-rose-600 dark:text-rose-400">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{medError}</span>
                 </div>
               )}
 
               {!medResult && !medLoading ? (
-                <div className="py-20 text-center text-xs text-zinc-500">
+                <div className="py-20 text-center text-xs text-[#6B7280] dark:text-[#7B8498]">
                   Select a clinical encounter or dictate triage notes and click{" "}
-                  <span className="font-semibold text-zinc-900 dark:text-zinc-200">
+                  <span className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                     Generate SOAP Note
                   </span>
                   .
                 </div>
               ) : medLoading ? (
-                <div className="py-20 text-center font-mono text-xs text-violet-500">
+                <div className="py-20 text-center font-mono text-xs text-[#2836D8] dark:text-[#5B76FF]">
                   Structuring multilingual consultation into SOAP format...
                 </div>
               ) : medResult && medShowRaw ? (
-                <pre className="mt-4 max-h-[360px] overflow-auto rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-950 p-4 font-mono text-xs text-zinc-200">
+                <pre className="mt-4 max-h-[360px] overflow-auto rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#0F1420] p-4 font-mono text-xs text-[#F4F6FA]">
                   <code>{JSON.stringify(medResult, null, 2)}</code>
                 </pre>
               ) : medResult ? (
                 <div className="mt-4 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#050507] p-3.5">
-                    <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-3.5">
+                    <p className="text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                       {String(medResult.patient_summary || "Clinical Triage Summary")}
                     </p>
                     <span
                       className={cn(
-                        "rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold uppercase",
+                        "rounded-lg px-2.5 py-1 text-xs font-semibold",
                         String(medResult.triage_acuity).toUpperCase() ===
                           "EMERGENCY"
-                          ? "bg-rose-500/15 text-rose-500"
+                          ? "bg-rose-600/15 text-rose-600 dark:text-rose-400"
                           : String(medResult.triage_acuity).toUpperCase() ===
                             "URGENT"
-                          ? "bg-amber-500/15 text-amber-500"
-                          : "bg-emerald-500/15 text-emerald-500"
+                          ? "bg-[#2836D8]/15 text-[#2836D8] dark:text-[#5B76FF]"
+                          : "bg-emerald-600/15 text-emerald-700 dark:text-emerald-400"
                       )}
                     >
                       {String(medResult.triage_acuity || "URGENT")}
@@ -919,12 +919,12 @@ Return JSON with keys:
                       {Object.entries(medVitals).map(([k, v]) => (
                         <div
                           key={k}
-                          className="rounded-md border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#050507] px-3 py-2"
+                          className="rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] px-3 py-2"
                         >
-                          <p className="font-mono text-[10px] uppercase text-zinc-500">
+                          <p className="font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                             {k.replace(/_/g, " ")}
                           </p>
-                          <p className="mt-0.5 font-mono text-xs font-semibold text-zinc-950 dark:text-white tabular-nums">
+                          <p className="mt-0.5 font-mono text-xs font-semibold text-[#0F1420] dark:text-[#F4F6FA] tabular-nums">
                             {String(v)}
                           </p>
                         </div>
@@ -944,12 +944,12 @@ Return JSON with keys:
                       val ? (
                         <div
                           key={label}
-                          className="rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-[#050507] p-3"
+                          className="rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#090A0E] p-3"
                         >
-                          <p className="font-mono text-[11px] font-semibold text-violet-600 dark:text-violet-400">
+                          <p className="font-mono text-[11px] font-semibold text-[#2836D8] dark:text-[#5B76FF]">
                             {label}
                           </p>
-                          <p className="mt-1 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+                          <p className="mt-1 text-xs leading-relaxed text-[#1E2538] dark:text-[#E5E7EB]">
                             {String(val)}
                           </p>
                         </div>
@@ -958,12 +958,11 @@ Return JSON with keys:
                   </div>
 
                   {medFlags.length > 0 && (
-                    <div className="rounded-lg border border-rose-500/30 bg-rose-500/5 p-3">
-                      <p className="flex items-center gap-1.5 font-mono text-[11px] font-semibold text-rose-500">
-                        <ShieldAlert className="h-3.5 w-3.5" />
+                    <div className="rounded-xl border border-rose-600/30 bg-rose-600/5 p-3">
+                      <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
                         Escalation Red Flags
                       </p>
-                      <ul className="mt-1.5 space-y-1 text-xs text-zinc-700 dark:text-zinc-300">
+                      <ul className="mt-1.5 space-y-1 text-xs text-[#1E2538] dark:text-[#E5E7EB]">
                         {medFlags.map((flag, idx) => (
                           <li key={idx}>• {flag}</li>
                         ))}
@@ -971,7 +970,7 @@ Return JSON with keys:
                     </div>
                   )}
 
-                  <p className="flex items-center gap-1.5 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+                  <p className="flex items-center gap-1.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-400">
                     <Check className="h-3.5 w-3.5" />
                     Decision-support draft — licensed clinician verification required before prescribing.
                   </p>

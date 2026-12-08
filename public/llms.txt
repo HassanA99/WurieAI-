@@ -1,0 +1,46 @@
+# WurieAI (Wuuri)
+
+> WurieAI is an engineering lab under WurieGroup SAS in Conakry, Guinea, building voice recognition, native Adlam and N'Ko script tools, paper-to-JSON scanning, and offline software for West African teams, clinics, ports, and developers.
+
+Website: https://wurieai.com
+Workspace: https://wurieai.com/wuuri
+API Base URL: https://api.wurieai.com/v1
+Contact: lab@wurieai.com | hassana.diallo.wuuri@gmail.com
+Founder: Hassana Diallo
+
+## Languages and Writing Systems
+
+- Pular / Fulfulde: Spoken ASR, natural TTS, Latin orthography, and Unicode Adlam (𞤀𞤣𞤤𞤢𞤥)
+- Maninka / Malinke: Spoken ASR, translation, Latin orthography, and Unicode N'Ko (ߒߞߏ)
+- Susu (Sosoxui): Spoken dispatch, transcription, and translation
+- Krio: Spoken community care and trade workflows
+- French and English: Full transcription, document extraction, and code-switched conversations
+
+## Core Products
+
+- [Wuuri Workspace](https://wurieai.com/wuuri): Web and mobile-ready chat, voice transcription, Adlam/N'Ko script transliteration, and scan-to-JSON extraction. Free ad-supported access plus prepaid GNF token packs.
+- [WurieModels](https://wurieai.com/models): `wurie-speech-v1` (voice), `wurie-doc-v1` (document vision), `wurie-edge-3b-q4` (offline phones and laptops), and `wurie-llm-70b` (reasoning and native scripts).
+- [Token Factory & Developer API](https://wurieai.com/platform): OpenAI-compatible REST endpoints (`/v1/chat/completions`, `/v1/audio/transcriptions`, `/v1/audio/speech`, `/v1/scripts/transliterate`, `/v1/documents/extract`), zero-retention headers (`X-Wurie-Retention: zero`), WhatsApp voice agents, and on-site server containers.
+- [Field Solutions](https://wurieai.com/apps):
+  - Wuuri: Everyday assistant in Pular, Susu, Maninka, Krio, French, English, Adlam, and N'Ko.
+  - WurieOps: Port manifest checks, haul-fleet diagnostics, and spoken pit/rail safety logs.
+  - WurieMed: Spoken clinic consultation notes, offline triage checklists, and prescription digitization.
+  - WurieTerra: Satellite and drone checks for watershed compliance and deforestation-free crops.
+  - WurieTutor: Bilingual STEM and industrial safety training.
+  - WurieStudio: Audio and video translation and dubbing across regional languages.
+
+## Access and Guinea Payments
+
+- Free Tier: Ad-supported browser access to Wuuri with daily messages and voice tools.
+- Local Payments in Guinea (GNF): Prepaid token packs and direct workspace upgrades via Orange Money Guinea (`*144#` and `*146#` USSD confirmation), CinetPay (Orange Money, MTN MoMo, Visa/Mastercard), and PayCard.
+- Team and On-Premise Hosting: Dedicated VPC and air-gapped OCI containers for hospitals, port authorities, mining corridors, and ministries.
+
+## Key Pages
+
+- [Home](https://wurieai.com/)
+- [Wuuri Workspace](https://wurieai.com/wuuri)
+- [Model Families](https://wurieai.com/models)
+- [Developer Platform & Pricing](https://wurieai.com/platform)
+- [Field Solutions](https://wurieai.com/apps)
+- [Research & Evaluations](https://wurieai.com/research)
+- [About WurieGroup](https://wurieai.com/about)

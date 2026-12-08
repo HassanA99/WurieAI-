@@ -1,9 +1,8 @@
 import * as React from "react";
 
 /**
- * 60fps Sovereign General Intelligence (SGI) architectural backdrop:
- * subtle harmonic contour lines paired with calm converging orbital arcs
- * that respond gently to pointer movement and respect prefers-reduced-motion.
+ * Crisp 60fps acoustic harmonic contour canvas in Sovereign Royal Blue and Slate.
+ * Zero decorative particles or dots; responds smoothly to pointer position.
  */
 export function KineticFieldCanvas() {
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
@@ -24,7 +23,7 @@ export function KineticFieldCanvas() {
     let height = 0;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    const pointer = { x: 0.5, y: 0.42, tx: 0.5, ty: 0.42 };
+    const pointer = { x: 0.56, y: 0.4, tx: 0.56, ty: 0.4 };
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -59,17 +58,16 @@ export function KineticFieldCanvas() {
       const isDark = document.documentElement.classList.contains("dark");
       ctx.clearRect(0, 0, width, height);
 
-      pointer.x += (pointer.tx - pointer.x) * 0.045;
-      pointer.y += (pointer.ty - pointer.y) * 0.045;
+      pointer.x += (pointer.tx - pointer.x) * 0.04;
+      pointer.y += (pointer.ty - pointer.y) * 0.04;
 
-      // 1. Calm harmonic contour field
-      const lineCount = 13;
-      const cols = 42;
+      const lineCount = 14;
+      const cols = 48;
 
       for (let l = 0; l < lineCount; l++) {
         const progress = l / (lineCount - 1);
-        const baseY = height * (0.28 + progress * 0.66);
-        const isAccent = l === 5 || l === 8;
+        const baseY = height * (0.22 + progress * 0.7);
+        const isPrimaryWave = l === 4 || l === 7 || l === 10;
 
         ctx.beginPath();
         for (let c = 0; c <= cols; c++) {
@@ -79,14 +77,14 @@ export function KineticFieldCanvas() {
           const dx = xNorm - pointer.x;
           const dy = baseY / Math.max(height, 1) - pointer.y;
           const dist = Math.sqrt(dx * dx + dy * dy);
-          const influence = Math.max(0, 1 - dist * 2.2);
+          const influence = Math.max(0, 1 - dist * 2.1);
 
           const waveA =
-            Math.sin(xNorm * 4.8 + time * 0.75 + l * 0.42) *
-            (9 + progress * 9);
+            Math.sin(xNorm * 4.2 + time * 0.65 + l * 0.38) *
+            (10 + progress * 8);
           const waveB =
-            Math.cos(xNorm * 2.6 - time * 0.48 + l * 0.25) * 7;
-          const pointerLift = influence * -24 * Math.sin(progress * Math.PI);
+            Math.cos(xNorm * 2.4 - time * 0.42 + l * 0.22) * 6;
+          const pointerLift = influence * -20 * Math.sin(progress * Math.PI);
 
           const y = baseY + waveA + waveB + pointerLift;
           if (c === 0) {
@@ -96,51 +94,22 @@ export function KineticFieldCanvas() {
           }
         }
 
-        if (isAccent) {
+        if (isPrimaryWave) {
           ctx.strokeStyle = isDark
-            ? "rgba(139, 92, 246, 0.28)"
-            : "rgba(69, 20, 142, 0.18)";
+            ? "rgba(91, 118, 255, 0.22)"
+            : "rgba(40, 54, 216, 0.14)";
           ctx.lineWidth = 1.25;
         } else {
           ctx.strokeStyle = isDark
-            ? `rgba(255, 255, 255, ${0.045 + progress * 0.035})`
-            : `rgba(24, 24, 27, ${0.045 + progress * 0.035})`;
-          ctx.lineWidth = 1;
+            ? `rgba(244, 246, 250, ${0.035 + progress * 0.03})`
+            : `rgba(15, 20, 32, ${0.035 + progress * 0.035})`;
+          ctx.lineWidth = 0.9;
         }
         ctx.stroke();
       }
 
-      // 2. Subtle SGI Orbital Coherence Rings centered softly behind the hero
-      const cx = width * (0.5 + (pointer.x - 0.5) * 0.06);
-      const cy = height * (0.36 + (pointer.y - 0.42) * 0.05);
-      const minDim = Math.min(width, height);
-
-      for (let r = 0; r < 3; r++) {
-        const radius = minDim * (0.24 + r * 0.11);
-        const startAngle = time * (0.18 - r * 0.05) + r * 1.4;
-        const arcLength = Math.PI * (0.85 - r * 0.12);
-
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, startAngle, startAngle + arcLength);
-        ctx.strokeStyle = isDark
-          ? `rgba(167, 139, 250, ${0.18 - r * 0.04})`
-          : `rgba(69, 20, 142, ${0.12 - r * 0.03})`;
-        ctx.lineWidth = 1.1;
-        ctx.stroke();
-
-        // Subtle orbital node at arc tip
-        const tipX = cx + Math.cos(startAngle + arcLength) * radius;
-        const tipY = cy + Math.sin(startAngle + arcLength) * radius;
-        ctx.beginPath();
-        ctx.arc(tipX, tipY, 2.2, 0, Math.PI * 2);
-        ctx.fillStyle = isDark
-          ? "rgba(167, 139, 250, 0.45)"
-          : "rgba(69, 20, 142, 0.35)";
-        ctx.fill();
-      }
-
       if (!reducedMotion) {
-        time += 0.013;
+        time += 0.012;
         animId = window.requestAnimationFrame(draw);
       }
     };

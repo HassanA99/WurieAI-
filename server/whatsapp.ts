@@ -266,6 +266,13 @@ export async function sendWhatsappTextReply(
 }
 
 function convertWavToOggOpus(wavBuffer: Buffer): Promise<Buffer> {
+  if (!Buffer.isBuffer(wavBuffer) || wavBuffer.length === 0) {
+    return Promise.reject(new Error("Empty WAV audio buffer."));
+  }
+  if (wavBuffer.length > 4_000_000) {
+    return Promise.reject(new Error("Audio buffer exceeds 4 MB conversion limit."));
+  }
+
   return new Promise((resolve, reject) => {
     const proc = spawn(
       "ffmpeg",
@@ -292,11 +299,31 @@ function convertWavToOggOpus(wavBuffer: Buffer): Promise<Buffer> {
 
     const outChunks: Buffer[] = [];
     const errChunks: Buffer[] = [];
+    let settled = false;
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try {
+        proc.kill("SIGKILL");
+      } catch {
+        // ignore kill error
+      }
+      reject(new Error("ffmpeg audio conversion timed out after 10s."));
+    }, 10_000);
 
     proc.stdout.on("data", (d: Buffer) => outChunks.push(d));
     proc.stderr.on("data", (d: Buffer) => errChunks.push(d));
-    proc.on("error", (err) => reject(err));
+    proc.on("error", (err) => {
+      clearTimeout(timer);
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
     proc.on("close", (code) => {
+      clearTimeout(timer);
+      if (settled) return;
+      settled = true;
       if (code === 0 && outChunks.length > 0) {
         resolve(Buffer.concat(outChunks));
       } else {

@@ -1,8 +1,6 @@
 import * as React from "react";
 import {
   CheckCircle2,
-  Coins,
-  Globe2,
   LogIn,
   Mic,
   Square,
@@ -12,6 +10,11 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/src/components/ui/button";
 import { useAuth } from "@/src/contexts/AuthContext";
+import {
+  CommunityCoveragePane,
+  CommunityPeerReviewPane,
+  type CoverageSummaryData,
+} from "@/src/components/CommunityDialectPanel";
 import { cn } from "@/src/lib/utils";
 
 const CONTRIB_LANGUAGES = [
@@ -74,6 +77,11 @@ export function DialectContributeModal({
     tokensAwarded: number;
     capped: boolean;
   } | null>(null);
+  const [modalTab, setModalTab] = React.useState<
+    "submit" | "review" | "coverage"
+  >("submit");
+  const [coverageSummary, setCoverageSummary] =
+    React.useState<CoverageSummaryData | null>(null);
 
   const recorderRef = React.useRef<MediaRecorder | null>(null);
   const chunksRef = React.useRef<Blob[]>([]);
@@ -93,6 +101,27 @@ export function DialectContributeModal({
     setContextNotes("");
     setEarnedBanner(null);
   }, [open, initialLanguage, initialSourceText, initialCorrectedText]);
+
+  const loadCoverageSummary = React.useCallback(async () => {
+    try {
+      const headers: Record<string, string> = {};
+      if (user) {
+        const token = await getFreshToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+      }
+      const res = await fetch("/api/community/contributions", { headers });
+      if (!res.ok) return;
+      const data = await res.json();
+      setCoverageSummary(data as CoverageSummaryData);
+    } catch {
+      // ignore offline
+    }
+  }, [user, getFreshToken]);
+
+  React.useEffect(() => {
+    if (!open) return;
+    void loadCoverageSummary();
+  }, [open, loadCoverageSummary]);
 
   React.useEffect(() => {
     return () => {
@@ -208,6 +237,7 @@ export function DialectContributeModal({
         tokensAwarded: Number(data.tokensAwarded ?? 0),
         capped: Boolean(data.dailyRewardCapReached),
       });
+      void loadCoverageSummary();
       onSuccess?.(data as DialectContributionResponse);
       if (data.tokensAwarded > 0) {
         toast.success(
@@ -235,52 +265,91 @@ export function DialectContributeModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-zinc-200 dark:border-white/12 bg-white dark:bg-[#121218] p-6 shadow-2xl"
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border border-[#CDD3E0] dark:border-white/12 bg-[#FFFFFF] dark:bg-[#11131A] p-6 shadow-2xl"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-zinc-200 dark:border-white/10 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#45148E]/10 text-[#45148E] dark:bg-violet-500/15 dark:text-violet-400">
-              <Globe2 className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-semibold text-zinc-950 dark:text-white">
-                Speak & Earn Credits
-              </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Improve African language accuracy & unlock free Wuuri quota tokens
-              </p>
-            </div>
+        <div className="flex items-start justify-between gap-3 border-b border-[#E3E6EE] dark:border-white/10 pb-4">
+          <div>
+            <p className="text-[11px] font-medium text-[#2836D8] dark:text-[#5B76FF]">
+              Community Language Program
+            </p>
+            <h2 className="mt-0.5 font-display text-xl font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+              Speak &amp; Earn Credits
+            </h2>
+            <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
+              Share natural phrasing and voice clips to strengthen local language accuracy.
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialect modal"
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+            className="rounded-lg p-1.5 text-[#6B7280] hover:bg-[#F3F4F8] dark:hover:bg-white/10 hover:text-[#0F1420] dark:hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/8 px-3.5 py-2.5 text-xs">
-          <Coins className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span className="text-zinc-700 dark:text-zinc-200">
-            <strong>+2,500 tokens</strong> per verified translation ·{" "}
-            <strong>+5,000 tokens</strong> with a native voice clip (up to 5/day)
-          </span>
+        <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#F3F4F8]/70 dark:bg-white/5 p-1">
+          {(
+            [
+              { id: "submit", label: "Submit Phrase" },
+              { id: "review", label: "Peer Review" },
+              { id: "coverage", label: "Coverage Tracker" },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setModalTab(t.id)}
+              className={cn(
+                "rounded-lg py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                modalTab === t.id
+                  ? "bg-white dark:bg-[#090A0E] text-[#0F1420] dark:text-[#F4F6FA] shadow-xs"
+                  : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-white"
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
 
-        {earnedBanner ? (
-          <div className="mt-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-center">
-            <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500" />
-            <h3 className="mt-2 text-base font-semibold text-zinc-950 dark:text-white">
+        {modalTab === "review" ? (
+          <CommunityPeerReviewPane
+            onReviewed={() => {
+              void loadCoverageSummary();
+              onSuccess?.({
+                tokensAwarded: 750,
+                dailyRewardCapReached: false,
+              });
+            }}
+          />
+        ) : modalTab === "coverage" ? (
+          <CommunityCoveragePane summary={coverageSummary} />
+        ) : (
+          <>
+            <div className="mt-4 rounded-xl border border-emerald-600/25 bg-emerald-600/8 px-3.5 py-2.5 text-xs text-[#1E2538] dark:text-[#E5E7EB]">
+              <strong className="font-semibold text-emerald-700 dark:text-emerald-400">
+                +2,500 tokens
+              </strong>{" "}
+              per verified translation ·{" "}
+              <strong className="font-semibold text-emerald-700 dark:text-emerald-400">
+                +5,000 tokens
+              </strong>{" "}
+              with a native voice clip (up to 5/day)
+            </div>
+
+            {earnedBanner ? (
+          <div className="mt-5 rounded-2xl border border-emerald-600/30 bg-emerald-600/10 p-5 text-center">
+            <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-600 dark:text-emerald-400" />
+            <h3 className="mt-2 font-display text-lg font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
               {earnedBanner.tokensAwarded > 0
                 ? `+${earnedBanner.tokensAwarded.toLocaleString()} Bonus Tokens Credited`
                 : "Contribution Saved"}
             </h3>
-            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
+            <p className="mt-1 text-xs text-[#4E5668] dark:text-[#D5D0C5]">
               {earnedBanner.capped
-                ? "Daily reward cap (5/day) reached, but your dialect phrasing is saved to help improve Wuuri."
-                : "Your monthly Wuuri API & workspace quota has been topped up immediately."}
+                ? "Daily reward cap (5/day) reached, and your dialect phrasing is saved to help improve Wuuri."
+                : "Your monthly workspace allowance has been topped up right away."}
             </p>
             <div className="mt-4 flex justify-center gap-2">
               <Button
@@ -296,7 +365,7 @@ export function DialectContributeModal({
               >
                 Submit Another
               </Button>
-              <Button type="button" onClick={onClose}>
+              <Button type="button" variant="accent" onClick={onClose}>
                 Back to Wuuri
               </Button>
             </div>
@@ -304,7 +373,7 @@ export function DialectContributeModal({
         ) : (
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="block text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]">
                 Dialect / Language
               </label>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -316,8 +385,8 @@ export function DialectContributeModal({
                     className={cn(
                       "rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
                       language === lang
-                        ? "border-[#45148E] bg-[#45148E] text-white"
-                        : "border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#191920] text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-white/20"
+                        ? "border-[#2836D8] bg-[#2836D8] text-white dark:border-[#4F68F6] dark:bg-[#4F68F6]"
+                        : "border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] text-[#4E5668] dark:text-[#D5D0C5] hover:border-[#2836D8]/40 dark:hover:border-white/25"
                     )}
                   >
                     {lang}
@@ -329,7 +398,7 @@ export function DialectContributeModal({
             <div>
               <label
                 htmlFor="contrib-source"
-                className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                className="block text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]"
               >
                 Original Prompt or Phrase
               </label>
@@ -341,14 +410,14 @@ export function DialectContributeModal({
                 value={sourceText}
                 onChange={(e) => setSourceText(e.target.value)}
                 placeholder="e.g., How is the morning harvest transport going today?"
-                className="mt-1.5 w-full rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] p-3 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-[#090A0E] p-3 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="contrib-corrected"
-                className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                className="block text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]"
               >
                 Natural {language} Phrasing / Correction
               </label>
@@ -360,17 +429,17 @@ export function DialectContributeModal({
                 value={correctedText}
                 onChange={(e) => setCorrectedText(e.target.value)}
                 placeholder={`Write how a native ${language} speaker naturally says this...`}
-                className="mt-1.5 w-full rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] p-3 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-[#090A0E] p-3 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="contrib-notes"
-                className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                className="block text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]"
               >
                 Regional / Tone Note{" "}
-                <span className="font-normal text-zinc-400">(optional)</span>
+                <span className="font-normal text-[#6B7280]">(optional)</span>
               </label>
               <input
                 id="contrib-notes"
@@ -379,17 +448,17 @@ export function DialectContributeModal({
                 value={contextNotes}
                 onChange={(e) => setContextNotes(e.target.value)}
                 placeholder="e.g., Fouta Djallon respectful greeting"
-                className="mt-1.5 w-full rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] px-3 py-2 text-xs text-zinc-950 dark:text-white focus:border-[#45148E] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-[#090A0E] px-3 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
               />
             </div>
 
-            <div className="rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D] p-3.5">
+            <div className="rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-[#090A0E] p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                  <p className="text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                     Optional Native Voice Clip (+2,500 extra tokens)
                   </p>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <p className="text-[11px] text-[#4E5668] dark:text-[#9CA5B8]">
                     Record up to 20 seconds reading the natural phrasing aloud
                   </p>
                 </div>
@@ -401,8 +470,8 @@ export function DialectContributeModal({
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                       isRecording
-                        ? "bg-rose-500 text-white"
-                        : "border border-zinc-300 dark:border-white/15 bg-white dark:bg-[#191920] text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-white/10"
+                        ? "bg-[#2836D8] text-white"
+                        : "border border-[#CDD3E0] dark:border-white/15 bg-[#FFFFFF] dark:bg-[#11131A] text-[#0F1420] dark:text-[#F4F6FA] hover:bg-[#F3F4F8] dark:hover:bg-white/10"
                     )}
                   >
                     {isRecording ? (
@@ -412,7 +481,7 @@ export function DialectContributeModal({
                       </>
                     ) : (
                       <>
-                        <Mic className="h-3.5 w-3.5 text-[#45148E] dark:text-violet-400" />
+                        <Mic className="h-3.5 w-3.5 text-[#2836D8] dark:text-[#5B76FF]" />
                         <span>Record Voice</span>
                       </>
                     )}
@@ -421,7 +490,7 @@ export function DialectContributeModal({
                   <button
                     type="button"
                     onClick={clearAudio}
-                    className="inline-flex items-center gap-1 text-xs text-rose-500 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Remove clip</span>
@@ -441,6 +510,7 @@ export function DialectContributeModal({
             {!user ? (
               <Button
                 type="button"
+                variant="accent"
                 onClick={signInWithGoogle}
                 disabled={signingIn}
                 className="w-full"
@@ -457,7 +527,7 @@ export function DialectContributeModal({
                 <Button type="button" variant="outline" onClick={onClose}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={submitting}>
+                <Button type="submit" variant="accent" disabled={submitting}>
                   {submitting
                     ? "Submitting..."
                     : audioBase64
@@ -467,6 +537,8 @@ export function DialectContributeModal({
               </div>
             )}
           </form>
+        )}
+          </>
         )}
       </div>
     </div>

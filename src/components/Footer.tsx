@@ -9,17 +9,15 @@ interface FooterProps {
 
 export function Footer({ onOpenPilot }: FooterProps) {
   return (
-    <footer className="border-t border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090D]">
+    <footer className="border-t border-[#E3E6EE] dark:border-white/10 bg-[#F3F4F8] dark:bg-[#0D0F16]">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
             <WurieLogo />
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
-              Frontier reasoning, software engineering, multimodal voice and
-              vision, and autonomous agents—engineered for open capability and
-              private infrastructure.
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
+              Voice tools, Adlam and N&apos;Ko scripts, and paper-to-JSON software built in Conakry by WurieGroup.
             </p>
-            <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-4 text-xs text-[#6B7280] dark:text-[#7B8498]">
               wurieai.com · lab@wurieai.com
             </p>
             <div className="mt-4">
@@ -28,14 +26,14 @@ export function Footer({ onOpenPilot }: FooterProps) {
           </div>
 
           <div className="md:col-span-2">
-            <h3 className="text-xs font-semibold tracking-wide text-zinc-950 dark:text-[#FAFAFA]">
+            <h3 className="text-xs font-semibold tracking-wide text-[#0F1420] dark:text-[#F4F6FA]">
               Products
             </h3>
-            <ul className="mt-3.5 space-y-2.5 text-sm text-zinc-600 dark:text-[#A1A1AA]">
+            <ul className="mt-3.5 space-y-2.5 text-sm text-[#4E5668] dark:text-[#9CA5B8]">
               <li>
                 <Link
                   to="/wuuri"
-                  className="hover:text-zinc-950 dark:hover:text-[#FAFAFA] transition-colors"
+                  className="hover:text-[#0F1420] dark:hover:text-[#F4F6FA] transition-colors"
                 >
                   Wuuri Workspace
                 </Link>
@@ -43,23 +41,23 @@ export function Footer({ onOpenPilot }: FooterProps) {
               <li>
                 <Link
                   to="/models"
-                  className="hover:text-zinc-950 dark:hover:text-[#FAFAFA] transition-colors"
+                  className="hover:text-[#0F1420] dark:hover:text-[#F4F6FA] transition-colors"
                 >
-                  Models
+                  Model Families
                 </Link>
               </li>
               <li>
                 <Link
                   to="/apps"
-                  className="hover:text-zinc-950 dark:hover:text-[#FAFAFA] transition-colors"
+                  className="hover:text-[#0F1420] dark:hover:text-[#F4F6FA] transition-colors"
                 >
-                  Vertical Solutions
+                  Field Tools
                 </Link>
               </li>
               <li>
                 <Link
                   to="/apps#sandboxes"
-                  className="hover:text-zinc-950 dark:hover:text-[#FAFAFA] transition-colors"
+                  className="hover:text-[#0F1420] dark:hover:text-[#F4F6FA] transition-colors"
                 >
                   Live Sandboxes
                 </Link>
@@ -68,14 +66,14 @@ export function Footer({ onOpenPilot }: FooterProps) {
           </div>
 
           <div className="md:col-span-3">
-            <h3 className="text-xs font-semibold tracking-wide text-zinc-950 dark:text-[#FAFAFA]">
+            <h3 className="text-xs font-semibold tracking-wide text-[#0F1420] dark:text-[#F4F6FA]">
               Developers
             </h3>
-            <ul className="mt-3.5 space-y-2.5 text-sm text-zinc-600 dark:text-[#A1A1AA]">
+            <ul className="mt-3.5 space-y-2.5 text-sm text-[#4E5668] dark:text-[#9CA5B8]">
               <li>
                 <Link
                   to="/platform#api-docs"
-                  className="hover:text-zinc-950 dark:hover:text-[#FAFAFA] transition-colors"
+                  className="hover:text-[#0F1420] dark:hover:text-[#F4F6FA] transition-colors"
                 >
                   API Quickstart
                 </Link>
@@ -83,64 +81,64 @@ export function Footer({ onOpenPilot }: FooterProps) {
               <li>
                 <Link
                   to="/platform#keys"
-                  className="hover:text-zinc-950 dark:hover:text-[#FAFAFA] transition-colors"
+                  className="hover:text-[#0F1420] dark:hover:text-[#F4F6FA] transition-colors"
                 >
-                  API Keys & Telemetry
+                  API Keys &amp; Usage
                 </Link>
               </li>
               <li>
                 <Link
                   to="/platform#pricing"
-                  className="hover:text-zinc-950 dark:hover:text-[#FAFAFA] transition-colors"
+                  className="hover:text-[#0F1420] dark:hover:text-[#F4F6FA] transition-colors"
                 >
-                  Pricing & Quotas
+                  Hosting &amp; GNF Packs
                 </Link>
               </li>
               <li>
                 <Link
                   to="/platform#work-agents"
-                  className="hover:text-zinc-950 dark:hover:text-[#FAFAFA] transition-colors"
+                  className="hover:text-[#0F1420] dark:hover:text-[#F4F6FA] transition-colors"
                 >
-                  Work Agents
+                  Team Workflows
                 </Link>
               </li>
             </ul>
           </div>
 
           <div className="md:col-span-2">
-            <h3 className="text-xs font-semibold tracking-wide text-zinc-950 dark:text-[#FAFAFA]">
+            <h3 className="text-xs font-semibold tracking-wide text-[#0F1420] dark:text-[#F4F6FA]">
               Company
             </h3>
-            <ul className="mt-3.5 space-y-2.5 text-sm text-zinc-600 dark:text-[#A1A1AA]">
+            <ul className="mt-3.5 space-y-2.5 text-sm text-[#4E5668] dark:text-[#9CA5B8]">
               <li>
                 <Link
                   to="/research"
-                  className="hover:text-zinc-950 dark:hover:text-[#FAFAFA] transition-colors"
+                  className="hover:text-[#0F1420] dark:hover:text-[#F4F6FA] transition-colors"
                 >
-                  System Cards
+                  Research Notes
                 </Link>
               </li>
               <li>
                 <Link
                   to="/about"
-                  className="hover:text-zinc-950 dark:hover:text-[#FAFAFA] transition-colors"
+                  className="hover:text-[#0F1420] dark:hover:text-[#F4F6FA] transition-colors"
                 >
-                  About & Pilots
+                  About WurieGroup
                 </Link>
               </li>
               <li>
                 <Link
                   to="/admin"
-                  className="hover:text-zinc-950 dark:hover:text-[#FAFAFA] transition-colors"
+                  className="hover:text-[#0F1420] dark:hover:text-[#F4F6FA] transition-colors"
                 >
-                  Founder Console
+                  Founder Desk
                 </Link>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={onOpenPilot}
-                  className="text-left hover:text-[#45148E] dark:hover:text-violet-400 transition-colors cursor-pointer"
+                  className="text-left hover:text-[#2836D8] dark:hover:text-[#5B76FF] transition-colors cursor-pointer"
                 >
                   Request Pilot
                 </button>
@@ -149,15 +147,15 @@ export function Footer({ onOpenPilot }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-zinc-200 dark:border-white/10 pt-6 text-xs text-zinc-500 dark:text-zinc-400 sm:flex-row sm:items-center">
+        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#CDD3E0] dark:border-white/10 pt-6 text-xs text-[#6B7280] dark:text-[#7B8498] sm:flex-row sm:items-center">
           <p>
-            © {new Date().getFullYear()} WurieAI · A{" "}
-            <span className="font-medium text-zinc-700 dark:text-zinc-300">
-              WurieGroup
+            © 2026 WurieAI · Built by{" "}
+            <span className="font-medium text-[#0F1420] dark:text-[#F4F6FA]">
+              WurieGroup SAS
             </span>{" "}
-            company. All rights reserved.
+            in Conakry.
           </p>
-          <p>General Intelligence · Voice · Vision · Agents</p>
+          <p>Pular Adlam · Maninka N&apos;Ko · Susu · Krio · French · English</p>
         </div>
       </div>
     </footer>
