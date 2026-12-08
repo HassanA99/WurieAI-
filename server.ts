@@ -24,6 +24,7 @@ import {
   executeAgentSchedule,
   startAgentScheduler,
 } from "./server/scheduler.ts";
+import { isAdFreeEntitlementActive } from "./server/monetization.ts";
 import {
   getWhatsappConfigStatus,
   processInboundWhatsappPayload,
@@ -228,6 +229,7 @@ async function startServer() {
   app.set("trust proxy", 1);
 
   const isProdEnv = process.env.NODE_ENV === "production";
+  const TOKEN_PACK_SALES_ENABLED = false;
 
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -727,29 +729,21 @@ async function startServer() {
     }
   };
 
-  const isValidAdsenseClientId = (val: string) =>
-    val === "" || /^ca-pub-\d{10,20}$/.test(val);
-
-  const isValidAdsenseSlotId = (val: string) =>
-    val === "" || /^\d{6,16}$/.test(val);
-
-  // Free Public Wuuri Tier: Privacy-Safe Contextual Sponsor & AdSense Match
+  // Free Public Wuuri Tier: Privacy-Safe Direct Sponsor Match
   app.get(
     "/api/sponsors/match",
     optionalFirebaseUser,
     async (req: AuthRequest, res) => {
       try {
         let userPlan = "guest";
-        let paidTokensBalance = 0;
+        let isPaidAdFree = false;
         if (req.user?.uid) {
           const profile = await getUserByUid(req.user.uid);
           if (profile?.plan) userPlan = profile.plan;
-          paidTokensBalance = Number(profile?.paidTokensBalance ?? 0);
+          if (profile) {
+            isPaidAdFree = isAdFreeEntitlementActive(profile);
+          }
         }
-        const isPaidAdFree =
-          userPlan === "growth" ||
-          userPlan === "enterprise" ||
-          paidTokensBalance > 0;
         if (isPaidAdFree) {
           res.json({
             isPaidAdFree: true,
@@ -785,17 +779,9 @@ async function startServer() {
           plan: userPlan,
           config: {
             directSponsorsEnabled: config.directSponsorsEnabled,
-            adsenseEnabled:
-              config.adsenseEnabled &&
-              isValidAdsenseClientId(config.adsenseClientId) &&
-              isValidAdsenseSlotId(config.adsenseSlotId) &&
-              Boolean(config.adsenseClientId && config.adsenseSlotId),
-            adsenseClientId: isValidAdsenseClientId(config.adsenseClientId)
-              ? config.adsenseClientId
-              : "",
-            adsenseSlotId: isValidAdsenseSlotId(config.adsenseSlotId)
-              ? config.adsenseSlotId
-              : "",
+            adsenseEnabled: false,
+            adsenseClientId: "",
+            adsenseSlotId: "",
           },
           sponsor,
         });
@@ -840,7 +826,7 @@ async function startServer() {
     }
   });
 
-  // Founder-Only Sponsor Campaign & AdSense Config Manager
+  // Founder-Only Direct Sponsor Campaign Manager
   app.get(
     "/api/admin/sponsors",
     requireAdmin,
@@ -864,37 +850,18 @@ async function startServer() {
     requireAdmin,
     async (req: AuthRequest, res) => {
       try {
-        const directSponsorsEnabled = Boolean(req.body?.directSponsorsEnabled);
-        const adsenseEnabled = Boolean(req.body?.adsenseEnabled);
-        const adsenseClientId = String(req.body?.adsenseClientId || "").trim();
-        const adsenseSlotId = String(req.body?.adsenseSlotId || "").trim();
-
-        if (!isValidAdsenseClientId(adsenseClientId)) {
+        const directSponsorsEnabled = req.body?.directSponsorsEnabled;
+        if (typeof directSponsorsEnabled !== "boolean") {
           res.status(400).json({
-            error:
-              "AdSense Client ID must match 'ca-pub-XXXXXXXXXXXXXXXX' (10–20 digits) or be empty.",
+            error: "directSponsorsEnabled must be a boolean.",
           });
           return;
         }
-        if (!isValidAdsenseSlotId(adsenseSlotId)) {
-          res.status(400).json({
-            error: "AdSense Slot ID must be 6–16 digits or empty.",
-          });
-          return;
-        }
-        if (adsenseEnabled && (!adsenseClientId || !adsenseSlotId)) {
-          res.status(400).json({
-            error:
-              "Provide both a valid AdSense Client ID and Slot ID before enabling Google AdSense.",
-          });
-          return;
-        }
-
         const config = await updateMonetizationConfig({
           directSponsorsEnabled,
-          adsenseEnabled,
-          adsenseClientId,
-          adsenseSlotId,
+          adsenseEnabled: false,
+          adsenseClientId: "",
+          adsenseSlotId: "",
           updatedByEmail: req.user?.email || "founder@wurieai.com",
         });
         res.json({ config });
@@ -1066,7 +1033,10 @@ async function startServer() {
         ]);
         const providers = getPaymentProvidersStatus();
         res.json({
-          packs: Object.values(ORANGE_MONEY_PACKS),
+          packSalesEnabled: TOKEN_PACK_SALES_ENABLED,
+          packs: TOKEN_PACK_SALES_ENABLED
+            ? Object.values(ORANGE_MONEY_PACKS)
+            : [],
           merchantCode: config.orangeMerchantCode,
           merchantName: config.orangeMerchantName,
           webpayConfigured: providers.orangeWebpay,
@@ -1088,6 +1058,15 @@ async function startServer() {
     requireAuth,
     async (req: AuthRequest, res) => {
       try {
+        if (!TOKEN_PACK_SALES_ENABLED) {
+          res.status(503).json({
+            error:
+              "New token pack orders are paused while Wuuri and API usage are separated. Existing payment orders remain available for verification and settlement.",
+            code: "token_pack_sales_paused",
+          });
+          return;
+        }
+
         const uid = req.user!.uid;
         const limit = await checkSharedRateLimit(
           `om-init:${uid}`,
@@ -1103,7 +1082,7 @@ async function startServer() {
 
         const rawPackId = String(req.body?.packId || "").trim();
         if (!(rawPackId in ORANGE_MONEY_PACKS)) {
-          res.status(400).json({ error: "Invalid prepaid token pack." });
+          res.status(400).json({ error: "Invalid token pack." });
           return;
         }
         const packId = rawPackId as OrangeMoneyPack["id"];

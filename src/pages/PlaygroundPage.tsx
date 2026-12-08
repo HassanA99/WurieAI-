@@ -34,7 +34,6 @@ import {
   PLAYGROUND_DOC_SAMPLES,
 } from "@/src/data/wurieData";
 import { Button } from "@/src/components/ui/button";
-import { WurieLogo } from "@/src/components/WurieLogo";
 import { SgiVoiceRing } from "@/src/components/SgiVoiceRing";
 import { MarkdownText } from "@/src/components/MarkdownText";
 import { PWAInstallButton } from "@/src/components/PWAInstallButton";
@@ -130,34 +129,34 @@ const MODEL_OPTIONS = [
 ];
 
 const STARTER_SUGGESTIONS: {
-  num: string;
   label: string;
+  description: string;
   prompt: string;
   isDocTab?: boolean;
 }[] = [
   {
-    num: "01",
-    label: "Draft clinic triage in Pular",
-    prompt:
-      "Draft concise pediatric fever and malaria RDT triage instructions in Pular with Adlam script greeting.",
-  },
-  {
-    num: "02",
-    label: "Clear a berth manifest hold",
-    prompt:
-      "Berth 3 container #CNK-408 is held pending Certificate of Origin. Outline clearance steps in French and Susu.",
-  },
-  {
-    num: "03",
-    label: "Write resilient TypeScript code",
-    prompt:
-      "Write a clean, resilient TypeScript sliding-window rate limiter and explain edge cases.",
-  },
-  {
-    num: "04",
-    label: "Parse a manifest or prescription",
-    isDocTab: true,
+    label: "Make sense of a document",
+    description: "Summarize a file or pull out important details",
     prompt: "",
+    isDocTab: true,
+  },
+  {
+    label: "Plan the next steps",
+    description: "Turn a complicated task into a clear plan",
+    prompt:
+      "A shipment is held because its certificate of origin is missing. Outline the practical next steps in French and Susu.",
+  },
+  {
+    label: "Work through a coding problem",
+    description: "Explore an approach and its trade-offs",
+    prompt:
+      "Help me design a resilient TypeScript sliding-window rate limiter. Explain the edge cases and trade-offs.",
+  },
+  {
+    label: "Write in another language",
+    description: "Draft or translate in Pular, Susu, Maninka, French, or English",
+    prompt:
+      "Help me write a warm, concise invitation in Pular and English for a community meeting.",
   },
 ];
 
@@ -336,12 +335,10 @@ export function PlaygroundPage() {
     "preview"
   );
   const [copiedCanvas, setCopiedCanvas] = React.useState(false);
-  const [resolvedPlan, setResolvedPlan] = React.useState<string>("guest");
   const [isPaidAdFree, setIsPaidAdFree] = React.useState<boolean>(false);
 
   const handlePlanResolved = React.useCallback(
-    (plan: string, adFree: boolean) => {
-      setResolvedPlan(plan);
+    (adFree: boolean) => {
       setIsPaidAdFree(adFree);
     },
     []
@@ -1686,7 +1683,7 @@ export function PlaygroundPage() {
         sendPrompt(inputPrompt, language);
       }}
       className={cn(
-        "rounded-[28px] border border-[#CDD3E0] dark:border-white/12 bg-[#FFFFFF] dark:bg-[#11131A] px-4 pt-3.5 pb-3 transition-colors focus-within:border-[#2836D8]/60 dark:focus-within:border-[#5B76FF]/60 focus-within:bg-white dark:focus-within:bg-[#161923]",
+        "rounded-2xl border border-[#CDD3E0] dark:border-white/12 bg-[#FFFFFF] dark:bg-[#11131A] px-4 pt-3.5 pb-3 transition-colors focus-within:border-[#2836D8]/60 dark:focus-within:border-[#5B76FF]/60 focus-within:bg-white dark:focus-within:bg-[#161923]",
         centered
           ? "shadow-[0_18px_48px_-24px_rgba(20,21,24,0.14)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.75)]"
           : ""
@@ -1731,13 +1728,14 @@ export function PlaygroundPage() {
         rows={centered ? 2 : 1}
         value={inputPrompt}
         onChange={(e) => setInputPrompt(e.target.value)}
+        aria-label="Message Wuuri"
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
             sendPrompt(inputPrompt, language);
           }
         }}
-        placeholder="Message Wuuri in Pular, Susu, Maninka, French, or English..."
+        placeholder="Ask Wuuri anything, or share what you’re working on..."
         className="w-full resize-none bg-transparent px-1.5 text-[15px] leading-relaxed text-[#0F1420] dark:text-[#F4F6FA] placeholder:text-[#6B7280] dark:placeholder:text-[#7B8498] focus:outline-none"
       />
 
@@ -2395,8 +2393,8 @@ export function PlaygroundPage() {
               </p>
               <p className="mt-0.5 text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                 {isPaidAdFree
-                  ? `Private · Zero Retention (${resolvedPlan})`
-                  : "Free Sponsored · Ad-free on Growth"}
+                  ? "Ad-free access active"
+                  : "Free access · Supported by sponsors"}
               </p>
             </div>
           </div>
@@ -2514,31 +2512,26 @@ export function PlaygroundPage() {
                 className="w-full max-w-2xl"
               >
                 <div className="mb-7 text-center">
-                  <div className="flex justify-center">
-                    <WurieLogo showWordmark={false} size="lg" />
-                  </div>
-                  <h1 className="mt-5 font-display text-3xl font-normal tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-4xl">
+                  <p className="text-sm font-medium text-[#6B7280] dark:text-[#7B8498]">
+                    Wuuri
+                  </p>
+                  <h1 className="mt-3 font-display text-3xl font-normal tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-4xl">
                     {firstName ? (
                       <>
-                        Hello,{" "}
-                        <span className="text-[#2836D8] dark:text-[#5B76FF]">
-                          {firstName}
-                        </span>
+                        Good to see you, {firstName}.
                       </>
                     ) : (
-                      "Speak, write in Adlam or N'Ko, or parse a record."
+                      "What are we working on today?"
                     )}
                   </h1>
-                  {firstName && (
-                    <p className="mt-1.5 text-base text-[#4E5668] dark:text-[#9CA5B8]">
-                      Ready in Pular, Susu, Maninka, Krio, French, or English.
-                    </p>
-                  )}
+                  <p className="mt-2 text-sm text-[#4E5668] dark:text-[#9CA5B8]">
+                    Ask a question, share a document, or talk something through.
+                  </p>
                 </div>
 
                 {renderComposer(true)}
 
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {STARTER_SUGGESTIONS.map((item) => (
                     <button
                       key={item.label}
@@ -2552,12 +2545,14 @@ export function PlaygroundPage() {
                         setInputPrompt(item.prompt);
                         textareaRef.current?.focus();
                       }}
-                      className="inline-flex items-center gap-2 rounded-full border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-4 py-2 text-xs font-medium text-[#0F1420] dark:text-[#E5E7EB] hover:border-[#2836D8]/45 dark:hover:border-[#5B76FF]/45 hover:bg-white dark:hover:bg-[#161923] transition-colors cursor-pointer whitespace-nowrap"
+                      className="rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-3.5 py-3 text-left transition-colors hover:border-[#CDD3E0] dark:hover:border-white/20 hover:bg-[#FCFCFD] dark:hover:bg-[#141720] cursor-pointer"
                     >
-                      <span className="font-mono text-[10px] text-[#2836D8] dark:text-[#5B76FF]">
-                        {item.num}
+                      <span className="block text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA]">
+                        {item.label}
                       </span>
-                      <span>{item.label}</span>
+                      <span className="mt-1 block text-[11px] leading-relaxed text-[#6B7280] dark:text-[#7B8498]">
+                        {item.description}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -2568,7 +2563,7 @@ export function PlaygroundPage() {
                   }
                   language={language === "Auto" ? "all" : language}
                   hidden={voiceModeActive}
-                  onPlanResolved={handlePlanResolved}
+                  onEntitlementResolved={handlePlanResolved}
                   className="mt-6"
                 />
               </motion.div>
@@ -2590,12 +2585,6 @@ export function PlaygroundPage() {
                           msg.role === "user" ? "justify-end" : "justify-start"
                         )}
                       >
-                        {msg.role === "assistant" && (
-                          <div className="mt-1 shrink-0">
-                            <WurieLogo showWordmark={false} size="sm" />
-                          </div>
-                        )}
-
                         <div
                           className={cn(
                             msg.role === "user"
@@ -2638,6 +2627,9 @@ export function PlaygroundPage() {
                             </div>
                           ) : (
                             <>
+                              <p className="mb-1.5 text-[11px] font-medium text-[#6B7280] dark:text-[#7B8498]">
+                                Wuuri
+                              </p>
                               {msg.agentSteps && msg.agentSteps.length > 0 && (
                                 <div className="mb-3 rounded-xl border border-[#2836D8]/20 dark:border-[#5B76FF]/25 bg-[#FFFFFF] dark:bg-[#11131A] p-3">
                                   <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E3E6EE] dark:border-white/8">
@@ -2853,7 +2845,7 @@ export function PlaygroundPage() {
                     }
                     language={language === "Auto" ? "all" : language}
                     hidden={voiceModeActive}
-                    onPlanResolved={handlePlanResolved}
+                    onEntitlementResolved={handlePlanResolved}
                     className="mt-3"
                   />
                   <p className="mt-2 text-center text-[11px] text-[#6B7280] dark:text-[#7B8498]">

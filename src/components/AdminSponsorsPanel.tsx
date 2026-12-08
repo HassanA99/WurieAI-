@@ -7,9 +7,6 @@ import { cn } from "@/src/lib/utils";
 
 interface MonetizationConfigDTO {
   directSponsorsEnabled: boolean;
-  adsenseEnabled: boolean;
-  adsenseClientId: string;
-  adsenseSlotId: string;
 }
 
 interface SponsorCampaignDTO {
@@ -52,9 +49,6 @@ export function AdminSponsorsPanel() {
   const [loading, setLoading] = React.useState(true);
   const [config, setConfig] = React.useState<MonetizationConfigDTO>({
     directSponsorsEnabled: true,
-    adsenseEnabled: false,
-    adsenseClientId: "",
-    adsenseSlotId: "",
   });
   const [campaigns, setCampaigns] = React.useState<SponsorCampaignDTO[]>([]);
   const [savingConfig, setSavingConfig] = React.useState(false);
@@ -110,13 +104,13 @@ export function AdminSponsorsPanel() {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Unable to save ad configuration.");
+        throw new Error(data.error || "Unable to save sponsor settings.");
       }
       setConfig(data.config);
-      toast.success("Sponsored tier & AdSense settings updated");
+      toast.success("Sponsor settings updated");
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Failed to save ad settings."
+        err instanceof Error ? err.message : "Failed to save sponsor settings."
       );
     } finally {
       setSavingConfig(false);
@@ -234,13 +228,13 @@ export function AdminSponsorsPanel() {
       <div className="flex flex-col justify-between gap-4 border-b border-[#E3E6EE] dark:border-white/10 pb-5 sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-medium text-[#2836D8] dark:text-[#5B76FF]">
-            Free Tier Monetization
+            Free access
           </p>
           <h2 className="mt-1 font-display text-xl font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
-            Partner Sponsors &amp; Google AdSense
+            Direct sponsor campaigns
           </h2>
           <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
-            Serves text-only sponsored cards on Free Wuuri sessions only. Paid Growth &amp; Enterprise zero-retention tiers stay 100% ad-free.
+            Free sessions may show one clearly labeled sponsor. Sponsor content never changes Wuuri&apos;s answers.
           </p>
         </div>
 
@@ -260,7 +254,7 @@ export function AdminSponsorsPanel() {
         </div>
       </div>
 
-      {/* Global Ad Settings + AdSense Fallback */}
+      {/* Global Direct Sponsor Settings */}
       <form
         onSubmit={handleSaveConfig}
         className="rounded-2xl border border-[#E3E6EE] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#0D0F16] p-5 space-y-4"
@@ -281,18 +275,6 @@ export function AdminSponsorsPanel() {
               />
               <span>Enable Direct Partner Sponsors</span>
             </label>
-
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={config.adsenseEnabled}
-                onChange={(e) =>
-                  setConfig({ ...config, adsenseEnabled: e.target.checked })
-                }
-                className="h-4 w-4 accent-[#2836D8] dark:accent-[#5B76FF]"
-              />
-              <span>Enable Google AdSense Fallback</span>
-            </label>
           </div>
 
           <Button
@@ -305,45 +287,6 @@ export function AdminSponsorsPanel() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="adsense-client"
-              className="block text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]"
-            >
-              Google AdSense Client ID
-            </label>
-            <input
-              id="adsense-client"
-              type="text"
-              value={config.adsenseClientId}
-              onChange={(e) =>
-                setConfig({ ...config, adsenseClientId: e.target.value })
-              }
-              placeholder="ca-pub-1234567890123456"
-              className="mt-1.5 w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-[#090A0E] px-3 py-2 font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="adsense-slot"
-              className="block text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]"
-            >
-              Google AdSense Slot ID
-            </label>
-            <input
-              id="adsense-slot"
-              type="text"
-              value={config.adsenseSlotId}
-              onChange={(e) =>
-                setConfig({ ...config, adsenseSlotId: e.target.value })
-              }
-              placeholder="9876543210"
-              className="mt-1.5 w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-[#090A0E] px-3 py-2 font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] focus:outline-none"
-            />
-          </div>
-        </div>
       </form>
 
       {/* Add Direct Partner Sponsor */}

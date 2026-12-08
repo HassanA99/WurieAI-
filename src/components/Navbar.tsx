@@ -116,14 +116,11 @@ export function Navbar({ theme, onToggleTheme, onOpenPilot }: NavbarProps) {
             </button>
           )}
 
-          <Button
-            size="sm"
-            variant="accent"
-            onClick={() => onOpenPilot()}
-            className="h-9 px-4 text-xs"
-          >
-            Request Pilot
-          </Button>
+          <Link to="/wuuri">
+            <Button size="sm" variant="accent" className="h-9 px-4 text-xs">
+              Open Wuuri
+            </Button>
+          </Link>
         </div>
 
         <div className="flex md:hidden items-center gap-2 shrink-0">

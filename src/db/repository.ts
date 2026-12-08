@@ -3290,7 +3290,7 @@ export async function submitBenchVote(input: {
 }
 
 // =========================================================================
-// Sponsored Public Wuuri Tier & Google AdSense Configuration
+// Sponsored Public Wuuri Tier Configuration
 // =========================================================================
 
 export interface PublicMonetizationConfig {
@@ -3332,8 +3332,6 @@ async function ensureMonetizationInitialized() {
         .limit(1);
 
       if (!existingConfig[0]) {
-        const envClientId = (process.env.ADSENSE_CLIENT_ID || "").trim();
-        const envSlotId = (process.env.ADSENSE_SLOT_ID || "").trim();
         const envOrangeMerchant = (
           process.env.ORANGE_MONEY_MERCHANT_CODE || ""
         ).trim();
@@ -3342,53 +3340,12 @@ async function ensureMonetizationInitialized() {
           .values({
             id: "global",
             directSponsorsEnabled: true,
-            adsenseEnabled: Boolean(envClientId && envSlotId),
-            adsenseClientId: envClientId,
-            adsenseSlotId: envSlotId,
+            adsenseEnabled: false,
+            adsenseClientId: "",
+            adsenseSlotId: "",
             orangeMerchantCode: envOrangeMerchant,
             orangeMerchantName: "WurieGroup SAS",
           })
-          .onConflictDoNothing();
-      }
-
-      const existingCampaigns = await db
-        .select({ id: sponsorCampaigns.id })
-        .from(sponsorCampaigns)
-        .limit(1);
-
-      if (!existingCampaigns[0]) {
-        await db
-          .insert(sponsorCampaigns)
-          .values([
-            {
-              id: "spn-wurie-partner-01",
-              sponsorName: "Wurie Partner Desk",
-              headline:
-                "Reach West African developers, clinicians & logistics operators inside Wuuri",
-              bodyText:
-                "Reserve this native, privacy-safe sponsored card for regional fintech, telecom bundles, or developer tools—no cross-site tracking cookies.",
-              ctaLabel: "Become a Partner",
-              targetUrl: "https://wurieai.com/about#pilot",
-              categoryTag: "general",
-              languageTag: "all",
-              active: true,
-              priority: 10,
-            },
-            {
-              id: "spn-token-factory-02",
-              sponsorName: "Wurie Token Factory",
-              headline:
-                "Go ad-free with zero-retention API keys and Orange Money Guinea (*146#) top-ups",
-              bodyText:
-                "Top up prepaid token packs in GNF via Orange Money (*146#) or upgrade to Growth API for ad-free zero-retention access.",
-              ctaLabel: "Top Up Now",
-              targetUrl: "https://wurieai.com/platform?tab=pricing#orange-money",
-              categoryTag: "developer",
-              languageTag: "all",
-              active: true,
-              priority: 20,
-            },
-          ])
           .onConflictDoNothing();
       }
     } catch (err) {
@@ -3420,9 +3377,9 @@ export async function getMonetizationConfig(): Promise<PublicMonetizationConfig>
   }
   return {
     directSponsorsEnabled: row.directSponsorsEnabled,
-    adsenseEnabled: row.adsenseEnabled,
-    adsenseClientId: row.adsenseClientId,
-    adsenseSlotId: row.adsenseSlotId,
+    adsenseEnabled: false,
+    adsenseClientId: "",
+    adsenseSlotId: "",
     orangeMerchantCode: row.orangeMerchantCode || envOrangeCode,
     orangeMerchantName: row.orangeMerchantName || "WurieGroup SAS",
   };
@@ -3663,12 +3620,12 @@ export const ORANGE_MONEY_PACKS: Record<
 > = {
   starter_gnf: {
     id: "starter_gnf",
-    name: "Starter Ad-Free Pack",
+    name: "Starter Token Pack",
     amountGnf: 25_000,
     usdApprox: "~$3",
     tokensCredit: 1_000_000,
     grantsGrowthPlan: false,
-    summary: "1M ad-free tokens for Wuuri chat, Adlam/N'Ko, and Document Vision",
+    summary: "1M additional tokens for Wuuri chat, Adlam/N'Ko, and Document Vision",
   },
   pro_gnf: {
     id: "pro_gnf",
@@ -3677,16 +3634,16 @@ export const ORANGE_MONEY_PACKS: Record<
     usdApprox: "~$8.50",
     tokensCredit: 3_500_000,
     grantsGrowthPlan: false,
-    summary: "3.5M ad-free tokens including Voice Mode and Audio Studio",
+    summary: "3.5M additional tokens including Voice Mode and Audio Studio",
   },
   growth_gnf: {
     id: "growth_gnf",
-    name: "Growth Tier (Ad-Free + API)",
+    name: "Growth API & Token Pack",
     amountGnf: 250_000,
     usdApprox: "~$29",
     tokensCredit: 5_000_000,
     grantsGrowthPlan: true,
-    summary: "5M monthly tokens + Growth API tier with strict zero retention",
+    summary: "5M additional tokens + Growth API tier with strict zero retention",
   },
 };
 

@@ -89,6 +89,10 @@ export function OrangeMoneyCheckoutPanel({
   const { search } = useLocation();
   const { user, signingIn, signInWithGoogle, getFreshToken } = useAuth();
   const [loading, setLoading] = React.useState(true);
+  const [packSalesEnabled, setPackSalesEnabled] = React.useState<boolean | null>(
+    null
+  );
+  const [loadError, setLoadError] = React.useState<string | null>(null);
   const [packs, setPacks] = React.useState<OrangeMoneyPackDTO[]>([]);
   const [merchantCode, setMerchantCode] = React.useState("");
   const [merchantName, setMerchantName] = React.useState("WurieGroup SAS");
@@ -123,6 +127,7 @@ export function OrangeMoneyCheckoutPanel({
 
   const loadConfigAndOrders = React.useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const headers: Record<string, string> = {};
       if (user) {
@@ -130,8 +135,18 @@ export function OrangeMoneyCheckoutPanel({
         if (token) headers.Authorization = `Bearer ${token}`;
       }
       const res = await fetch("/api/payments/orange-money/config", { headers });
-      if (!res.ok) return;
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(
+          typeof data?.error === "string"
+            ? data.error
+            : "Unable to load payment and order status."
+        );
+      }
+      if (typeof data?.packSalesEnabled !== "boolean") {
+        throw new Error("Token pack availability is unavailable.");
+      }
+      setPackSalesEnabled(data.packSalesEnabled);
       if (Array.isArray(data.packs)) setPacks(data.packs);
       setMerchantCode(
         typeof data.merchantCode === "string" ? data.merchantCode : ""
@@ -159,8 +174,13 @@ export function OrangeMoneyCheckoutPanel({
       } else {
         setOrders([]);
       }
-    } catch {
-      // fail quietly on transient load errors
+    } catch (error) {
+      setPackSalesEnabled(null);
+      setLoadError(
+        error instanceof Error
+          ? error.message
+          : "Unable to load payment and order status. Please retry."
+      );
     } finally {
       setLoading(false);
     }
@@ -203,7 +223,7 @@ export function OrangeMoneyCheckoutPanel({
               : prev
           );
           toast.success(
-            `Order ${settled.orderRef} verified — ad-free tokens credited`
+            `Order ${settled.orderRef} verified — tokens added`
           );
           onCredited?.();
         } else if (!silent) {
@@ -354,7 +374,7 @@ export function OrangeMoneyCheckoutPanel({
       );
       setReceiptInputs((prev) => ({ ...prev, [orderId]: "" }));
       toast.success(
-        "SMS reference submitted — verification unlocks ad-free tokens shortly."
+        "SMS reference submitted — tokens will be added after verification."
       );
       onCredited?.();
     } catch (err) {
@@ -389,28 +409,27 @@ export function OrangeMoneyCheckoutPanel({
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#FF6600] dark:text-[#FF8533]">
             <Smartphone className="h-3.5 w-3.5" />
             <span>
-              Guinea Payments · Orange Money (*144# / *146#), CinetPay &amp;
-              PayCard
+              {packSalesEnabled === false
+                ? "Token pack purchases paused"
+                : packSalesEnabled === true
+                  ? "Guinea Payments · Orange Money (*144# / *146#), CinetPay & PayCard"
+                  : "Payment availability"}
             </span>
           </div>
           <h3 className="mt-2 font-display text-2xl font-medium tracking-tight text-[#0F1420] dark:text-[#F4F6FA]">
-            Prepaid Ad-Free Token Packs in Guinean Francs (GNF)
+            {packSalesEnabled === false
+              ? "New token pack orders are paused"
+              : packSalesEnabled === true
+                ? "Token Packs in Guinean Francs (GNF)"
+                : "Token pack status"}
           </h3>
           <p className="mt-1.5 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
-            Pay in GNF using your Guinea Orange Money number (
-            <span className="font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA]">
-              +224 6XX...
-            </span>
-            ) via{" "}
-            <span className="font-mono font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
-              *144#
-            </span>{" "}
-            Paiement Marchand, confirm a merchant push with{" "}
-            <span className="font-mono font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
-              *146#
-            </span>
-            , or complete instant gateway checkout when CinetPay/PayCard/WebPay
-            is active.
+            {packSalesEnabled === false
+              ? "New orders are paused while we separate Wuuri's free usage from developer API usage. Sign in to review or complete pending orders; previously credited balances are unchanged."
+              : loadError ||
+                (packSalesEnabled === null
+                  ? "Checking token pack availability..."
+                  : "Pay in GNF using Orange Money, CinetPay, PayCard, or WebPay when available.")}
           </p>
         </div>
 
@@ -419,7 +438,7 @@ export function OrangeMoneyCheckoutPanel({
             <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-700/25 bg-emerald-500/10 px-3.5 py-2 text-xs">
               <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
               <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                +{paidTokensBalance.toLocaleString()} ad-free tokens active
+                +{paidTokensBalance.toLocaleString()} tokens added to your monthly allowance
               </span>
             </div>
           )}
@@ -438,6 +457,8 @@ export function OrangeMoneyCheckoutPanel({
         </div>
       </div>
 
+      {packSalesEnabled ? (
+        <>
       {/* 3 GNF Pack Selector */}
       <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         {packs.map((pack) => {
@@ -480,7 +501,7 @@ export function OrangeMoneyCheckoutPanel({
                   {(pack.tokensCredit / 1_000_000)
                     .toFixed(1)
                     .replace(/\.0$/, "")}
-                  M ad-free tokens
+                  M additional tokens
                 </p>
                 <p className="mt-2 text-xs leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
                   {pack.summary}
@@ -886,6 +907,19 @@ export function OrangeMoneyCheckoutPanel({
           )}
         </div>
       </div>
+        </>
+      ) : (
+        <div
+          className="mt-6 rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#090A0E] p-5 text-sm text-[#4E5668] dark:text-[#9CA5B8]"
+          role={loadError ? "alert" : "status"}
+          aria-live="polite"
+        >
+          {loadError ??
+            (packSalesEnabled === false
+              ? "New token pack orders are paused while we separate Wuuri's free usage from developer API usage. Sign in to review or complete pending orders; previously credited balances are unchanged."
+              : "Checking token pack availability...")}
+        </div>
+      )}
 
       {/* User Order History */}
       {user && orders.length > 0 && (

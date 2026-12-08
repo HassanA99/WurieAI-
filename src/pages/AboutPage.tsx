@@ -152,10 +152,10 @@ export function AboutPage() {
                 Company · WurieAI · Conakry
               </p>
               <h1 className="mt-3 max-w-3xl text-balance font-display text-3xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-5xl">
-                Built by West African engineers for teams who want to own their tools.
+                Built by experienced engineers for teams who want to own their tools.
               </h1>
               <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#4E5668] dark:text-[#9CA5B8] sm:text-lg">
-                Started under WurieGroup SAS in Conakry, WurieAI brings together speech researchers, software engineers, and linguists building Wuuri, Adlam and N&apos;Ko writing tools, and offline-ready clinic and port systems.
+                Started under WurieGroup SAS, WurieAI brings together speech researchers, software engineers, and linguists building Wuuri, Adlam and N&apos;Ko writing tools, and offline-ready clinic and port systems.
               </p>
             </div>
 
@@ -287,11 +287,7 @@ export function AboutPage() {
                   <span className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                     WurieGroup SAS
                   </span>
-                  . We build voice tools, document scanning, and Adlam/N&apos;Ko writing software alongside open language archives published with{" "}
-                  <span className="font-mono text-xs text-[#0F1420] dark:text-[#F4F6FA]">
-                    Pullo-Africa-Protagonist
-                  </span>
-                  .
+                  . We build voice tools, document scanning, and Adlam/N&apos;Ko writing software alongside open language archives.
                 </p>
               </div>
 

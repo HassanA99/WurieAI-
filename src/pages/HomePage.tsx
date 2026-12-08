@@ -242,14 +242,14 @@ const TRACE_STEPS = [
 
 const FAQ_ITEMS = [
   {
-    question: "Which West African languages and scripts does Wuuri support?",
+    question: "Which languages and scripts does Wuuri support?",
     answer:
       "Wuuri handles spoken and written Pular, Susu, Maninka, Krio, French, and English, including mixed sentences. It writes Pular in both Latin and Unicode Adlam script and Maninka in both Latin and Unicode N'Ko script.",
   },
   {
-    question: "Can I use Wuuri for free or pay with Orange Money Guinea?",
+    question: "Is Wuuri free to use?",
     answer:
-      "Yes. Anyone can use Wuuri for free in the browser through the ad-supported tier. When you need higher limits or extra prepaid tokens without ads, you can top up in Guinean Francs using Orange Money (*144# or *146#), CinetPay, or PayCard.",
+      "Yes. Wuuri is free to use. When sponsor placements appear, they are clearly labeled and never influence Wuuri's answers. No paid plan is required.",
   },
   {
     question: "Does WurieAI work in rural clinics or mine sites without internet?",
@@ -469,15 +469,15 @@ export function HomePage({ onOpenPilot }: HomePageProps) {
           <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-6">
               <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
-                WurieGroup SAS · Built in Conakry
+                WurieAI · From WurieGroup SAS
               </p>
 
               <h1 className="mt-4 max-w-xl text-balance font-display text-3xl font-semibold tracking-[-0.03em] text-[#0F1420] dark:text-[#F4F6FA] sm:text-5xl lg:text-[54px] lg:leading-[1.06]">
-                AI that understands Pular, Susu, Maninka, and French like people here actually speak.
+                An assistant that helps you get real work done.
               </h1>
 
               <p className="mt-5 max-w-lg text-base leading-relaxed text-[#4E5668] dark:text-[#9CA5B8] sm:text-lg">
-                Send voice notes, write natively in Adlam and N&apos;Ko, or pull structured rows out of crumpled customs manifests and clinic charts. Use Wuuri free in your browser, or top up in GNF with Orange Money.
+                Wuuri helps with questions, voice notes, and documents in Pular, Susu, Maninka, French, and English. Work in Adlam or N&apos;Ko, too.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -487,7 +487,7 @@ export function HomePage({ onOpenPilot }: HomePageProps) {
                     variant="accent"
                     className="h-11 rounded-xl px-6 text-sm whitespace-nowrap shrink-0"
                   >
-                    <span>Try Wuuri Free</span>
+                    <span>Talk to Wuuri</span>
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
@@ -498,16 +498,16 @@ export function HomePage({ onOpenPilot }: HomePageProps) {
                   onClick={() => onOpenPilot()}
                   className="h-11 rounded-xl px-6 text-sm whitespace-nowrap shrink-0"
                 >
-                  Book a Team Pilot
+                  Talk to our team
                 </Button>
               </div>
 
               <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#E3E6EE] dark:border-white/10 pt-5 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
-                <span>Free ad-supported tier</span>
+                <span>Free to use · sponsor-supported model</span>
                 <span aria-hidden="true">·</span>
-                <span>Orange Money *144# / *146#</span>
+                <span>Voice, documents, and scripts</span>
                 <span aria-hidden="true">·</span>
-                <span>Offline mode for clinics</span>
+                <span>Built for web and mobile</span>
               </div>
             </div>
 
@@ -532,7 +532,7 @@ export function HomePage({ onOpenPilot }: HomePageProps) {
                           className={cn(
                             "rounded-lg px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer",
                             active
-                              ? "bg-[#2836D8] text-white dark:bg-[#4F68F6]"
+                              ? "bg-white text-[#0F1420] shadow-xs dark:bg-[#1A1E2B] dark:text-[#F4F6FA]"
                               : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
                           )}
                         >
@@ -541,12 +541,12 @@ export function HomePage({ onOpenPilot }: HomePageProps) {
                       );
                     })}
                   </div>
-                  <span className="hidden sm:inline font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498]">
+                  <span className="hidden sm:inline text-[11px] text-[#6B7280] dark:text-[#7B8498]">
                     {heroTab === "speak"
-                      ? "88 dB dock audio"
+                      ? "Voice example"
                       : heroTab === "scripts"
-                      ? "Unicode RTL + Latin"
-                      : "HS 8412.21.00"}
+                      ? "Writing systems"
+                      : "Document reading"}
                   </span>
                 </div>
 
@@ -561,43 +561,11 @@ export function HomePage({ onOpenPilot }: HomePageProps) {
                         transition={{ duration: 0.18, ease: EASE_OUT }}
                         className="space-y-6"
                       >
-                        <div className="flex items-center justify-between text-xs text-[#6B7280] dark:text-[#7B8498]">
-                          <span>Susu · French · English Handover</span>
-                          <span className="font-mono tabular-nums">180 ms</span>
+                        <div className="border-y border-[#E3E6EE] py-3 text-xs text-[#6B7280] dark:border-white/10 dark:text-[#7B8498]">
+                          Voice note · Susu, French, and English
                         </div>
 
-                        <div className="flex h-14 items-center gap-1.5 py-2">
-                          {[
-                            26, 54, 82, 46, 94, 64, 38, 88, 72, 98, 56, 36, 78,
-                            62, 90, 48, 70, 42, 60, 32,
-                          ].map((barHeight, i) => (
-                            <motion.span
-                              key={i}
-                              animate={
-                                heroAudioLoading
-                                  ? { scaleY: [0.3, barHeight / 100, 0.25] }
-                                  : { scaleY: barHeight / 100 }
-                              }
-                              transition={
-                                heroAudioLoading
-                                  ? {
-                                      duration: 0.55 + (i % 4) * 0.1,
-                                      repeat: Infinity,
-                                      ease: "easeInOut",
-                                    }
-                                  : { duration: 0.25 }
-                              }
-                              className={cn(
-                                "h-full flex-1 rounded-full origin-center",
-                                i % 3 === 0
-                                  ? "bg-[#2836D8] dark:bg-[#5B76FF]"
-                                  : "bg-[#CDD3E0] dark:bg-white/20"
-                              )}
-                            />
-                          ))}
-                        </div>
-
-                        <p className="font-display text-lg font-medium leading-relaxed text-[#0F1420] dark:text-[#F4F6FA] sm:text-xl">
+                        <p className="font-display text-lg leading-relaxed text-[#0F1420] dark:text-[#F4F6FA] sm:text-xl">
                           “Kɔntɛnɛr na bɛrɛ 3 ma, déchargement ouvert à 14h30. Hold
                           flatcar lane B until customs stamp #MP-TRM-09 is logged.”
                         </p>
@@ -690,7 +658,7 @@ export function HomePage({ onOpenPilot }: HomePageProps) {
                         <div className="border-y border-[#E3E6EE] dark:border-white/10 py-4 space-y-2">
                           <div className="flex items-center justify-between text-[11px] font-mono text-[#6B7280] dark:text-[#7B8498]">
                             <span>MV NIMBA HORIZON · QUAI 3</span>
-                            <span className="text-[#2836D8] dark:text-[#5B76FF]">96.8% F1</span>
+                            <span className="text-[#6B7280] dark:text-[#7B8498]">Extracted details</span>
                           </div>
                           <p className="font-mono text-xs leading-relaxed text-[#0F1420] dark:text-[#F4F6FA]">
                             Lot 1: 42x Vérins Hydrauliques HD785 | SH 8412.21.00 |
@@ -749,10 +717,10 @@ export function HomePage({ onOpenPilot }: HomePageProps) {
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
-              Why We Built This Here
+            Made for real working conditions
             </p>
             <h2 className="mt-2 text-balance font-display text-2xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
-              Software shaped around Conakry docks, rail yards, and rural clinic desks.
+              Clearer handovers, even when work gets complicated.
             </h2>
           </div>
 
@@ -1390,7 +1358,7 @@ export function HomePage({ onOpenPilot }: HomePageProps) {
                         to="/platform#pricing"
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF] hover:underline"
                       >
-                        <span>Compare plans &amp; Orange Money packs</span>
+                        <span>Explore the developer platform</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
@@ -1524,7 +1492,7 @@ export function HomePage({ onOpenPilot }: HomePageProps) {
                 <span className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
                   WurieGroup SAS
                 </span>{" "}
-                so students, nurses, port teams, and developers across Guinea and West Africa have voice and document tools in our own languages, payable in Guinean Francs with Orange Money or hosted directly on local servers.
+                so students, nurses, port teams, and developers can work with voice and document tools in the languages they use, with local payment options and private hosting.
               </p>
 
               <div className="grid grid-cols-1 gap-4 border-t border-[#E3E6EE] dark:border-white/10 pt-5 sm:grid-cols-2 text-xs">
@@ -1638,7 +1606,7 @@ export function HomePage({ onOpenPilot }: HomePageProps) {
             Quick Answers
           </p>
           <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
-            Common questions about Wuuri, Orange Money, and offline clinics.
+            Common questions about Wuuri and offline clinics.
           </h2>
 
           <dl className="mt-8 divide-y divide-[#E3E6EE] dark:divide-white/10 border-y border-[#E3E6EE] dark:border-white/10">

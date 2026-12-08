@@ -22,6 +22,7 @@ export const users = pgTable("users", {
   monthlyQuotaTokens: integer("monthly_quota_tokens").notNull().default(250000),
   bonusQuotaTokens: integer("bonus_quota_tokens").notNull().default(0),
   paidTokensBalance: integer("paid_tokens_balance").notNull().default(0),
+  legacyAdFree: boolean("legacy_ad_free").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

@@ -2406,7 +2406,7 @@ export function PlatformPage({ onOpenPilot }: PlatformPageProps) {
                       maxLength={1500}
                       value={schedGoal}
                       onChange={(e) => setSchedGoal(e.target.value)}
-                      placeholder="Summarize West African logistics bottlenecks, port clearance updates, and recommended actions."
+                      placeholder="Summarize logistics bottlenecks, port clearance updates, and recommended actions."
                       className="mt-1 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] p-3 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
                     />
                   </div>

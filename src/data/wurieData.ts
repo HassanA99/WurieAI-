@@ -88,7 +88,7 @@ export const ARCHITECTURE_LAYERS: ArchitectureLayer[] = [
     tabLabel: "01. WurieModels",
     title: "Acoustic, Script, and Vision Weights Built for Field Noise",
     summary:
-      "Models trained directly on tonal West African speech, Adlam and N'Ko orthography, low-DPI customs manifests, and offline clinic workstations.",
+      "Models built for tonal speech, Adlam and N'Ko orthography, low-DPI documents, and offline workstations.",
     items: [
       {
         name: "WurieSpeech ASR & TTS",
@@ -199,7 +199,7 @@ export const WURIE_MODELS: WurieModelFamily[] = [
     subtitle: "Multilingual Speech Recognition & Natural Voice",
     modelId: "wurie-speech-v1",
     summary:
-      "Trained on everyday West African accents, mid-sentence language switching, and noisy sites where generic speech models drop words.",
+      "Built for everyday accents, mid-sentence language switching, and noisy environments where speech can be hard to understand.",
     latencyLabel: "210 ms TTFA",
     footprintLabel: "Streaming & Batch",
     languages: ["Auto-Detect", "Global Languages", "Code-Switching"],
@@ -305,16 +305,16 @@ export const WURIE_APPS: WurieAppItem[] = [
     summary:
       "Speak or type the way you normally talk, switching between languages mid-sentence, and get clear answers, code, or Adlam and N'Ko text.",
     problemSolved:
-      "Mainstream assistants often stumble on Guinean accents, lack native Adlam and N'Ko support, and cannot be paid for locally in GNF.",
+      "Mainstream assistants often stumble on Guinean accents and lack native Adlam and N'Ko support.",
     capabilities: [
       "Hands-free voice transcription and playback across regional accents",
       "Unicode Adlam (𞤀𞤣𞤤𞤢𞤥) and N'Ko (ߒߞߏ) writing plus instant transliteration",
       "Reads PDFs, berth manifests, field photos, and handwritten slips",
-      "Free ad-supported browser mode or prepaid GNF packs via Orange Money",
+      "Free browser access supported by clearly labeled direct sponsors",
     ],
     modelsUsed: ["wurie-speech-v1", "wurie-llm-70b"],
     languages: ["Pular", "Susu", "Maninka", "Krio", "French", "English"],
-    deploymentMode: "Web & Mobile (Free or Orange Money)",
+    deploymentMode: "Web & Mobile (Free, sponsor-supported)",
     metricsLabel: "Fast voice & script reply",
     featuredOnHome: true,
   },

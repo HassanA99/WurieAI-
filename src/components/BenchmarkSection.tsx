@@ -201,7 +201,7 @@ export function BenchmarkSection() {
               {data?.region || "WurieCore Evaluations"} · Measured Numbers
             </p>
             <h2 className="mt-2 max-w-xl text-balance font-display text-2xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
-              Tested on West African speech and real paperwork.
+              Tested on real speech and everyday paperwork.
             </h2>
           </div>
           {data?.updatedAt && (

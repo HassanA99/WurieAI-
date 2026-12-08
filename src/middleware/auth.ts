@@ -313,7 +313,10 @@ export const resolveApiCaller = async (
       res.setHeader("Retry-After", String(rpmCheck.retryAfterSeconds));
       res.status(429).json({
         error: {
-          message: `Per-minute rate limit (${rpmLimit} req/min) exceeded for your ${quota.plan} plan.`,
+          message:
+            req.authMode === "api_key"
+              ? `Per-minute rate limit (${rpmLimit} req/min) exceeded for your ${quota.plan} API plan.`
+              : `Wuuri's fair-use rate limit was reached. Please retry in ${rpmCheck.retryAfterSeconds} seconds.`,
           type: "rate_limit_exceeded",
           code: "rpm_limit_exceeded",
         },
@@ -322,10 +325,17 @@ export const resolveApiCaller = async (
     }
 
     if (quota.monthlyTokensUsed >= quota.monthlyQuotaTokens) {
-      res.setHeader("Retry-After", "86400");
+      const resetAt = Date.parse(`${quota.resetDate}T00:00:00.000Z`);
+      const retryAfterSeconds = Number.isFinite(resetAt)
+        ? Math.max(1, Math.ceil((resetAt - Date.now()) / 1000))
+        : 86_400;
+      res.setHeader("Retry-After", String(retryAfterSeconds));
       res.status(429).json({
         error: {
-          message: `Monthly token quota (${quota.monthlyQuotaTokens.toLocaleString()} tokens) reached for your ${quota.plan} plan. Upgrade plan or contact lab@wurieai.com.`,
+          message:
+            req.authMode === "api_key"
+              ? `Monthly token quota (${quota.monthlyQuotaTokens.toLocaleString()} tokens) reached for your ${quota.plan} API plan. Contact lab@wurieai.com for API options.`
+              : `You've reached Wuuri's free monthly fair-use allowance of ${quota.monthlyQuotaTokens.toLocaleString()} tokens. It resets on ${quota.resetDate}; Wuuri has no paid upgrade.`,
           type: "rate_limit_exceeded",
           code: "monthly_quota_exceeded",
         },
