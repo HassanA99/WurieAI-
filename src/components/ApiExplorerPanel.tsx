@@ -50,10 +50,10 @@ const ENDPOINTS: ExplorerEndpointSpec[] = [
       "Extract structured typed JSON fields from bilingual operational text.",
     defaultBody: JSON.stringify(
       {
-        title: "Conakry Berth Dispatch Log",
+        title: "Warehouse Dispatch & Freight Log",
         documentHint: "Maritime manifest & container hold temperature log",
         rawText:
-          "Vessel: MV Fouta Djalon | Berth: C4 | Date: 2027-02-18 | Container MSKU-449812 Temp: -18.4C Verified | Customs Cleared: Yes | Inspector: M. Diallo",
+          "Vessel: MV Horizon Bulk | Berth: B4 | Date: 2027-02-18 | Container MSKU-449812 Temp: -18.4C Verified | Customs Cleared: Yes | Inspector: M. Diallo",
       },
       null,
       2
@@ -168,7 +168,7 @@ export function ApiExplorerPanel({ newlyMintedSecret }: ApiExplorerPanelProps) {
         setAudioBase64(raw.base64Wav);
         const sanitizedDisplay = {
           ...raw,
-          base64Wav: `<${raw.base64Wav.length.toLocaleString()} base64 chars — click Play Audio below>`,
+          base64Wav: `<${raw.base64Wav.length.toLocaleString()} base64 chars, click Play Audio below>`,
         };
         setResponseText(JSON.stringify(sanitizedDisplay, null, 2));
       } else {

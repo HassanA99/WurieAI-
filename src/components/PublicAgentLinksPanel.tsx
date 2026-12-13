@@ -208,7 +208,7 @@ export function PublicAgentLinksPanel({
                   maxLength={80}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Conakry Logistics Intake"
+                  placeholder="Operations Intake Desk"
                   className="mt-1 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-3 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] focus:outline-none"
                 />
               </div>

@@ -23,7 +23,7 @@ interface PilotRequestFormProps {
 const FOCUS_OPTIONS = [
   "Wurie Token Factory (Developer API)",
   "Growth API Tier (5M tok/mo)",
-  "Sovereign Dedicated Cluster",
+  "Dedicated Team Cluster",
   "WurieChat (Multilingual Assistant)",
   "WurieOps (Mining, Rail & Port)",
   "WurieMed (Clinical & Offline Edge)",
@@ -33,7 +33,7 @@ const FOCUS_OPTIONS = [
 ];
 
 const DEPLOYMENT_OPTIONS = [
-  "Cloud Sovereign API",
+  "Managed Cloud API",
   "Zero-Data-Retention VPC",
   "Air-Gapped On-Premise",
   "Android / Clinic Edge Pack",

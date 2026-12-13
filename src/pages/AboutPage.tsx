@@ -149,13 +149,13 @@ export function AboutPage() {
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-8">
               <p className="text-xs font-medium text-[#2836D8] dark:text-[#5B76FF]">
-                Company · WurieAI · Conakry
+                Company · WurieAI
               </p>
               <h1 className="mt-3 max-w-3xl text-balance font-display text-3xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-5xl">
-                Built by experienced engineers for teams who want to own their tools.
+                Built by experienced engineers for teams who want tools they can trust and own.
               </h1>
               <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#4E5668] dark:text-[#9CA5B8] sm:text-lg">
-                Started under WurieGroup SAS, WurieAI brings together speech researchers, software engineers, and linguists building Wuuri, Adlam and N&apos;Ko writing tools, and offline-ready clinic and port systems.
+                Founded under WurieGroup SAS, WurieAI brings together speech researchers, software engineers, and product builders creating Wuuri, Adlam and N&apos;Ko writing software, and offline-ready workflows.
               </p>
             </div>
 
@@ -178,7 +178,7 @@ export function AboutPage() {
                       wurie<span className="text-[#2836D8] dark:text-[#5B76FF]">.ai</span>
                     </p>
                     <p className="mt-1 text-xs text-[#6B7280] dark:text-[#7B8498]">
-                      WurieGroup SAS · Conakry
+                      WurieGroup SAS
                     </p>
                   </div>
                 </div>
@@ -204,10 +204,10 @@ export function AboutPage() {
             <div className="bg-white dark:bg-[#11131A] p-7">
               <span className="font-mono text-xs font-bold text-[#2836D8] dark:text-[#5B76FF]">02</span>
               <h2 className="mt-4 font-display text-lg font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
-                Real Spoken Speech
+                Natural Multilingual Speech
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]">
-                Working with linguists and community archives, we train software for real Guinean accents and mixed-language conversation.
+                Working with linguists and speakers, we tune voice recognition for real accents and mid-sentence language switching.
               </p>
             </div>
 
@@ -276,7 +276,7 @@ export function AboutPage() {
                   Founder &amp; Group Lineage
                 </p>
                 <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
-                  Built under WurieGroup in Conakry
+                  Built by WurieGroup SAS
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8] sm:text-base">
                   WurieAI was founded by{" "}

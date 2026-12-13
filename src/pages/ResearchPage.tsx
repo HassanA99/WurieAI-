@@ -83,7 +83,7 @@ const RESEARCH_REPORTS: ResearchReport[] = [
     methodology: [
       "Adaptive quad-tree patch resolution allocating 2x pixel density to stamped seals, HS code columns, and dosage grids.",
       "Cross-script alignment layer normalizing Latin, accented French orthography, and CJK bill-of-lading headers.",
-      "Deterministic JSON grammar enforcement preventing missing keys or unescaped numerical formatting errors.",
+      "Strict JSON schema rules preventing missing keys or unescaped numerical formatting errors.",
     ],
     limitations: [
       "Severely water-damaged thermal receipts with <30% ink contrast trigger low-confidence flags for operator review.",
@@ -153,7 +153,7 @@ const RESEARCH_REPORTS: ResearchReport[] = [
     methodology: [
       "Red-teaming across 4,800 adversarial multilingual prompts covering lockout bypasses, hazardous cargo mislabeling, and pediatric dosing.",
       "Stateless inference containers wiping memory buffers immediately upon stream termination.",
-      "Deterministic citation hooks linking generated recommendations to verifiable operator manuals.",
+      "Direct citation hooks linking generated recommendations to verifiable operator manuals.",
     ],
     limitations: [
       "Clinical recommendations act strictly as decision support and enforce mandatory clinician sign-off triggers on high-acuity flags.",
@@ -173,7 +173,7 @@ const EVAL_PROTOCOLS = [
   {
     suite: "Acoustic Noise Testing",
     dataset: "WurieBench-Audio (4,200 clips)",
-    metric: "100% − WER across 0–88 dB SNR",
+    metric: "100% minus WER across 0 to 88 dB SNR",
     protocol:
       "Real recordings mixed with calibrated engine, crane, and VHF radio noise floors with zero speaker overlap in train/test splits.",
   },

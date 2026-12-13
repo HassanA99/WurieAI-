@@ -6,26 +6,30 @@ import { WurieLogo } from "@/src/components/WurieLogo";
 import { PWAInstallButton } from "@/src/components/PWAInstallButton";
 import { Button } from "@/src/components/ui/button";
 import { useAuth } from "@/src/contexts/AuthContext";
+import { useLanguage } from "@/src/contexts/LanguageContext";
 import { cn } from "@/src/lib/utils";
 
 interface NavbarProps {
   theme: "dark" | "light";
   onToggleTheme: () => void;
-  onOpenPilot: (presetApp?: string) => void;
+  onOpenPilot?: (presetApp?: string) => void;
 }
 
-const NAV_LINKS = [
-  { label: "Wuuri", to: "/wuuri" },
-  { label: "Models", to: "/models" },
-  { label: "Platform", to: "/platform" },
-  { label: "Solutions", to: "/apps" },
-  { label: "Research", to: "/research" },
-];
-
-export function Navbar({ theme, onToggleTheme, onOpenPilot }: NavbarProps) {
+export function Navbar({ theme, onToggleTheme }: NavbarProps) {
   const { pathname } = useLocation();
   const { user, signingIn, signInWithGoogle, logout } = useAuth();
+  const { uiLang, toggleUiLang, t } = useLanguage();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+
+  const navLinks = React.useMemo(
+    () => [
+      { label: t("Home", "Accueil"), to: "/" },
+      { label: "Wuuri", to: "/wuuri" },
+      { label: t("Upgrades", "Forfaits"), to: "/upgrade" },
+      { label: t("Settings", "Paramètres"), to: "/settings" },
+    ],
+    [t]
+  );
 
   React.useEffect(() => {
     setMobileOpen(false);
@@ -33,7 +37,7 @@ export function Navbar({ theme, onToggleTheme, onOpenPilot }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E3E6EE] dark:border-white/10 bg-[#FAFAFB]/90 dark:bg-[#090A0E]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
           aria-label="WurieAI Home"
@@ -44,9 +48,9 @@ export function Navbar({ theme, onToggleTheme, onOpenPilot }: NavbarProps) {
 
         <nav
           aria-label="Primary Navigation"
-          className="hidden md:flex items-center gap-8"
+          className="hidden md:flex items-center gap-7"
         >
-          {NAV_LINKS.map((item) => {
+          {navLinks.map((item) => {
             const isActive =
               pathname === item.to ||
               (item.to === "/wuuri" &&
@@ -59,7 +63,7 @@ export function Navbar({ theme, onToggleTheme, onOpenPilot }: NavbarProps) {
                   "relative py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150",
                   isActive
                     ? "text-[#0F1420] dark:text-[#F4F6FA]"
-                    : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
+                    : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA] hover:underline underline-offset-8 decoration-[#CDD3E0] dark:decoration-white/25"
                 )}
               >
                 {item.label}
@@ -76,12 +80,24 @@ export function Navbar({ theme, onToggleTheme, onOpenPilot }: NavbarProps) {
           })}
         </nav>
 
-        <div className="hidden md:flex items-center gap-3 shrink-0">
+        <div className="hidden md:flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={toggleUiLang}
+            aria-label={t("Switch interface to French", "Passer l'interface en anglais")}
+            title={t("Switch to French", "Passer en anglais")}
+            className="inline-flex h-9 items-center justify-center rounded-lg px-2.5 font-mono text-xs font-semibold text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA] hover:bg-[#F1F3F8] dark:hover:bg-white/5 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            {uiLang === "en" ? "FR" : "EN"}
+          </button>
+
           <button
             type="button"
             onClick={onToggleTheme}
             aria-label={
-              theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+              theme === "dark"
+                ? t("Switch to light theme", "Passer au thème clair")
+                : t("Switch to dark theme", "Passer au thème sombre")
             }
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA] hover:bg-[#F1F3F8] dark:hover:bg-white/5 transition-colors cursor-pointer"
           >
@@ -96,14 +112,14 @@ export function Navbar({ theme, onToggleTheme, onOpenPilot }: NavbarProps) {
             <button
               type="button"
               onClick={logout}
-              title={`Signed in as ${user.email || "user"} — click to sign out`}
+              title={user.email || "Signed in"}
               className="inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA] hover:bg-[#F1F3F8] dark:hover:bg-white/5 transition-colors cursor-pointer whitespace-nowrap"
             >
               <span className="max-w-[96px] truncate text-[#0F1420] dark:text-[#F4F6FA]">
                 {user.displayName?.split(" ")[0] || user.email?.split("@")[0]}
               </span>
               <span aria-hidden="true">·</span>
-              <span>Sign out</span>
+              <span>{t("Sign out", "Déconnexion")}</span>
             </button>
           ) : (
             <button
@@ -112,23 +128,36 @@ export function Navbar({ theme, onToggleTheme, onOpenPilot }: NavbarProps) {
               disabled={signingIn}
               className="inline-flex h-9 items-center px-2.5 text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA] whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-60"
             >
-              {signingIn ? "Signing in..." : "Sign in"}
+              {signingIn
+                ? t("Signing in...", "Connexion...")
+                : t("Sign in", "Connexion")}
             </button>
           )}
 
-          <Link to="/wuuri">
-            <Button size="sm" variant="accent" className="h-9 px-4 text-xs">
-              Open Wuuri
-            </Button>
+          <Link
+            to="/wuuri"
+            className="inline-flex h-9 items-center justify-center rounded-xl bg-[#22C55E] hover:bg-[#16A34A] px-4 text-xs font-semibold text-white shadow-xs transition-colors whitespace-nowrap shrink-0"
+          >
+            {t("Open Wuuri", "Ouvrir Wuuri")}
           </Link>
         </div>
 
         <div className="flex md:hidden items-center gap-2 shrink-0">
           <button
             type="button"
+            onClick={toggleUiLang}
+            aria-label={t("Switch interface to French", "Passer l'interface en anglais")}
+            className="inline-flex h-10 px-2.5 items-center justify-center rounded-xl border border-[#CDD3E0] dark:border-white/10 font-mono text-xs font-semibold text-[#0F1420] dark:text-[#F4F6FA]"
+          >
+            {uiLang === "en" ? "FR" : "EN"}
+          </button>
+          <button
+            type="button"
             onClick={onToggleTheme}
             aria-label={
-              theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+              theme === "dark"
+                ? t("Switch to light theme", "Passer au thème clair")
+                : t("Switch to dark theme", "Passer au thème sombre")
             }
             className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#CDD3E0] dark:border-white/10 text-[#0F1420] dark:text-[#F4F6FA]"
           >
@@ -164,7 +193,7 @@ export function Navbar({ theme, onToggleTheme, onOpenPilot }: NavbarProps) {
             className="md:hidden border-t border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-4 py-4 shadow-lg"
           >
             <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
-              {NAV_LINKS.map((item) => {
+              {navLinks.map((item) => {
                 const isActive =
                   pathname === item.to ||
                   (item.to === "/wuuri" &&
@@ -193,7 +222,7 @@ export function Navbar({ theme, onToggleTheme, onOpenPilot }: NavbarProps) {
                     : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-[#F4F6FA]"
                 )}
               >
-                Company &amp; Story
+                {t("About WurieAI", "À propos de WurieAI")}
               </Link>
             </nav>
             <div className="mt-4 flex flex-col gap-2.5 border-t border-[#E3E6EE] dark:border-white/10 pt-4">
@@ -207,7 +236,7 @@ export function Navbar({ theme, onToggleTheme, onOpenPilot }: NavbarProps) {
                     onClick={logout}
                     className="font-medium text-[#2836D8] dark:text-[#5B76FF] cursor-pointer"
                   >
-                    Sign out
+                    {t("Sign out", "Déconnexion")}
                   </button>
                 </div>
               ) : (
@@ -218,26 +247,19 @@ export function Navbar({ theme, onToggleTheme, onOpenPilot }: NavbarProps) {
                   disabled={signingIn}
                   className="h-11 w-full"
                 >
-                  {signingIn ? "Signing in..." : "Sign in with Google"}
+                  {signingIn
+                    ? t("Signing in...", "Connexion...")
+                    : t("Sign in with Google", "Connexion avec Google")}
                 </Button>
               )}
-              <Link
-                to="/platform#api-docs"
-                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#CDD3E0] dark:border-white/10 px-4 text-sm font-medium text-[#0F1420] dark:text-[#F4F6FA]"
-              >
-                Developer Docs
-              </Link>
               <PWAInstallButton variant="full" />
-              <Button
-                variant="accent"
-                onClick={() => {
-                  setMobileOpen(false);
-                  onOpenPilot();
-                }}
-                className="h-11 w-full"
+              <Link
+                to="/wuuri"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#22C55E] hover:bg-[#16A34A] px-4 text-sm font-semibold text-white shadow-xs transition-colors"
               >
-                Request Pilot
-              </Button>
+                {t("Open Wuuri free", "Ouvrir Wuuri gratuit")}
+              </Link>
             </div>
           </motion.div>
         )}

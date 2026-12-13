@@ -223,7 +223,7 @@ export function OrangeMoneyCheckoutPanel({
               : prev
           );
           toast.success(
-            `Order ${settled.orderRef} verified — tokens added`
+            `Order ${settled.orderRef} verified. Tokens added.`
           );
           onCredited?.();
         } else if (!silent) {
@@ -318,8 +318,8 @@ export function OrangeMoneyCheckoutPanel({
       setPhoneNumber("");
       toast.success(
         data.paymentUrl
-          ? `Order ${createdOrder.orderRef} ready — complete checkout with gateway`
-          : `Order ${createdOrder.orderRef} created — pay via *144# or confirm with *146#`
+          ? `Order ${createdOrder.orderRef} ready. Complete checkout with gateway.`
+          : `Order ${createdOrder.orderRef} created. Pay via *144# or confirm with *146#.`
       );
     } catch (err) {
       toast.error(
@@ -374,7 +374,7 @@ export function OrangeMoneyCheckoutPanel({
       );
       setReceiptInputs((prev) => ({ ...prev, [orderId]: "" }));
       toast.success(
-        "SMS reference submitted — tokens will be added after verification."
+        "SMS reference submitted. Tokens will be added after verification."
       );
       onCredited?.();
     } catch (err) {
@@ -697,7 +697,7 @@ export function OrangeMoneyCheckoutPanel({
                     Automatic Gateway or SMS Verification:
                   </strong>{" "}
                   Automated CinetPay, PayCard, and Orange WebPay checkouts
-                  unlock tokens via webhook; direct USSD transfers unlock once
+                  credit tokens via webhook; direct USSD transfers credit once
                   you submit your SMS transaction ID.
                 </li>
               </ol>
@@ -737,7 +737,7 @@ export function OrangeMoneyCheckoutPanel({
                       Instant Gateway Checkout Ready
                     </p>
                     <p className="text-[#4E5668] dark:text-[#9CA5B8]">
-                      Complete payment with Orange Money, MTN MoMo, or card—then
+                      Complete payment with Orange Money, MTN MoMo, or card, then
                       tokens credit automatically.
                     </p>
                   </div>

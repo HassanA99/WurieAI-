@@ -1,5 +1,6 @@
 import * as React from "react";
 import { ArrowUpRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { cn } from "@/src/lib/utils";
 
@@ -46,6 +47,40 @@ function safeExternalHref(raw: string): string | null {
   }
 }
 
+function PixelMascot({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn("w-7 h-7", className)}
+      aria-hidden="true"
+    >
+      {/* 8-bit retro pixel mascot inspired by Freebuff */}
+      {/* Antennae */}
+      <rect x="7" y="2" width="2" height="3" fill="#22C55E" rx="0.5" />
+      <rect x="15" y="2" width="2" height="3" fill="#22C55E" rx="0.5" />
+      {/* Head */}
+      <rect x="4" y="5" width="16" height="13" rx="3" fill="#22C55E" />
+      {/* Face screen inset */}
+      <rect x="6" y="7" width="12" height="9" rx="1.5" fill="#16A34A" />
+      {/* Eyes */}
+      <rect x="7.5" y="8.5" width="2.5" height="3" rx="0.5" fill="#FFFFFF" />
+      <rect x="14" y="8.5" width="2.5" height="3" rx="0.5" fill="#FFFFFF" />
+      <rect x="8.5" y="9.5" width="1.5" height="1.5" fill="#0F172A" />
+      <rect x="14.5" y="9.5" width="1.5" height="1.5" fill="#0F172A" />
+      {/* Cute expression mouth */}
+      <rect x="10" y="13" width="4" height="1" rx="0.5" fill="#0F172A" />
+      {/* Cheeks */}
+      <rect x="6.5" y="12" width="1.5" height="1" fill="#86EFAC" />
+      <rect x="16" y="12" width="1.5" height="1" fill="#86EFAC" />
+      {/* Feet */}
+      <rect x="7" y="18" width="3" height="2" rx="0.5" fill="#15803D" />
+      <rect x="14" y="18" width="3" height="2" rx="0.5" fill="#15803D" />
+    </svg>
+  );
+}
+
 export function WuuriSponsorBar({
   category = "general",
   language = "all",
@@ -54,9 +89,7 @@ export function WuuriSponsorBar({
   onEntitlementResolved,
 }: WuuriSponsorBarProps) {
   const { user, getFreshToken } = useAuth();
-  const [match, setMatch] = React.useState<MonetizationMatchResponse | null>(
-    null
-  );
+  const [match, setMatch] = React.useState<MonetizationMatchResponse | null>(null);
   const trackedImpressionsRef = React.useRef<Set<string>>(new Set());
 
   React.useEffect(() => {
@@ -131,51 +164,55 @@ export function WuuriSponsorBar({
     return (
       <div
         className={cn(
-          "rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-4 py-3 transition-colors",
+          "relative rounded-2xl border border-[#D8DCE6] dark:border-[#272B38] bg-[#FFFFFF] dark:bg-[#14161F] pt-4 pb-3.5 px-4 shadow-xs transition-colors",
           className
         )}
       >
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="font-medium text-[#6B7280] dark:text-[#7B8498]">
-                Sponsored
-              </span>
-              <span
-                aria-hidden="true"
-                className="text-[#CDD3E0] dark:text-white/15"
-              >
-                ·
-              </span>
-              <span className="font-medium text-[#0F1420] dark:text-[#F4F6FA]">
-                {match.sponsor.sponsorName}
-              </span>
-            </div>
-            <p className="mt-1 text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA] leading-snug">
+        {/* Cute retro pixel mascot peeking over the top border like Freebuff */}
+        <div className="absolute -top-3.5 left-4 flex items-center justify-center">
+          <div className="rounded-lg bg-[#F3F5F9] dark:bg-[#0E1017] p-1 border border-[#D8DCE6] dark:border-[#272B38] shadow-xs">
+            <PixelMascot />
+          </div>
+        </div>
+
+        {/* Freebuff-style inline sponsor card body */}
+        <div className="mt-1 flex flex-col gap-1.5 text-xs">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
               {match.sponsor.headline}
-            </p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-[#4E5668] dark:text-[#9CA5B8] line-clamp-2">
-              {match.sponsor.bodyText}
-            </p>
+            </span>
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[#E8ECF4] text-[#4E5668] dark:bg-white/10 dark:text-[#9CA5B8]">
+              Ad
+            </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3 pt-1 sm:pt-0">
+          <p className="text-[#4E5668] dark:text-[#9CA5B8] leading-relaxed">
+            {match.sponsor.bodyText}{" "}
             <a
               href={safeUrl}
               target="_blank"
               rel="noopener noreferrer sponsored"
               onClick={handleTrackClick}
-              className="inline-flex items-center gap-1 rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FAFAFB] dark:bg-[#090A0E] px-3 py-1.5 text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF] hover:border-[#2836D8]/45 dark:hover:border-[#5B76FF]/45 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-0.5 font-semibold text-[#2836D8] dark:text-[#5B76FF] hover:underline underline-offset-2 ml-1 cursor-pointer"
             >
               <span>{match.sponsor.ctaLabel}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <ArrowUpRight className="h-3 w-3 inline-block shrink-0" />
             </a>
-          </div>
+          </p>
         </div>
-        <p className="mt-2 border-t border-[#E3E6EE] pt-2 text-[10px] leading-relaxed text-[#6B7280] dark:border-white/10 dark:text-[#7B8498]">
-          This sponsor helps keep Wuuri free. Sponsorship never affects
-          Wuuri&apos;s answers.
-        </p>
+
+        {/* Quiet unboxed footer */}
+        <div className="mt-2.5 flex items-center justify-between border-t border-[#EEF1F6] dark:border-white/5 pt-2 text-[10px] text-[#7B8498]">
+          <span className="truncate max-w-[240px]">
+            {match.sponsor.sponsorName} · Keeps Wuuri free
+          </span>
+          <Link
+            to="/upgrade"
+            className="font-medium text-[#2836D8] dark:text-[#5B76FF] hover:underline shrink-0"
+          >
+            Go sponsor-free
+          </Link>
+        </div>
       </div>
     );
   }

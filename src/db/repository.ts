@@ -15,6 +15,10 @@ import {
 } from "drizzle-orm";
 import { db } from "./index.ts";
 import {
+  getDbMatchValuesForLanguage,
+  resolveFulaVariantFromLabel,
+} from "../../server/fulaDialects.ts";
+import {
   agentRuns,
   agentSchedules,
   agentWorkflows,
@@ -87,6 +91,13 @@ export interface QuotaStatusDTO {
   quotaState: "Nominal" | "Approaching Cap" | "Limit Reached";
 }
 
+export interface WorkspaceFileDTO {
+  name: string;
+  mimeType: string;
+  extractedJson?: Record<string, unknown> | null;
+  addedAt: string;
+}
+
 export interface ChatMessageDTO {
   id: string;
   role: "user" | "assistant";
@@ -94,6 +105,18 @@ export interface ChatMessageDTO {
   language: string;
   model?: string;
   latencyMs?: number;
+  feedback?: "up" | "down" | null;
+  followUps?: string[];
+  extractedJson?: Record<string, unknown> | null;
+  agentSteps?: Array<{
+    agent: string;
+    role: string;
+    status: "completed" | "skipped" | "failed";
+    summary: string;
+    latencyMs: number;
+  }>;
+  attachments?: Array<{ name: string; mimeType: string }>;
+  quotedMessageId?: string;
   createdAt: string;
 }
 
@@ -103,6 +126,10 @@ export interface ChatSessionDTO {
   language: string;
   modelId: string;
   channel: string;
+  mode: "work" | "chat";
+  compactedSummary?: string;
+  compactedTurnCount?: number;
+  workspaceFiles?: WorkspaceFileDTO[];
   messages: ChatMessageDTO[];
   updatedAt: string;
 }
@@ -363,6 +390,52 @@ export async function getUserMonthlyQuotaStatus(
   }
 }
 
+function mapChatMessageRow(
+  msg: typeof chatMessages.$inferSelect
+): ChatMessageDTO {
+  return {
+    id: msg.id,
+    role: msg.role === "assistant" ? "assistant" : "user",
+    content: msg.content,
+    language: msg.language,
+    model: msg.model ?? undefined,
+    latencyMs: msg.latencyMs ?? undefined,
+    feedback:
+      msg.feedback === "up" || msg.feedback === "down" ? msg.feedback : null,
+    followUps: Array.isArray(msg.followUpsJson) ? msg.followUpsJson : undefined,
+    extractedJson: msg.extractedJson ?? undefined,
+    agentSteps: Array.isArray(msg.traceStepsJson)
+      ? msg.traceStepsJson
+      : undefined,
+    attachments: Array.isArray(msg.attachmentsJson)
+      ? msg.attachmentsJson
+      : undefined,
+    quotedMessageId: msg.quotedMessageId ?? undefined,
+    createdAt: msg.createdAt.toISOString(),
+  };
+}
+
+function mapChatSessionRow(
+  s: typeof chatSessions.$inferSelect,
+  messages: ChatMessageDTO[]
+): ChatSessionDTO {
+  return {
+    id: s.id,
+    title: s.title,
+    language: s.language,
+    modelId: s.modelId,
+    channel: s.channel || "web",
+    mode: s.mode === "work" ? "work" : "chat",
+    compactedSummary: s.compactedSummary ?? undefined,
+    compactedTurnCount: s.compactedTurnCount ?? 0,
+    workspaceFiles: Array.isArray(s.workspaceFilesJson)
+      ? s.workspaceFilesJson
+      : [],
+    messages,
+    updatedAt: s.updatedAt.toISOString(),
+  };
+}
+
 export async function listUserChatSessions(
   userUid: string
 ): Promise<ChatSessionDTO[]> {
@@ -386,27 +459,11 @@ export async function listUserChatSessions(
     const msgMap = new Map<string, ChatMessageDTO[]>();
     for (const msg of messages) {
       const list = msgMap.get(msg.sessionId) ?? [];
-      list.push({
-        id: msg.id,
-        role: msg.role === "assistant" ? "assistant" : "user",
-        content: msg.content,
-        language: msg.language,
-        model: msg.model ?? undefined,
-        latencyMs: msg.latencyMs ?? undefined,
-        createdAt: msg.createdAt.toISOString(),
-      });
+      list.push(mapChatMessageRow(msg));
       msgMap.set(msg.sessionId, list);
     }
 
-    return sessions.map((s) => ({
-      id: s.id,
-      title: s.title,
-      language: s.language,
-      modelId: s.modelId,
-      channel: s.channel || "web",
-      messages: msgMap.get(s.id) ?? [],
-      updatedAt: s.updatedAt.toISOString(),
-    }));
+    return sessions.map((s) => mapChatSessionRow(s, msgMap.get(s.id) ?? []));
   } catch (error) {
     console.error("Failed to load user chat sessions:", error);
     throw new Error("Unable to load conversation history.", { cause: error });
@@ -419,15 +476,31 @@ export async function upsertUserChatExchange(params: {
   language: string;
   modelId: string;
   channel?: "web" | "whatsapp";
+  mode?: "work" | "chat";
   userPrompt: string;
   assistantReply: string;
   model: string;
   latencyMs: number;
   tokensUsed: number;
+  compactedSummary?: string;
+  compactedTurnCount?: number;
+  followUps?: string[];
+  extractedJson?: Record<string, unknown> | null;
+  traceSteps?: Array<{
+    agent: string;
+    role: string;
+    status: "completed" | "skipped" | "failed";
+    summary: string;
+    latencyMs: number;
+  }>;
+  attachments?: Array<{ name: string; mimeType: string }>;
+  quotedMessageId?: string;
 }): Promise<ChatSessionDTO> {
   try {
     const now = new Date();
     const channel = params.channel ?? "web";
+    const resolvedMode: "work" | "chat" =
+      params.mode === "work" ? "work" : "chat";
     const existing = await db
       .select()
       .from(chatSessions)
@@ -444,6 +517,38 @@ export async function upsertUserChatExchange(params: {
         ? `${params.userPrompt.slice(0, 44).trim()}...`
         : params.userPrompt;
 
+    const existingFiles: WorkspaceFileDTO[] = Array.isArray(
+      existing[0]?.workspaceFilesJson
+    )
+      ? existing[0].workspaceFilesJson
+      : [];
+
+    const incomingFiles: WorkspaceFileDTO[] = (params.attachments ?? []).map(
+      (att, idx) => ({
+        name: att.name,
+        mimeType: att.mimeType,
+        extractedJson: idx === 0 ? params.extractedJson ?? null : null,
+        addedAt: now.toISOString(),
+      })
+    );
+
+    const mergedFilesMap = new Map<string, WorkspaceFileDTO>();
+    for (const f of [...existingFiles, ...incomingFiles]) {
+      mergedFilesMap.set(f.name, {
+        ...f,
+        extractedJson:
+          f.extractedJson ?? mergedFilesMap.get(f.name)?.extractedJson ?? null,
+      });
+    }
+    const nextWorkspaceFiles = Array.from(mergedFilesMap.values()).slice(-20);
+
+    const nextCompactedSummary =
+      params.compactedSummary ?? existing[0]?.compactedSummary ?? null;
+    const nextCompactedTurnCount =
+      typeof params.compactedTurnCount === "number"
+        ? params.compactedTurnCount
+        : existing[0]?.compactedTurnCount ?? 0;
+
     if (existing.length === 0) {
       await db.insert(chatSessions).values({
         id: params.sessionId,
@@ -452,6 +557,10 @@ export async function upsertUserChatExchange(params: {
         language: params.language,
         modelId: params.modelId,
         channel,
+        mode: resolvedMode,
+        compactedSummary: nextCompactedSummary,
+        compactedTurnCount: nextCompactedTurnCount,
+        workspaceFilesJson: nextWorkspaceFiles,
         createdAt: now,
         updatedAt: now,
       });
@@ -461,6 +570,10 @@ export async function upsertUserChatExchange(params: {
         .set({
           language: params.language,
           modelId: params.modelId,
+          mode: resolvedMode,
+          compactedSummary: nextCompactedSummary,
+          compactedTurnCount: nextCompactedTurnCount,
+          workspaceFilesJson: nextWorkspaceFiles,
           updatedAt: now,
         })
         .where(eq(chatSessions.id, params.sessionId));
@@ -476,6 +589,11 @@ export async function upsertUserChatExchange(params: {
         role: "user",
         content: params.userPrompt,
         language: params.language,
+        attachmentsJson:
+          params.attachments && params.attachments.length > 0
+            ? params.attachments
+            : null,
+        quotedMessageId: params.quotedMessageId ?? null,
         createdAt: now,
       },
       {
@@ -487,9 +605,24 @@ export async function upsertUserChatExchange(params: {
         model: params.model,
         latencyMs: params.latencyMs,
         tokensUsed: params.tokensUsed,
+        followUpsJson:
+          params.followUps && params.followUps.length > 0
+            ? params.followUps
+            : null,
+        extractedJson: params.extractedJson ?? null,
+        traceStepsJson:
+          params.traceSteps && params.traceSteps.length > 0
+            ? params.traceSteps
+            : null,
         createdAt: new Date(now.getTime() + 10),
       },
     ]);
+
+    const [updatedSession] = await db
+      .select()
+      .from(chatSessions)
+      .where(eq(chatSessions.id, params.sessionId))
+      .limit(1);
 
     const sessionMessages = await db
       .select()
@@ -497,21 +630,24 @@ export async function upsertUserChatExchange(params: {
       .where(eq(chatMessages.sessionId, params.sessionId))
       .orderBy(asc(chatMessages.createdAt));
 
+    if (updatedSession) {
+      return mapChatSessionRow(
+        updatedSession,
+        sessionMessages.map(mapChatMessageRow)
+      );
+    }
+
     return {
       id: params.sessionId,
       title: existing[0]?.title ?? cleanTitle,
       language: params.language,
       modelId: params.modelId,
       channel: existing[0]?.channel || channel,
-      messages: sessionMessages.map((msg) => ({
-        id: msg.id,
-        role: msg.role === "assistant" ? "assistant" : "user",
-        content: msg.content,
-        language: msg.language,
-        model: msg.model ?? undefined,
-        latencyMs: msg.latencyMs ?? undefined,
-        createdAt: msg.createdAt.toISOString(),
-      })),
+      mode: resolvedMode,
+      compactedSummary: nextCompactedSummary ?? undefined,
+      compactedTurnCount: nextCompactedTurnCount,
+      workspaceFiles: nextWorkspaceFiles,
+      messages: sessionMessages.map(mapChatMessageRow),
       updatedAt: now.toISOString(),
     };
   } catch (error) {
@@ -538,6 +674,219 @@ export async function deleteUserChatSession(
   } catch (error) {
     console.error("Failed to delete chat session:", error);
     throw new Error("Unable to delete conversation.", { cause: error });
+  }
+}
+
+export async function renameUserChatSession(params: {
+  sessionId: string;
+  userUid: string;
+  title?: string;
+  mode?: "work" | "chat";
+}): Promise<ChatSessionDTO | null> {
+  try {
+    const updates: Partial<typeof chatSessions.$inferInsert> = {
+      updatedAt: new Date(),
+    };
+    if (typeof params.title === "string" && params.title.trim()) {
+      updates.title = params.title.trim().slice(0, 80);
+    }
+    if (params.mode === "work" || params.mode === "chat") {
+      updates.mode = params.mode;
+    }
+    const updated = await db
+      .update(chatSessions)
+      .set(updates)
+      .where(
+        and(
+          eq(chatSessions.id, params.sessionId),
+          eq(chatSessions.userUid, params.userUid)
+        )
+      )
+      .returning();
+    if (!updated[0]) return null;
+    const msgs = await db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.sessionId, params.sessionId))
+      .orderBy(asc(chatMessages.createdAt));
+    return mapChatSessionRow(updated[0], msgs.map(mapChatMessageRow));
+  } catch (error) {
+    console.error("Failed to rename chat session:", error);
+    throw new Error("Unable to update conversation.", { cause: error });
+  }
+}
+
+export async function forkUserChatSession(params: {
+  sourceSessionId: string;
+  upToMessageId?: string;
+  userUid: string;
+  customTitle?: string;
+}): Promise<ChatSessionDTO | null> {
+  try {
+    const [sourceSession] = await db
+      .select()
+      .from(chatSessions)
+      .where(
+        and(
+          eq(chatSessions.id, params.sourceSessionId),
+          eq(chatSessions.userUid, params.userUid)
+        )
+      )
+      .limit(1);
+    if (!sourceSession) return null;
+
+    const allMsgs = await db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.sessionId, sourceSession.id))
+      .orderBy(asc(chatMessages.createdAt));
+
+    let sliceEnd = allMsgs.length;
+    if (params.upToMessageId) {
+      const idx = allMsgs.findIndex((m) => m.id === params.upToMessageId);
+      if (idx !== -1) {
+        sliceEnd = idx + 1;
+      }
+    }
+    const copiedMsgs = allMsgs.slice(0, sliceEnd);
+    const now = new Date();
+    const newSessionId = `sess-${crypto.randomUUID().slice(0, 12)}`;
+    const baseTitle = (params.customTitle || "").trim() || sourceSession.title;
+    const branchTitle = baseTitle.includes("(branch)")
+      ? baseTitle.slice(0, 80)
+      : `${baseTitle.slice(0, 68)} (branch)`;
+
+    await db.insert(chatSessions).values({
+      id: newSessionId,
+      userUid: params.userUid,
+      title: branchTitle,
+      language: sourceSession.language,
+      modelId: sourceSession.modelId,
+      channel: sourceSession.channel,
+      mode: sourceSession.mode,
+      compactedSummary: sourceSession.compactedSummary,
+      compactedTurnCount: sourceSession.compactedTurnCount,
+      workspaceFilesJson: sourceSession.workspaceFilesJson,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    if (copiedMsgs.length > 0) {
+      await db.insert(chatMessages).values(
+        copiedMsgs.map((m, idx) => ({
+          id: `${m.role === "user" ? "u" : "a"}-${crypto.randomUUID()}`,
+          sessionId: newSessionId,
+          role: m.role,
+          content: m.content,
+          language: m.language,
+          model: m.model,
+          latencyMs: m.latencyMs,
+          tokensUsed: m.tokensUsed,
+          feedback: m.feedback,
+          followUpsJson: m.followUpsJson,
+          extractedJson: m.extractedJson,
+          traceStepsJson: m.traceStepsJson,
+          attachmentsJson: m.attachmentsJson,
+          quotedMessageId: m.quotedMessageId,
+          createdAt: new Date(now.getTime() + idx * 10),
+        }))
+      );
+    }
+
+    const [createdSession] = await db
+      .select()
+      .from(chatSessions)
+      .where(eq(chatSessions.id, newSessionId))
+      .limit(1);
+    const createdMessages = await db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.sessionId, newSessionId))
+      .orderBy(asc(chatMessages.createdAt));
+
+    return createdSession
+      ? mapChatSessionRow(
+          createdSession,
+          createdMessages.map(mapChatMessageRow)
+        )
+      : null;
+  } catch (error) {
+    console.error("Failed to fork chat session:", error);
+    throw new Error("Unable to branch conversation.", { cause: error });
+  }
+}
+
+export async function truncateUserSessionFromMessage(params: {
+  sessionId: string;
+  fromMessageId: string;
+  userUid: string;
+}): Promise<boolean> {
+  try {
+    const [sess] = await db
+      .select()
+      .from(chatSessions)
+      .where(
+        and(
+          eq(chatSessions.id, params.sessionId),
+          eq(chatSessions.userUid, params.userUid)
+        )
+      )
+      .limit(1);
+    if (!sess) return false;
+
+    const msgs = await db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.sessionId, params.sessionId))
+      .orderBy(asc(chatMessages.createdAt));
+    const idx = msgs.findIndex((m) => m.id === params.fromMessageId);
+    if (idx === -1) return false;
+
+    const toDeleteIds = msgs.slice(idx).map((m) => m.id);
+    if (toDeleteIds.length > 0) {
+      await db
+        .delete(chatMessages)
+        .where(inArray(chatMessages.id, toDeleteIds));
+    }
+    return true;
+  } catch (error) {
+    console.error("Failed to truncate chat session:", error);
+    throw new Error("Unable to edit conversation history.", { cause: error });
+  }
+}
+
+export async function setUserMessageFeedback(params: {
+  messageId: string;
+  userUid: string;
+  feedback: "up" | "down" | null;
+  note?: string;
+}): Promise<boolean> {
+  try {
+    const [row] = await db
+      .select({
+        id: chatMessages.id,
+        ownerUid: chatSessions.userUid,
+      })
+      .from(chatMessages)
+      .innerJoin(chatSessions, eq(chatMessages.sessionId, chatSessions.id))
+      .where(eq(chatMessages.id, params.messageId))
+      .limit(1);
+    if (!row || row.ownerUid !== params.userUid) {
+      return false;
+    }
+
+    await db
+      .update(chatMessages)
+      .set({
+        feedback: params.feedback,
+        feedbackNote:
+          typeof params.note === "string" ? params.note.trim().slice(0, 400) : null,
+      })
+      .where(eq(chatMessages.id, params.messageId));
+    return true;
+  } catch (error) {
+    console.error("Failed to save message feedback:", error);
+    throw new Error("Unable to save feedback.", { cause: error });
   }
 }
 
@@ -1759,6 +2108,7 @@ export async function listAdminLanguageContributions(statusFilter?: string) {
       status: languageContributions.status,
       reviewedBy: languageContributions.reviewedBy,
       reviewedAt: languageContributions.reviewedAt,
+      expertSignedBy: languageContributions.expertSignedBy,
       createdAt: languageContributions.createdAt,
       contributorEmail: users.email,
       contributorName: users.displayName,
@@ -2367,7 +2717,7 @@ export async function getWhatsappLinkByUserUid(userUid: string) {
 }
 
 // =========================================================================
-// Knowledge Bases (Workspace RAG) — Strictly Ownership-Scoped
+// Knowledge Bases (Workspace RAG): Strictly Ownership-Scoped
 // =========================================================================
 
 function extractChunkKeywords(text: string): string {
@@ -3137,11 +3487,8 @@ export async function getVerifiedDialectExamples(input: {
   limit?: number;
 }): Promise<VerifiedDialectExample[]> {
   const normalizedLang = (input.language || "Auto").trim();
-  const targetLanguages =
-    normalizedLang.toLowerCase() === "auto" ||
-    normalizedLang.toLowerCase() === "code-switched"
-      ? ["Pular", "Susu", "Maninka", "Krio", "Code-Switched"]
-      : [normalizedLang, "Code-Switched"];
+  const fulaVariant = resolveFulaVariantFromLabel(normalizedLang);
+  const targetLanguages = getDbMatchValuesForLanguage(normalizedLang);
 
   const rows = await db
     .select({
@@ -3183,9 +3530,13 @@ export async function getVerifiedDialectExamples(input: {
     score += Math.min(4, row.upvotesCount);
     if (
       normalizedLang.toLowerCase() !== "auto" &&
-      row.language.toLowerCase() === normalizedLang.toLowerCase()
+      (row.language.toLowerCase() === normalizedLang.toLowerCase() ||
+        (fulaVariant &&
+          fulaVariant.dbMatchValues.some(
+            (v) => v.toLowerCase() === row.language.toLowerCase()
+          )))
     ) {
-      score += 3;
+      score += 4;
     }
     for (const term of terms) {
       if (haystack.includes(term)) score += 3;
@@ -3620,30 +3971,30 @@ export const ORANGE_MONEY_PACKS: Record<
 > = {
   starter_gnf: {
     id: "starter_gnf",
-    name: "Starter Token Pack",
+    name: "30-Day Sponsor-Free Pass",
     amountGnf: 25_000,
     usdApprox: "~$3",
     tokensCredit: 1_000_000,
     grantsGrowthPlan: false,
-    summary: "1M additional tokens for Wuuri chat, Adlam/N'Ko, and Document Vision",
+    summary: "Removes all text sponsor cards across Wuuri with instant response priority",
   },
   pro_gnf: {
     id: "pro_gnf",
-    name: "Pro Voice & Dubbing Pack",
+    name: "Pro Sponsor-Free & Doc Pass",
     amountGnf: 75_000,
     usdApprox: "~$8.50",
     tokensCredit: 3_500_000,
     grantsGrowthPlan: false,
-    summary: "3.5M additional tokens including Voice Mode and Audio Studio",
+    summary: "Sponsor-free workspace + high volume document parsing and voice notes",
   },
   growth_gnf: {
     id: "growth_gnf",
-    name: "Growth API & Token Pack",
+    name: "Team API & Sponsor-Free Pass",
     amountGnf: 250_000,
     usdApprox: "~$29",
     tokensCredit: 5_000_000,
     grantsGrowthPlan: true,
-    summary: "5M additional tokens + Growth API tier with strict zero retention",
+    summary: "Full sponsor-free access + Team API keys with strict zero retention",
   },
 };
 

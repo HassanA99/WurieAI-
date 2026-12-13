@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { cn } from "@/src/lib/utils";
 
 /**
- * Architectural gateway arch frame in crisp Sovereign Royal Blue and Slate.
+ * Architectural gateway arch frame in crisp Royal Blue and Slate.
  */
 export function GatewayPortalAura({
   variant = "cobalt",

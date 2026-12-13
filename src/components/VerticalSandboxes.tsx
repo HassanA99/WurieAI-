@@ -27,7 +27,7 @@ const OPS_PRESETS = [
     id: "haul-truck",
     label: "Haul Truck Pre-Shift Check",
     mode: "HSE Safety Checklist",
-    text: `SHIFT HANDOVER — PIT SECTOR NORTH-4 | ASSET: KOMATSU HD785 (#HT-408)
+    text: `SHIFT HANDOVER - PIT SECTOR NORTH-4 | ASSET: KOMATSU HD785 (#HT-408)
 Engine hours: 18,410 h | Operator voice note (FR/Pular):
 "Fuite hydraulique légère au niveau du raccord B du circuit de benne. Pression mesurée à 185 bar (normale 210 bar). Pneu arrière droit usure à 85%. Freins de service OK mais alarme température essieu déclenchée à 112°C en montée rampe 3."
 Action demandée: Vérifier consignation LOTO et autorisation de roulage.`,
@@ -36,7 +36,7 @@ Action demandée: Vérifier consignation LOTO et autorisation de roulage.`,
     id: "berth-manifest",
     label: "Berth 3 Trilingual Manifest",
     mode: "Customs Clearance Audit",
-    text: `MARITIME TERMINAL BERTH 3 — MANIFESTE / 货物舱单
+    text: `MARITIME TERMINAL BERTH 3 - MANIFESTE / 货物舱单
 Vessel: MV AURORA BULK (IMO 9741205) | Consignee: Meridian Port Ops
 Item A: 24x Heavy Conveyor Rollers (输送机托辊) | HS Code: 8431.39.00 | Gross: 9,200 kg | CIF: 64,500 USD
 Item B: 8x Diesel Particulate Filters | HS Code: 8421.39.85 | Gross: 1,140 kg | Missing Certificate of Origin
@@ -46,7 +46,7 @@ Customs Flag: Hold Item B pending compliance document.`,
     id: "conveyor-loto",
     label: "Conveyor Drive LOTO Alert",
     mode: "HSE Safety Checklist",
-    text: `CONVEYOR CORRIDOR B4 — BELT SPLICE & MOTOR VIBRATION LOG
+    text: `CONVEYOR CORRIDOR B4 - BELT SPLICE & MOTOR VIBRATION LOG
 Drive motor M2 vibration RMS: 11.4 mm/s (trip threshold 8.0 mm/s). Guard panel #G4 unlatched during night shift inspection. Conveyor belt tracking drift +45 mm left near idler station 12. Recommend immediate Lockout-Tagout before splice repair.`,
   },
 ];
@@ -56,7 +56,7 @@ const MED_PRESETS = [
     id: "pediatric-fever",
     label: "Malaria & Fever Triage (FR/Pular)",
     outputLang: "French",
-    text: `Consultation triage clinique — Patient M.B., 7 ans, poids 22 kg.
+    text: `Consultation triage clinique - Patient M.B., 7 ans, poids 22 kg.
 Symptômes rapportés en Pular & Français : "Ɓiɗɗo oo ina jogii nguleeki gila balɗe ɗiɗi, omo tuuta hannde subaka." Fièvre persistante 39.4°C depuis 48h, deux épisodes de vomissements ce matin, fatigue marquée, pas de convulsions ni raideur de nuque.
 Constantes: Temp 39.4°C, FC 118 bpm, FR 26/min, SpO2 97%, TDR Paludisme (RDT): POSITIF (+). Hydratation modérée.`,
   },
@@ -64,7 +64,7 @@ Constantes: Temp 39.4°C, FC 118 bpm, FR 26/min, SpO2 97%, TDR Paludisme (RDT): 
     id: "maternal-bp",
     label: "Maternal Hypertension Screen",
     outputLang: "Bilingual (French + English)",
-    text: `Antenatal clinic visit — Patient F.K., 29 years old, 32 weeks gestation (G2P1).
+    text: `Antenatal clinic visit - Patient F.K., 29 years old, 32 weeks gestation (G2P1).
 Chief complaint: Intermittent frontal headache and mild pedal edema over 3 days. Fetal movements normal.
 Vitals: BP 148/94 mmHg (repeat 146/92 mmHg after 15 min rest), HR 86 bpm, Temp 36.8°C, Urine dipstick protein: +1. Evaluate pre-eclampsia escalation protocol.`,
   },
@@ -72,7 +72,7 @@ Vitals: BP 148/94 mmHg (repeat 146/92 mmHg after 15 min rest), HR 86 bpm, Temp 3
     id: "respiratory",
     label: "Acute Respiratory Triage",
     outputLang: "English",
-    text: `Outpatient respiratory encounter — Patient A.S., 54-year-old site technician.
+    text: `Outpatient respiratory encounter - Patient A.S., 54-year-old site technician.
 History: 5 days productive cough, low-grade fever 37.9°C, mild exertional dyspnea. Non-smoker, no TB contact reported.
 Vitals: SpO2 93% on room air, RR 24/min, HR 96 bpm, BP 128/80 mmHg. Crackles heard at right lower base.`,
   },
@@ -935,10 +935,10 @@ Return JSON with keys:
                   <div className="space-y-2.5">
                     {(
                       [
-                        ["S — Subjective", soap.subjective],
-                        ["O — Objective", soap.objective],
-                        ["A — Assessment", soap.assessment],
-                        ["P — Plan", soap.plan],
+                        ["S: Subjective", soap.subjective],
+                        ["O: Objective", soap.objective],
+                        ["A: Assessment", soap.assessment],
+                        ["P: Plan", soap.plan],
                       ] as Array<[string, unknown]>
                     ).map(([label, val]) =>
                       val ? (
@@ -972,7 +972,7 @@ Return JSON with keys:
 
                   <p className="flex items-center gap-1.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-400">
                     <Check className="h-3.5 w-3.5" />
-                    Decision-support draft — licensed clinician verification required before prescribing.
+                    Decision-support draft: licensed clinician verification required before prescribing.
                   </p>
                 </div>
               ) : null}

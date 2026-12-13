@@ -52,13 +52,13 @@ export function AppsPage({ onOpenPilot }: AppsPageProps) {
       <section className="border-b border-[#E3E6EE] dark:border-white/10">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
           <p className="text-xs font-medium text-[#2836D8] dark:text-[#5B76FF]">
-            Field Applications · WurieApps
+            Applications · WurieApps
           </p>
           <h1 className="mt-3 max-w-3xl text-balance font-display text-3xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-5xl">
-            Operational software built for clinics, ports, rails, and farms.
+            Start with Wuuri for everyday work, or pick a focused tool.
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#4E5668] dark:text-[#9CA5B8] sm:text-lg">
-            From Wuuri, our multilingual speech-and-script assistant, to dedicated workflows for mineral logistics, clinical triage, watershed audits, and dubbing.
+            From Wuuri, our free general agent for writing, code, files, and voice, to dedicated tools for clinic charts, logistics, land audits, and audio dubbing.
           </p>
 
           <div

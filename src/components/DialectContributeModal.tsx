@@ -1,8 +1,10 @@
 import * as React from "react";
 import {
   CheckCircle2,
+  Loader2,
   LogIn,
   Mic,
+  Sparkles,
   Square,
   Trash2,
   X,
@@ -10,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/src/components/ui/button";
 import { useAuth } from "@/src/contexts/AuthContext";
+import { useLanguage } from "@/src/contexts/LanguageContext";
 import {
   CommunityCoveragePane,
   CommunityPeerReviewPane,
@@ -18,7 +21,7 @@ import {
 import { cn } from "@/src/lib/utils";
 
 const CONTRIB_LANGUAGES = [
-  "Pular",
+  "Standard Fula",
   "Susu",
   "Maninka",
   "Krio",
@@ -26,6 +29,27 @@ const CONTRIB_LANGUAGES = [
   "English",
   "Code-Switched",
 ] as const;
+
+const LEGACY_FULA_SET = new Set([
+  "fula",
+  "pular",
+  "pulaar",
+  "fulfulde",
+  "pular (guinea)",
+  "pulaar (senegal)",
+  "fulfulde (mali / burkina)",
+  "fulfulde (nigeria / cameroon)",
+  "standard fula",
+]);
+
+function normalizeContribLang(raw?: string): string {
+  const val = (raw || "").trim();
+  if (LEGACY_FULA_SET.has(val.toLowerCase())) return "Standard Fula";
+  if (val && CONTRIB_LANGUAGES.includes(val as (typeof CONTRIB_LANGUAGES)[number])) {
+    return val;
+  }
+  return "Standard Fula";
+}
 
 export interface DialectContributionResponse {
   tokensAwarded: number;
@@ -49,18 +73,15 @@ interface DialectContributeModalProps {
 export function DialectContributeModal({
   open,
   onClose,
-  initialLanguage = "Pular",
+  initialLanguage = "Standard Fula",
   initialSourceText = "",
   initialCorrectedText = "",
   onSuccess,
 }: DialectContributeModalProps) {
   const { user, signingIn, signInWithGoogle, getFreshToken } = useAuth();
+  const { t } = useLanguage();
   const [language, setLanguage] = React.useState<string>(() =>
-    CONTRIB_LANGUAGES.includes(
-      initialLanguage as (typeof CONTRIB_LANGUAGES)[number]
-    )
-      ? initialLanguage
-      : "Pular"
+    normalizeContribLang(initialLanguage)
   );
   const [sourceText, setSourceText] = React.useState(initialSourceText);
   const [correctedText, setCorrectedText] = React.useState(initialCorrectedText);
@@ -78,10 +99,21 @@ export function DialectContributeModal({
     capped: boolean;
   } | null>(null);
   const [modalTab, setModalTab] = React.useState<
-    "submit" | "review" | "coverage"
-  >("submit");
+    "test" | "submit" | "review" | "coverage"
+  >("test");
   const [coverageSummary, setCoverageSummary] =
     React.useState<CoverageSummaryData | null>(null);
+
+  // Standard Fula Studio tester state
+  const [testInput, setTestInput] = React.useState(initialSourceText || "");
+  const [testingFula, setTestingFula] = React.useState(false);
+  const [testResult, setTestResult] = React.useState<{
+    latin: string;
+    adlam: string;
+    orthographyNotes: string[];
+    glossaryMatchesUsed: number;
+    latencyMs: number;
+  } | null>(null);
 
   const recorderRef = React.useRef<MediaRecorder | null>(null);
   const chunksRef = React.useRef<Blob[]>([]);
@@ -89,15 +121,15 @@ export function DialectContributeModal({
 
   React.useEffect(() => {
     if (!open) return;
-    setLanguage(
-      CONTRIB_LANGUAGES.includes(
-        initialLanguage as (typeof CONTRIB_LANGUAGES)[number]
-      )
-        ? initialLanguage
-        : "Pular"
-    );
+    setLanguage(normalizeContribLang(initialLanguage));
     setSourceText(initialSourceText);
     setCorrectedText(initialCorrectedText);
+    if (initialSourceText) {
+      setTestInput(initialSourceText);
+      setModalTab("submit");
+    } else {
+      setModalTab("test");
+    }
     setContextNotes("");
     setEarnedBanner(null);
   }, [open, initialLanguage, initialSourceText, initialCorrectedText]);
@@ -255,65 +287,201 @@ export function DialectContributeModal({
     }
   };
 
+  const handleRunFulaTest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = testInput.trim();
+    if (clean.length < 2) {
+      toast.error(
+        t(
+          "Enter at least 2 characters to test.",
+          "Entrez au moins 2 caractères."
+        )
+      );
+      return;
+    }
+    setTestingFula(true);
+    try {
+      const res = await fetch("/api/studio/fula-test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceText: clean }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Standard Fula test failed.");
+      setTestResult(data.result);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to run Standard Fula check."
+      );
+    } finally {
+      setTestingFula(false);
+    }
+  };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Speak & Earn Credits"
+      aria-label={t("Standard Fula Studio", "Studio Fula standard")}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border border-[#CDD3E0] dark:border-white/12 bg-[#FFFFFF] dark:bg-[#11131A] p-6 shadow-2xl"
+        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[#CDD3E0] dark:border-white/12 bg-[#FFFFFF] dark:bg-[#11131A] p-6 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-[#E3E6EE] dark:border-white/10 pb-4">
           <div>
             <p className="text-[11px] font-medium text-[#2836D8] dark:text-[#5B76FF]">
-              Community Language Program
+              {t("Standard Fula Studio · Pan-African Orthography", "Studio Fula standard · Orthographe harmonisée")}
             </p>
             <h2 className="mt-0.5 font-display text-xl font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
-              Speak &amp; Earn Credits
+              {t("Test, Improve & Earn Credits", "Tester, corriger et gagner des crédits")}
             </h2>
             <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
-              Share natural phrasing and voice clips to strengthen local language accuracy.
+              {t(
+                "Compare Latin (ɓ ɗ ƴ ŋ) and Adlam (𞤀𞤣𞤤𞤢𞤥) side by side, submit natural phrasings, and verify peer clips.",
+                "Comparez Latin (ɓ ɗ ƴ ŋ) et Adlam (𞤀𞤣𞤤𞤢𞤥) côte à côte, proposez des tournures naturelles et validez les clips."
+              )}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dialect modal"
+            aria-label="Close Standard Fula Studio"
             className="rounded-lg p-1.5 text-[#6B7280] hover:bg-[#F3F4F8] dark:hover:bg-white/10 hover:text-[#0F1420] dark:hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#F3F4F8]/70 dark:bg-white/5 p-1">
+        <div className="mt-4 grid grid-cols-4 gap-1 rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#F3F4F8]/70 dark:bg-white/5 p-1">
           {(
             [
-              { id: "submit", label: "Submit Phrase" },
-              { id: "review", label: "Peer Review" },
-              { id: "coverage", label: "Coverage Tracker" },
+              { id: "test", label: t("Test & Compare", "Tester") },
+              { id: "submit", label: t("Submit Phrase", "Contribuer") },
+              { id: "review", label: t("Peer Review", "Relecture") },
+              { id: "coverage", label: t("Coverage", "Couverture") },
             ] as const
-          ).map((t) => (
+          ).map((tItem) => (
             <button
-              key={t.id}
+              key={tItem.id}
               type="button"
-              onClick={() => setModalTab(t.id)}
+              onClick={() => setModalTab(tItem.id)}
               className={cn(
                 "rounded-lg py-1.5 text-xs font-medium transition-colors cursor-pointer",
-                modalTab === t.id
+                modalTab === tItem.id
                   ? "bg-white dark:bg-[#090A0E] text-[#0F1420] dark:text-[#F4F6FA] shadow-xs"
                   : "text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] dark:hover:text-white"
               )}
             >
-              {t.label}
+              {tItem.label}
             </button>
           ))}
         </div>
 
-        {modalTab === "review" ? (
+        {modalTab === "test" ? (
+          <div className="mt-5 space-y-4">
+            <form onSubmit={handleRunFulaTest} className="space-y-3">
+              <label className="block text-xs font-medium text-[#4E5668] dark:text-[#9CA5B8]">
+                {t(
+                  "Enter an English or French phrase to render in Standard Fula",
+                  "Saisissez une phrase en français ou anglais à traduire en Fula standard"
+                )}
+              </label>
+              <textarea
+                rows={3}
+                value={testInput}
+                onChange={(e) => setTestInput(e.target.value)}
+                placeholder={t(
+                  "e.g., Welcome to our clinic. Please show your registration card at the desk.",
+                  "Ex: Bienvenue au centre de santé. Présentez votre carte à l'accueil."
+                )}
+                className="w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-[#090A0E] p-3 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] focus:outline-none"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-[#6B7280] dark:text-[#7B8498]">
+                  {t(
+                    "Uses unified Standard Fula orthography (ɓ ɗ ƴ ŋ) + Adlam",
+                    "Utilise l'orthographe unifiée Fula (ɓ ɗ ƴ ŋ) + Adlam"
+                  )}
+                </span>
+                <Button type="submit" variant="accent" size="sm" disabled={testingFula}>
+                  {testingFula ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>{t("Rendering...", "Génération...")}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>{t("Compare Latin & Adlam", "Comparer Latin & Adlam")}</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+            </form>
+
+            {testResult && (
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#090A0E] p-3.5">
+                    <p className="text-[11px] font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                      Standard Fula · Latin (ɓ ɗ ƴ ŋ)
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-[#0F1420] dark:text-[#F4F6FA]">
+                      {testResult.latin}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#E3E6EE] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#090A0E] p-3.5">
+                    <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                      Adlam · 𞤀𞤣𞤤𞤢𞤥
+                    </p>
+                    <p
+                      dir="rtl"
+                      className="mt-2 font-adlam text-base leading-relaxed text-[#0F1420] dark:text-[#F4F6FA]"
+                    >
+                      {testResult.adlam}
+                    </p>
+                  </div>
+                </div>
+
+                {testResult.orthographyNotes.length > 0 && (
+                  <div className="rounded-xl border border-[#E3E6EE] dark:border-white/10 p-3 text-xs text-[#4E5668] dark:text-[#9CA5B8] space-y-1">
+                    <p className="font-semibold text-[#0F1420] dark:text-[#F4F6FA]">
+                      {t("Orthography & Harmony Notes", "Notes orthographiques")}
+                    </p>
+                    {testResult.orthographyNotes.map((n, idx) => (
+                      <p key={idx}>· {n}</p>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between text-[11px] text-[#6B7280]">
+                  <span className="font-mono tabular-nums">
+                    {testResult.latencyMs} ms · {testResult.glossaryMatchesUsed}{" "}
+                    {t("verified examples matched", "exemples vérifiés utilisés")}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLanguage("Standard Fula");
+                      setSourceText(testInput.trim());
+                      setCorrectedText(testResult.latin);
+                      setModalTab("submit");
+                    }}
+                    className="font-semibold text-[#2836D8] dark:text-[#5B76FF] hover:underline cursor-pointer"
+                  >
+                    {t(
+                      "Use in Submit Phrase →",
+                      "Améliorer & soumettre (+2 500) →"
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : modalTab === "review" ? (
           <CommunityPeerReviewPane
             onReviewed={() => {
               void loadCoverageSummary();
@@ -447,7 +615,7 @@ export function DialectContributeModal({
                 maxLength={400}
                 value={contextNotes}
                 onChange={(e) => setContextNotes(e.target.value)}
-                placeholder="e.g., Fouta Djallon respectful greeting"
+                placeholder="e.g., Respectful morning greeting"
                 className="mt-1.5 w-full rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-white dark:bg-[#090A0E] px-3 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
               />
             </div>

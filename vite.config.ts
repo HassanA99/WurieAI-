@@ -22,10 +22,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'WurieAI — Wuuri Field AI',
+          name: 'Wuuri by WurieAI',
           short_name: 'Wuuri',
           description:
-            'Sovereign multilingual voice, vision, and multi-agent AI built for reliable field and enterprise workflows.',
+            'Free general-purpose AI assistant for multi-step work, writing, coding, receipts, and voice notes.',
           theme_color: '#45148E',
           background_color: '#09090D',
           display: 'standalone',

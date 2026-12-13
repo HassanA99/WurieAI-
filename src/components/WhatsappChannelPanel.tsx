@@ -711,7 +711,7 @@ export function WhatsappChannelPanel() {
                           </span>
                         </td>
                         <td className="py-2 pr-3 text-right font-mono text-[11px] text-[#4E5668] dark:text-[#9CA5B8] tabular-nums">
-                          {ev.latencyMs ? `${ev.latencyMs} ms` : "—"}
+                          {ev.latencyMs ? `${ev.latencyMs} ms` : "-"}
                         </td>
                         <td className="py-2 text-right font-mono text-[11px] text-[#6B7280] dark:text-[#7B8498] tabular-nums">
                           {new Date(ev.createdAt).toLocaleTimeString([], {

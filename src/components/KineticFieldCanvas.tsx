@@ -1,7 +1,7 @@
 import * as React from "react";
 
 /**
- * Crisp 60fps acoustic harmonic contour canvas in Sovereign Royal Blue and Slate.
+ * Crisp 60fps acoustic harmonic contour canvas in Royal Blue and Slate.
  * Zero decorative particles or dots; responds smoothly to pointer position.
  */
 export function KineticFieldCanvas() {

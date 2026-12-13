@@ -22,10 +22,10 @@ export function ModelsPage({ onOpenPilot }: ModelsPageProps) {
             Model Families · WurieCore
           </p>
           <h1 className="mt-3 max-w-3xl text-balance font-display text-3xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-5xl">
-            Weights engineered for tonal speech, native scripts, and field custody.
+            Models built for everyday tasks, noisy voice, and offline laptops.
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#4E5668] dark:text-[#9CA5B8] sm:text-lg">
-            Each family is trained and evaluated in-house—so speech models hold accuracy in 88 dB pit noise, Adlam and N&apos;Ko scripts stay crisp, and quantized checkpoints run offline.
+            Each family is tuned and tested directly, so speech stays legible in loud rooms, Adlam and N&apos;Ko scripts render cleanly, and compact weights run without Wi-Fi.
           </p>
           <div className="mt-6">
             <Link

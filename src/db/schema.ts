@@ -23,6 +23,12 @@ export const users = pgTable("users", {
   bonusQuotaTokens: integer("bonus_quota_tokens").notNull().default(0),
   paidTokensBalance: integer("paid_tokens_balance").notNull().default(0),
   legacyAdFree: boolean("legacy_ad_free").notNull().default(false),
+  uiLanguage: text("ui_language").notNull().default("en"),
+  defaultCountry: text("default_country").notNull().default("All"),
+  defaultChatLanguage: text("default_chat_language").notNull().default("Auto"),
+  defaultScript: text("default_script").notNull().default("Latin"),
+  voiceRepliesEnabled: boolean("voice_replies_enabled").notNull().default(false),
+  isDialectExpert: boolean("is_dialect_expert").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -38,6 +44,17 @@ export const chatSessions = pgTable(
     language: text("language").notNull().default("Auto"),
     modelId: text("model_id").notNull().default("wurie-llm-70b"),
     channel: text("channel").notNull().default("web"),
+    mode: text("mode").notNull().default("chat"),
+    compactedSummary: text("compacted_summary"),
+    compactedTurnCount: integer("compacted_turn_count").notNull().default(0),
+    workspaceFilesJson: jsonb("workspace_files_json").$type<
+      Array<{
+        name: string;
+        mimeType: string;
+        extractedJson?: Record<string, unknown> | null;
+        addedAt: string;
+      }>
+    >(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -59,6 +76,23 @@ export const chatMessages = pgTable(
     model: text("model"),
     latencyMs: integer("latency_ms"),
     tokensUsed: integer("tokens_used"),
+    feedback: text("feedback"),
+    feedbackNote: text("feedback_note"),
+    followUpsJson: jsonb("follow_ups_json").$type<string[]>(),
+    extractedJson: jsonb("extracted_json").$type<Record<string, unknown> | null>(),
+    traceStepsJson: jsonb("trace_steps_json").$type<
+      Array<{
+        agent: string;
+        role: string;
+        status: "completed" | "skipped" | "failed";
+        summary: string;
+        latencyMs: number;
+      }>
+    >(),
+    attachmentsJson: jsonb("attachments_json").$type<
+      Array<{ name: string; mimeType: string }>
+    >(),
+    quotedMessageId: text("quoted_message_id"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
@@ -207,6 +241,7 @@ export const languageContributions = pgTable(
     upvotesCount: integer("upvotes_count").notNull().default(0),
     flagsCount: integer("flags_count").notNull().default(0),
     reviewedBy: text("reviewed_by"),
+    expertSignedBy: text("expert_signed_by"),
     reviewedAt: timestamp("reviewed_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
@@ -533,6 +568,165 @@ export const paymentOrders = pgTable(
   (table) => [
     index("payment_orders_user_created_idx").on(table.userUid, table.createdAt),
     index("payment_orders_status_created_idx").on(table.status, table.createdAt),
+  ]
+);
+
+export const localTruthEntries = pgTable(
+  "local_truth_entries",
+  {
+    id: text("id").primaryKey(),
+    country: text("country").notNull(),
+    category: text("category").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    metricsJson: jsonb("metrics_json")
+      .$type<Array<{ label: string; value: string }>>()
+      .notNull()
+      .default([]),
+    sourceName: text("source_name").notNull(),
+    sourceUrl: text("source_url").notNull().default(""),
+    effectiveDate: text("effective_date").notNull(),
+    verificationTier: text("verification_tier").notNull().default("curated"),
+    status: text("status").notNull().default("published"),
+    createdByEmail: text("created_by_email"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("local_truth_country_cat_idx").on(
+      table.country,
+      table.category,
+      table.status
+    ),
+  ]
+);
+
+export const truthUpdateProposals = pgTable(
+  "truth_update_proposals",
+  {
+    id: text("id").primaryKey(),
+    entryId: text("entry_id").references(() => localTruthEntries.id, {
+      onDelete: "set null",
+    }),
+    country: text("country").notNull(),
+    category: text("category").notNull(),
+    title: text("title").notNull(),
+    proposedSummary: text("proposed_summary").notNull(),
+    proposedMetricsJson: jsonb("proposed_metrics_json")
+      .$type<Array<{ label: string; value: string }>>()
+      .notNull()
+      .default([]),
+    sourceName: text("source_name").notNull().default("Community Field Report"),
+    sourceUrl: text("source_url").notNull().default(""),
+    proposerUid: text("proposer_uid")
+      .notNull()
+      .references(() => users.uid, { onDelete: "cascade" }),
+    upvotesCount: integer("upvotes_count").notNull().default(0),
+    flagsCount: integer("flags_count").notNull().default(0),
+    expertApprovedBy: text("expert_approved_by"),
+    status: text("status").notNull().default("pending"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("truth_proposals_status_idx").on(table.status, table.createdAt),
+    index("truth_proposals_country_idx").on(table.country, table.status),
+  ]
+);
+
+export const truthProposalReviews = pgTable(
+  "truth_proposal_reviews",
+  {
+    id: text("id").primaryKey(),
+    proposalId: text("proposal_id")
+      .notNull()
+      .references(() => truthUpdateProposals.id, { onDelete: "cascade" }),
+    reviewerUid: text("reviewer_uid")
+      .notNull()
+      .references(() => users.uid, { onDelete: "cascade" }),
+    vote: text("vote").notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("truth_prop_reviews_prop_reviewer_uidx").on(
+      table.proposalId,
+      table.reviewerUid
+    ),
+  ]
+);
+
+export const vettedProfessionals = pgTable(
+  "vetted_professionals",
+  {
+    id: text("id").primaryKey(),
+    userUid: text("user_uid").references(() => users.uid, {
+      onDelete: "set null",
+    }),
+    fullName: text("full_name").notNull(),
+    headline: text("headline").notNull(),
+    specialty: text("specialty").notNull(),
+    country: text("country").notNull(),
+    city: text("city").notNull().default(""),
+    languagesJson: jsonb("languages_json")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    licenseRef: text("license_ref").notNull(),
+    consultationModel: text("consultation_model").notNull(),
+    contactEmail: text("contact_email").notNull().default(""),
+    whatsappNumber: text("whatsapp_number").notNull().default(""),
+    bio: text("bio").notNull().default(""),
+    verificationStatus: text("verification_status").notNull().default("pending"),
+    verifiedByEmail: text("verified_by_email"),
+    verifiedAt: timestamp("verified_at"),
+    completedReferrals: integer("completed_referrals").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("vetted_pros_status_country_idx").on(
+      table.verificationStatus,
+      table.country,
+      table.specialty
+    ),
+  ]
+);
+
+export const proEscalations = pgTable(
+  "pro_escalations",
+  {
+    id: text("id").primaryKey(),
+    requesterUid: text("requester_uid")
+      .notNull()
+      .references(() => users.uid, { onDelete: "cascade" }),
+    professionalId: text("professional_id").references(
+      () => vettedProfessionals.id,
+      { onDelete: "set null" }
+    ),
+    sessionId: text("session_id").notNull().default(""),
+    country: text("country").notNull(),
+    specialty: text("specialty").notNull(),
+    language: text("language").notNull().default("Standard Fula"),
+    threadSummary: text("thread_summary").notNull(),
+    extractedContextJson: jsonb("extracted_context_json").$type<Record<
+      string,
+      unknown
+    > | null>(),
+    contactChannel: text("contact_channel").notNull().default("email"),
+    contactInfo: text("contact_info").notNull().default(""),
+    status: text("status").notNull().default("submitted"),
+    proNotes: text("pro_notes").notNull().default(""),
+    reviewedByEmail: text("reviewed_by_email"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("pro_escalations_req_created_idx").on(
+      table.requesterUid,
+      table.createdAt
+    ),
+    index("pro_escalations_status_idx").on(table.status, table.createdAt),
   ]
 );
 

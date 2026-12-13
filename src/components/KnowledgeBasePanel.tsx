@@ -346,7 +346,7 @@ export function KnowledgeBasePanel({
                 maxLength={80}
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                placeholder="e.g., Conakry Port Customs SOP 2027"
+                placeholder="e.g., Standard Operating Procedures 2027"
                 className="mt-1 w-full rounded-xl border border-[#CDD3E0] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#11131A] px-3 py-2 text-xs text-[#0F1420] dark:text-[#F4F6FA] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
               />
             </div>

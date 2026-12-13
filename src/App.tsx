@@ -1,21 +1,18 @@
 import * as React from "react";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Toaster } from "sonner";
 import { Navbar } from "@/src/components/Navbar";
 import { Footer } from "@/src/components/Footer";
-import { PilotModal } from "@/src/components/PilotModal";
 import { OfflineIndicator } from "@/src/components/OfflineIndicator";
 import { AuthProvider } from "@/src/contexts/AuthContext";
+import { LanguageProvider } from "@/src/contexts/LanguageContext";
 import { HomePage } from "@/src/pages/HomePage";
-import { ModelsPage } from "@/src/pages/ModelsPage";
-import { PlatformPage } from "@/src/pages/PlatformPage";
-import { AppsPage } from "@/src/pages/AppsPage";
 import { PlaygroundPage } from "@/src/pages/PlaygroundPage";
-import { ResearchPage } from "@/src/pages/ResearchPage";
 import { AboutPage } from "@/src/pages/AboutPage";
 import { AdminPage } from "@/src/pages/AdminPage";
-import { PublicAgentPage } from "@/src/pages/PublicAgentPage";
+import { UpgradePage } from "@/src/pages/UpgradePage";
+import { SettingsPage } from "@/src/pages/SettingsPage";
 
 function ScrollHandler() {
   const { pathname, hash } = useLocation();
@@ -39,7 +36,6 @@ function AppShell() {
   const { pathname } = location;
   const isPlayground =
     pathname === "/playground" || pathname === "/wuuri" || pathname === "/chat";
-  const isPublicAgent = pathname.startsWith("/a/");
   const routeTransitionKey = isPlayground ? "wuuri" : pathname;
 
   const [theme, setTheme] = React.useState<"dark" | "light">(() => {
@@ -49,11 +45,6 @@ function AppShell() {
     }
     return "light";
   });
-
-  const [pilotOpen, setPilotOpen] = React.useState(false);
-  const [presetApp, setPresetApp] = React.useState<string | undefined>(
-    undefined
-  );
 
   React.useEffect(() => {
     const root = document.documentElement;
@@ -69,21 +60,10 @@ function AppShell() {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   };
 
-  const handleOpenPilot = (appName?: string) => {
-    setPresetApp(appName);
-    setPilotOpen(true);
-  };
-
   return (
     <div className="flex min-h-screen flex-col bg-[#FAFAFB] text-[#0F1420] dark:bg-[#090A0E] dark:text-[#F4F6FA] transition-colors duration-150">
       <ScrollHandler />
-      {!isPublicAgent && (
-        <Navbar
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          onOpenPilot={handleOpenPilot}
-        />
-      )}
+      <Navbar theme={theme} onToggleTheme={handleToggleTheme} />
 
       <main className="flex-1">
         <AnimatePresence mode="wait">
@@ -95,41 +75,27 @@ function AppShell() {
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
           >
             <Routes location={location}>
-              <Route path="/" element={<HomePage onOpenPilot={handleOpenPilot} />} />
-              <Route
-                path="/models"
-                element={<ModelsPage onOpenPilot={handleOpenPilot} />}
-              />
-              <Route
-                path="/platform"
-                element={<PlatformPage onOpenPilot={handleOpenPilot} />}
-              />
-              <Route
-                path="/apps"
-                element={<AppsPage onOpenPilot={handleOpenPilot} />}
-              />
-              <Route path="/research" element={<ResearchPage />} />
+              <Route path="/" element={<HomePage />} />
               <Route path="/wuuri" element={<PlaygroundPage />} />
               <Route path="/chat" element={<PlaygroundPage />} />
               <Route path="/playground" element={<PlaygroundPage />} />
+              <Route path="/upgrade" element={<UpgradePage />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/admin" element={<AdminPage />} />
-              <Route path="/a/:slug" element={<PublicAgentPage />} />
-              <Route path="*" element={<HomePage onOpenPilot={handleOpenPilot} />} />
+
+              {/* Graceful redirects for retired legacy paths */}
+              <Route path="/models" element={<Navigate to="/wuuri" replace />} />
+              <Route path="/apps" element={<Navigate to="/wuuri" replace />} />
+              <Route path="/research" element={<Navigate to="/about" replace />} />
+              <Route path="/platform" element={<Navigate to="/upgrade" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </motion.div>
         </AnimatePresence>
       </main>
 
-      {!isPlayground && !isPublicAgent && (
-        <Footer onOpenPilot={() => handleOpenPilot()} />
-      )}
-
-      <PilotModal
-        open={pilotOpen}
-        onClose={() => setPilotOpen(false)}
-        presetApp={presetApp}
-      />
+      {!isPlayground && <Footer />}
 
       <OfflineIndicator />
 
@@ -151,9 +117,11 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AuthProvider>
-        <BrowserRouter>
-          <AppShell />
-        </BrowserRouter>
+        <LanguageProvider>
+          <BrowserRouter>
+            <AppShell />
+          </BrowserRouter>
+        </LanguageProvider>
       </AuthProvider>
     </MotionConfig>
   );

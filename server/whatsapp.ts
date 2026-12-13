@@ -481,7 +481,7 @@ async function handleSingleWhatsappMessage(
         if (redeemed.ok) {
           await sendWhatsappTextReply(
             fromDigits,
-            "Your WhatsApp is now linked to your WurieAI account. Send text, voice notes, images, or PDFs here anytime—your conversations can also sync directly to Wuuri on the web.",
+            "Your WhatsApp is now linked to your WurieAI account. Send text, voice notes, images, or PDFs here anytime, and your conversations will sync directly with Wuuri on the web.",
             messageId
           );
           await updateWhatsappWebhookEvent(messageId, {
@@ -693,7 +693,7 @@ async function handleSingleWhatsappMessage(
       completionTokens = aiResult.completionTokens;
       replyText =
         aiResult.fullText ||
-        "I processed your message—let me know how to follow up.";
+        "I processed your message. Let me know how you'd like to follow up.";
     }
 
     await sendWhatsappTextReply(fromDigits, replyText, messageId);

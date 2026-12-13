@@ -261,7 +261,7 @@ export function verifyCinetPayHmacSignature(
 ): boolean {
   const secretKey = process.env.CINETPAY_SECRET_KEY?.trim();
   if (!secretKey) {
-    // Secret key not configured — caller must still verify via server-to-server check API
+    // Secret key not configured; caller must still verify via server-to-server check API
     return true;
   }
   if (!headerToken) return false;

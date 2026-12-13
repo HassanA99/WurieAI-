@@ -86,33 +86,33 @@ export const ARCHITECTURE_LAYERS: ArchitectureLayer[] = [
     id: "models",
     index: "01",
     tabLabel: "01. WurieModels",
-    title: "Acoustic, Script, and Vision Weights Built for Field Noise",
+    title: "Fast Models for Everyday Tasks, Files, and Spoken Notes",
     summary:
-      "Models built for tonal speech, Adlam and N'Ko orthography, low-DPI documents, and offline workstations.",
+      "Models trained to reason through multi-step tasks, read messy documents, handle multiple scripts, and run locally when connectivity drops.",
     items: [
+      {
+        name: "WurieLLM & Agent Core",
+        code: "wurie-llm-70b",
+        detail:
+          "General-purpose planning, coding, writing, and multi-script output across English, French, Pular, Susu, Maninka, Krio, Adlam (𞤀𞤣𞤤𞤢𞤥), and N'Ko (ߒߞߏ).",
+      },
       {
         name: "WurieSpeech ASR & TTS",
         code: "wurie-speech-v1",
         detail:
-          "Sub-250ms streaming speech recognition and synthesis built for Pular, Susu, Maninka, Krio, French, English, and natural mid-sentence switching.",
+          "Sub-250ms streaming voice transcription and playback built for natural accents, noisy rooms, and mid-sentence language switching.",
       },
       {
         name: "WurieDoc Vision OCR",
         code: "wurie-doc-v1",
         detail:
-          "Layout parser turning folded customs manifests, handwritten clinic charts, and stamped safety logs into typed JSON.",
+          "Layout parser turning skewed PDFs, expense receipts, supplier invoices, and handwritten forms into clean JSON.",
       },
       {
         name: "WurieEdge Quantized",
         code: "wurie-edge-3b-q4",
         detail:
-          "2B–4B quantized weights running locally on Android phones and district clinic laptops with zero cellular signal.",
-      },
-      {
-        name: "WurieLLM & Script Engine",
-        code: "wurie-llm-70b",
-        detail:
-          "Multilingual reasoning across Latin, Adlam (𞤀𞤣𞤤𞤢𞤥), and N'Ko (ߒߞߏ), aligned to maritime HS-codes, rail HSE safety, and clinical protocols.",
+          "Compact 2B to 4B models that run right on ordinary laptops and Android phones with zero internet connection.",
       },
     ],
     route: "/models",
@@ -121,70 +121,70 @@ export const ARCHITECTURE_LAYERS: ArchitectureLayer[] = [
   {
     id: "factory",
     index: "02",
-    tabLabel: "02. Token Factory",
-    title: "OpenAI-Compatible Endpoints & Sovereign Cluster Custody",
+    tabLabel: "02. Team Workflows & API",
+    title: "OpenAI-Compatible Endpoints & Zero-Retention Hosting",
     summary:
-      "Drop-in SDK routing paired with zero-retention headers, WhatsApp & SIP agents, and air-gapped site containers inside your own network.",
+      "Drop-in SDK routing paired with optional zero-retention headers, scheduled team workflows, WhatsApp sync, and private site containers.",
     items: [
       {
         name: "OpenAI-Compatible Gateway",
         code: "api.wurieai.com/v1",
         detail:
-          "Point existing Python or TypeScript SDKs to Wurie endpoints for chat, native script conversion, speech, and document JSON.",
+          "Point existing Python or TypeScript SDKs to Wurie endpoints for chat, multi-step agents, speech, script conversion, and document JSON.",
       },
       {
         name: "Wurie Work Agents",
         code: "agents.wurieai.com",
         detail:
-          "Turn spoken hotline calls, WhatsApp field voice notes, and port manifest queues into clean ERP and safety tickets.",
+          "Turn recurring reports, WhatsApp voice messages, and PDF queues into clean briefs and structured tickets.",
       },
       {
-        name: "On-Site Server Containers",
+        name: "Private Server Containers",
         code: "wurie-onprem-oci",
         detail:
-          "Signed OCI bundles running inside mining camps, hospital intranets, or ministries with zero outbound calls.",
+          "Signed OCI bundles running inside hospital networks, studios, or company servers with no outbound calls.",
       },
       {
-        name: "Terminology & Dialect Adapters",
+        name: "Terminology & Style Adapters",
         code: "lora-domain-kit",
         detail:
-          "Adapt voice recognition and extraction to fleet callsigns, clinic shorthand, and port tariffs in hours.",
+          "Adapt voice transcription and extraction to your internal catalog, technical terms, and formatting rules in hours.",
       },
     ],
     route: "/platform",
-    ctaLabel: "Explore Token Factory",
+    ctaLabel: "Explore API & Workflows",
   },
   {
     id: "apps",
     index: "03",
     tabLabel: "03. WurieApps",
-    title: "Software Used Across Clinics, Ports & Rail Lines",
+    title: "Everyday Assistance Plus Focused Tools for Real Work",
     summary:
-      "Practical tools for heavy logistics, primary care triage, watershed monitoring, and technician training.",
+      "Start with Wuuri for free daily work, or open focused tools built for clinic notes, logistics, land monitoring, and training.",
     items: [
       {
         name: "Wuuri & WurieStudio",
-        code: "Workspace · Dubbing",
+        code: "Free Agent · Dubbing",
         detail:
-          "Voice and script workspace with Adlam/N'Ko conversion and time-aligned audio dubbing for radio and health broadcasts.",
+          "Free multi-step assistant for code, writing, receipts, and voice notes, alongside time-aligned audio translation and dubbing.",
       },
       {
         name: "WurieOps",
-        code: "Mining · Rail · Port",
+        code: "Operations · Logistics",
         detail:
-          "Truck fault alerts, hands-free safety logs, and French/English/Mandarin customs manifest verification.",
+          "Equipment fault alerts, hands-free safety logs, and multilingual shipment manifest checks.",
       },
       {
         name: "WurieMed",
         code: "Clinical Intake",
         detail:
-          "Spoken consultation notes turned into SOAP charts, offline triage checklists, and local-first patient privacy.",
+          "Spoken consultation notes turned into SOAP charts, offline triage checklists, and local-first patient records.",
       },
       {
         name: "WurieTerra",
         code: "Satellite · ESG",
         detail:
-          "Satellite and drone imagery tracking river buffers, mine reclamation, and deforestation-free farm plots.",
+          "Satellite and drone imagery tracking watershed buffers, land recovery, and deforestation-free farm plots.",
       },
     ],
     route: "/apps",
@@ -194,12 +194,37 @@ export const ARCHITECTURE_LAYERS: ArchitectureLayer[] = [
 
 export const WURIE_MODELS: WurieModelFamily[] = [
   {
+    id: "wuriellm",
+    name: "WurieLLM",
+    subtitle: "General Agent Reasoning, Coding & Writing",
+    modelId: "wurie-llm-70b",
+    summary:
+      "Handles multi-step planning, debugging code, clear everyday writing, bilingual tenders, and Latin, Adlam, or N'Ko scripts.",
+    latencyLabel: "240 ms TTFT",
+    footprintLabel: "14B & 70B Dense",
+    languages: ["Auto-Detect", "Global & Regional Languages", "Tool Calling"],
+    specs: [
+      { parameter: "Model Identifiers", value: "wurie-llm-14b / wurie-llm-70b" },
+      { parameter: "Time to First Token", value: "240 ms (managed cluster)" },
+      { parameter: "Context Length", value: "128,000 tokens" },
+      { parameter: "Tool Calling", value: "Strict JSON function calling" },
+      { parameter: "Core Strengths", value: "Planning, Code, Writing, Multilingual" },
+      { parameter: "Data Retention", value: "Zero-Retention & On-Prem eligible" },
+    ],
+    playgroundTab: "chat",
+    useCases: [
+      "Multi-step coding, bug triage, and pull request reviews",
+      "Research briefs, proposals, and client email drafting",
+      "Structured summaries across long documents and tables",
+    ],
+  },
+  {
     id: "wuriespeech",
     name: "WurieSpeech v1",
     subtitle: "Multilingual Speech Recognition & Natural Voice",
     modelId: "wurie-speech-v1",
     summary:
-      "Built for everyday accents, mid-sentence language switching, and noisy environments where speech can be hard to understand.",
+      "Built for natural accents, mid-sentence language switching, and noisy rooms where standard voice tools drop words.",
     latencyLabel: "210 ms TTFA",
     footprintLabel: "Streaming & Batch",
     languages: ["Auto-Detect", "Global Languages", "Code-Switching"],
@@ -207,24 +232,24 @@ export const WURIE_MODELS: WurieModelFamily[] = [
       { parameter: "Model Identifier", value: "wurie-speech-v1" },
       { parameter: "First-Token Latency", value: "210 ms (streaming WebSocket)" },
       { parameter: "Code-Switching", value: "Seamless mid-sentence auto-detection" },
-      { parameter: "Noise Floor Tolerance", value: "Up to 88 dB industrial SNR" },
+      { parameter: "Noise Floor Tolerance", value: "Up to 88 dB background SNR" },
       { parameter: "TTS Sample Rate", value: "24 kHz neural vocoder" },
       { parameter: "Deployment Footprint", value: "Cloud API · On-Prem GPU" },
     ],
     playgroundTab: "chat",
     useCases: [
-      "Hands-free heavy-haul fleet safety reporting",
-      "Voice-first clinic intake and triage",
-      "Multilingual phone hotlines",
+      "Voice notes turned directly into clean action lists",
+      "Hands-free safety and inspection reporting",
+      "Multilingual voice dubbing and support lines",
     ],
   },
   {
     id: "wuriedoc",
     name: "WurieDoc v1",
-    subtitle: "Multilingual Layout & Document Vision",
+    subtitle: "Document, Invoice & Receipt Vision",
     modelId: "wurie-doc-v1",
     summary:
-      "Reads folded customs manifests, bilingual tenders, receipts, and handwritten clinic registers directly into structured JSON.",
+      "Reads skewed PDFs, expense receipts, supplier invoices, and handwritten forms directly into clean, typed JSON.",
     latencyLabel: "640 ms / page",
     footprintLabel: "Vision-Language 7B",
     languages: ["Auto-Detect", "Latin, CJK & Arabic Scripts", "Handwriting"],
@@ -232,15 +257,15 @@ export const WURIE_MODELS: WurieModelFamily[] = [
       { parameter: "Model Identifier", value: "wurie-doc-v1" },
       { parameter: "Throughput", value: "640 ms per A4 page (300 DPI)" },
       { parameter: "Schema Enforcement", value: "Strict JSON Schema + bounding boxes" },
-      { parameter: "Trilingual Tables", value: "French / English / Mandarin manifests" },
-      { parameter: "Handwriting Support", value: "French & medical Latin shorthand" },
-      { parameter: "Max Resolution", value: "4096 × 4096 tiled patches" },
+      { parameter: "Multilingual Tables", value: "English / French / Mandarin invoices" },
+      { parameter: "Handwriting Support", value: "Cursive notes & receipt totals" },
+      { parameter: "Max Resolution", value: "4096 x 4096 tiled patches" },
     ],
     playgroundTab: "doc",
     useCases: [
-      "Deepwater port customs manifest parsing",
-      "Heavy equipment inspection log digitization",
-      "Handwritten prescription & lab-slip structuring",
+      "Invoice, purchase order, and expense receipt extraction",
+      "Equipment inspection log digitization",
+      "Contract clause and deadline extraction",
     ],
   },
   {
@@ -249,9 +274,9 @@ export const WURIE_MODELS: WurieModelFamily[] = [
     subtitle: "Compact Offline Field Weights",
     modelId: "wurie-edge-3b-q4",
     summary:
-      "Compact 2B to 4B quantized models so field inspectors, midwives, and agronomists run voice transcription and checklists without internet.",
+      "Compact 2B to 4B quantized weights so laptops and Android phones can run dictation, checklists, and writing help with zero internet.",
     latencyLabel: "38 tok/s on Android",
-    footprintLabel: "1.9 GB – 2.4 GB RAM",
+    footprintLabel: "1.9 GB to 2.4 GB RAM",
     languages: ["Auto-Detect", "On-Device Multilingual", "Offline Voice"],
     specs: [
       { parameter: "Model Identifiers", value: "wurie-edge-2b-q4 / 4b-q4" },
@@ -263,34 +288,9 @@ export const WURIE_MODELS: WurieModelFamily[] = [
     ],
     playgroundTab: "chat",
     useCases: [
-      "Offline clinical triage in low-connectivity clinics",
-      "Rail corridor inspection tablets without cellular coverage",
-      "On-device agricultural advisory in spoken languages",
-    ],
-  },
-  {
-    id: "wuriellm",
-    name: "WurieLLM",
-    subtitle: "Domain Reasoning & Technical Writing",
-    modelId: "wurie-llm-70b",
-    summary:
-      "Instruction-tuned multilingual reasoning aligned to port customs rules, mining SOPs, clinic protocols, and Adlam/N'Ko writing.",
-    latencyLabel: "240 ms TTFT",
-    footprintLabel: "14B & 70B Dense",
-    languages: ["Auto-Detect", "Global & Regional Languages", "Tool Calling"],
-    specs: [
-      { parameter: "Model Identifiers", value: "wurie-llm-14b / wurie-llm-70b" },
-      { parameter: "Time to First Token", value: "240 ms (dedicated cluster)" },
-      { parameter: "Context Length", value: "128,000 tokens" },
-      { parameter: "Tool Calling", value: "Strict JSON function calling" },
-      { parameter: "Domain Grounding", value: "Mining, Maritime, Clinical, Forestry" },
-      { parameter: "Data Retention", value: "Zero-Retention & On-Prem eligible" },
-    ],
-    playgroundTab: "chat",
-    useCases: [
-      "Trilingual tender compliance & clause verification",
-      "Equipment fault root-cause synthesis",
-      "Bilingual STEM curriculum tutoring",
+      "Offline clinical triage when Wi-Fi or cell service drops",
+      "Local inspection checklists on tablets",
+      "Private writing and translation directly on your device",
     ],
   },
 ];
@@ -301,21 +301,21 @@ export const WURIE_APPS: WurieAppItem[] = [
     name: "Wuuri",
     category: "Assistant",
     status: "Live Beta",
-    tagline: "Talk or write in Pular, Susu, Maninka, Krio, French, and English, including Adlam and N'Ko.",
+    tagline: "Free multi-step AI agent for everyday writing, coding, files, and voice notes.",
     summary:
-      "Speak or type the way you normally talk, switching between languages mid-sentence, and get clear answers, code, or Adlam and N'Ko text.",
+      "Open Wuuri in your browser with no credit card or API key. Plan tasks step by step, debug code, parse receipts, or speak across English, French, Pular, Susu, Maninka, Krio, Adlam, and N'Ko.",
     problemSolved:
-      "Mainstream assistants often stumble on Guinean accents and lack native Adlam and N'Ko support.",
+      "Good everyday AI agents lock useful work behind monthly paywalls, setup keys, or drop support when users mix languages or lose fast Wi-Fi.",
     capabilities: [
-      "Hands-free voice transcription and playback across regional accents",
-      "Unicode Adlam (𞤀𞤣𞤤𞤢𞤥) and N'Ko (ߒߞߏ) writing plus instant transliteration",
-      "Reads PDFs, berth manifests, field photos, and handwritten slips",
-      "Free browser access supported by clearly labeled direct sponsors",
+      "Multi-step Agent mode that gathers context, plans, checks its work, and builds reports",
+      "Reads messy PDFs, invoices, codebases, and handwritten notes into clean structure",
+      "Voice dictation plus Latin, Adlam (𞤀𞤣𞤤𞤢𞤥), and N'Ko (ߒߞߏ) writing",
+      "Free browser access funded quietly by clearly labeled text sponsors",
     ],
-    modelsUsed: ["wurie-speech-v1", "wurie-llm-70b"],
-    languages: ["Pular", "Susu", "Maninka", "Krio", "French", "English"],
+    modelsUsed: ["wurie-llm-70b", "wurie-speech-v1"],
+    languages: ["English", "French", "Pular", "Susu", "Maninka", "Krio"],
     deploymentMode: "Web & Mobile (Free, sponsor-supported)",
-    metricsLabel: "Fast voice & script reply",
+    metricsLabel: "Free multi-step agent",
     featuredOnHome: true,
   },
   {
@@ -323,21 +323,21 @@ export const WURIE_APPS: WurieAppItem[] = [
     name: "WurieOps",
     category: "Industry",
     status: "Enterprise Pilot",
-    tagline: "Spoken truck safety checks, fleet alerts, and port manifest verification.",
+    tagline: "Spoken fleet safety checks, equipment alerts, and shipment document checks.",
     summary:
-      "Made for mining rail corridors and deepwater terminals. Connects equipment telemetry, spoken shift notes, and French/English/Chinese cargo manifests.",
+      "Built for logistics hubs, rail lines, and terminals. Connects equipment telemetry, spoken shift notes, and multilingual shipping manifests.",
     problemSolved:
-      "Operations teams lose hours to unscheduled haul-truck downtime, paper safety logs stuck in binders, and slow trilingual customs checks.",
+      "Operations teams lose hours to unscheduled truck downtime, paper safety logs stuck in binders, and slow multi-language customs checks.",
     capabilities: [
-      "Hands-free voice safety capture calibrated for 88 dB pit and rail environments",
-      "Trilingual (French / English / Mandarin) technical tender and HS-code extraction",
-      "Fault alerts tying vibration spikes and oil pressure to field operator notes",
-      "Local site server containers for camps without external connectivity",
+      "Hands-free voice safety capture tuned for loud industrial floors",
+      "Multilingual technical tender and HS-code extraction",
+      "Fault alerts tying vibration spikes and pressure telemetry to operator notes",
+      "Local site server containers for facilities without external connectivity",
     ],
     modelsUsed: ["wurie-speech-v1", "wurie-doc-v1", "wurie-llm-70b"],
-    languages: ["Auto-Detect", "French / English / Mandarin", "Pular / Susu"],
+    languages: ["Auto-Detect", "English / French / Mandarin", "Pular / Susu"],
     deploymentMode: "Local Site Server or Private VPC",
-    metricsLabel: "Port & rail manifest checks",
+    metricsLabel: "Shipment & safety workflows",
     featuredOnHome: true,
   },
   {
@@ -345,19 +345,19 @@ export const WURIE_APPS: WurieAppItem[] = [
     name: "WurieMed",
     category: "Healthcare",
     status: "Pilot Ready",
-    tagline: "Spoken patient notes, offline triage guides, and handwritten clinic records.",
+    tagline: "Spoken patient notes, offline triage guides, and handwritten chart capture.",
     summary:
-      "Helps doctors, nurses, and midwives write consultation charts in local languages and review triage protocols even when the clinic has no signal.",
+      "Helps doctors, nurses, and midwives write consultation charts in everyday speech and review triage checklists even when clinic internet drops.",
     problemSolved:
       "Busy clinics lose hours copying paper registers by hand and run without reference decision support when mobile networks drop.",
     capabilities: [
-      "Consultation scribe turning spoken triage in Pular, Susu, or French into SOAP notes",
+      "Consultation scribe turning spoken triage notes into clean SOAP charts",
       "Offline symptom triage and dosage checklists on standard clinic laptops",
       "Reads handwritten prescriptions and lab slips into clinic registers",
       "Local-first patient storage with zero outside data retention",
     ],
     modelsUsed: ["wurie-speech-v1", "wurie-edge-3b-q4", "wurie-doc-v1"],
-    languages: ["Pular", "Susu", "Maninka", "French", "English"],
+    languages: ["English", "French", "Pular", "Susu", "Maninka"],
     deploymentMode: "Offline Laptop & Clinic Server",
     metricsLabel: "100% offline triage ready",
     featuredOnHome: true,
@@ -367,19 +367,19 @@ export const WURIE_APPS: WurieAppItem[] = [
     name: "WurieTerra",
     category: "Climate",
     status: "In Research",
-    tagline: "Satellite and drone checks for river buffers, mine cleanup, and farm plots.",
+    tagline: "Satellite and drone checks for river buffers, land recovery, and farm plots.",
     summary:
-      "Uses satellite imagery and drone surveys to check mine rehabilitation, river turbidity, and deforestation-free cocoa, cashew, and coffee plots.",
+      "Uses satellite imagery and drone surveys to check site rehabilitation, water runoff, and deforestation-free farm boundaries.",
     problemSolved:
-      "Manual environmental audits across wide watersheds and farm cooperatives take months and cost too much to repeat regularly.",
+      "Manual environmental audits across wide watersheds and cooperatives take months and cost too much to repeat regularly.",
     capabilities: [
-      "Tailing-pond, sediment plume, and riverbank canopy change checks",
-      "Polygon-level deforestation verification for cocoa, cashew, and coffee exports",
-      "Drone orthomosaic ingestion for progressive site reclamation scoring",
-      "Bilingual ESG audit briefs generated from satellite change vectors",
+      "Tailings, sediment plume, and riverbank canopy change checks",
+      "Polygon-level deforestation checks for commodity exports",
+      "Drone orthomosaic ingestion for progressive reclamation scoring",
+      "Clear ESG audit briefs generated from satellite change vectors",
     ],
     modelsUsed: ["wurie-doc-v1", "wurie-llm-70b"],
-    languages: ["French", "English"],
+    languages: ["English", "French"],
     deploymentMode: "Private Cloud & Geospatial API",
     metricsLabel: "10m Sentinel + drone fusion",
     featuredOnHome: true,
@@ -389,52 +389,52 @@ export const WURIE_APPS: WurieAppItem[] = [
     name: "WurieTutor",
     category: "Education & Media",
     status: "Live Beta",
-    tagline: "Bilingual STEM, coding, and safety training for students and apprentices.",
+    tagline: "Step-by-step STEM, coding, and safety coaching for students and apprentices.",
     summary:
-      "Step-by-step tutor and safety drill simulator helping university students and heavy-equipment apprentices learn technical concepts in everyday speech.",
+      "Interactive tutor and drill coach helping students and technical apprentices learn math, Python, and safety rules in the language they speak daily.",
     problemSolved:
-      "Technical textbooks rarely connect academic terminology with the everyday spoken languages trainees actually think in.",
+      "Technical textbooks rarely connect formal terms with the everyday spoken explanations learners actually think in.",
     capabilities: [
       "Step-by-step math, physics, and Python tutoring with voice explanations",
-      "Interactive industrial lockout-tagout and rail safety simulation drills",
+      "Interactive lockout-tagout and workshop safety drills",
       "Offline tablet packs for technical institutes and campus labs",
       "Instructor cohort dashboards without invasive tracking",
     ],
     modelsUsed: ["wurie-edge-3b-q4", "wurie-speech-v1", "wurie-llm-70b"],
     languages: ["Auto-Detect", "Multilingual STEM & Safety"],
     deploymentMode: "Web & Offline Campus Server",
-    metricsLabel: "Multilingual STEM & safety drills",
+    metricsLabel: "STEM & coding drills",
   },
   {
     id: "wuriestudio",
     name: "WurieStudio",
     category: "Education & Media",
     status: "Early Access",
-    tagline: "Audio and video translation and natural dubbing across regional languages.",
+    tagline: "Audio and video translation and natural dubbing across languages.",
     summary:
-      "Helps broadcasters, educators, and health teams translate and dub radio or video clips into natural spoken regional voices while keeping speaker tone.",
+      "Helps podcasters, educators, and teams translate and dub audio or video clips into natural spoken voices while keeping speaker pacing.",
     problemSolved:
-      "Practical medical, farm, and civic broadcasts often stay trapped in one language while local listeners rely on radio in their own tongue.",
+      "Useful instructional, health, and technical videos often stay locked in a single language because studio dubbing is too slow and expensive.",
     capabilities: [
-      "Multi-speaker diarization and prosody-preserving voice dubbing",
-      "Time-aligned subtitle generation across global and regional scripts",
-      "Custom glossary lock for medical, agricultural, and safety terms",
-      "Batch audio rendering for broadcast and field distribution",
+      "Multi-speaker diarization and pacing-matched voice dubbing",
+      "Time-aligned SRT and VTT subtitle generation across scripts",
+      "Custom glossary lock for medical, technical, and brand terms",
+      "Batch audio rendering for lessons and broadcasts",
     ],
     modelsUsed: ["wurie-speech-v1", "wurie-llm-70b"],
     languages: ["Auto-Detect", "Global & Regional Dubbing"],
     deploymentMode: "Managed Studio Cloud & Batch API",
-    metricsLabel: "Natural prosody dubbing",
+    metricsLabel: "Time-aligned voice dubbing",
   },
 ];
 
 export const DEPLOYMENT_MODES: DeploymentMode[] = [
   {
     id: "cloud",
-    name: "Regional Cloud API",
-    audience: "Startups, builders, & research teams",
+    name: "Managed Cloud API",
+    audience: "Builders, solo founders, & small teams",
     residency: "Managed Cloud Endpoints",
-    latencyTarget: "210–250 ms TTFT",
+    latencyTarget: "210 to 250 ms TTFT",
     hardware: "Managed H100 / L40S inference clusters",
     retentionPolicy: "30-day opt-out or instant zero-retention header",
     compliance: "TLS 1.3 · SOC2-aligned controls",
@@ -442,7 +442,7 @@ export const DEPLOYMENT_MODES: DeploymentMode[] = [
   {
     id: "zdr",
     name: "Zero-Data-Retention Private VPC",
-    audience: "Hospitals, telecoms, & port operators",
+    audience: "Clinics, logistics firms, & SaaS teams",
     residency: "Single-tenant private VPC",
     latencyTarget: "< 180 ms dedicated throughput",
     hardware: "Isolated GPU pool with customer KMS",
@@ -452,10 +452,10 @@ export const DEPLOYMENT_MODES: DeploymentMode[] = [
   {
     id: "onprem",
     name: "Offline Site Server",
-    audience: "Mining camps, rail corridors, & clinics",
-    residency: "100% customer data center / site bunker",
+    audience: "Remote sites, clinics, & air-gapped teams",
+    residency: "100% customer hardware / local bunker",
     latencyTarget: "Local LAN (< 45 ms)",
-    hardware: "Signed OCI containers (2× L40S or 4× A100)",
+    hardware: "Signed OCI containers (2x L40S or 4x A100)",
     retentionPolicy: "Zero external network calls ever",
     compliance: "Offline license & checksum verification",
   },
@@ -467,7 +467,7 @@ export const WORK_AGENTS: WorkAgentBlueprint[] = [
     name: "Voice Hotline Agents",
     channel: "SIP / GSM Telephony",
     summary:
-      "Replace rigid keypad phone trees with spoken dispatchers that understand Pular, Susu, Maninka, Krio, French, and English directly over cellular calls.",
+      "Replace rigid keypad phone trees with spoken assistants that handle natural speech, bookings, and routing over standard phone calls.",
     steps: [
       "Inbound SIP Call",
       "WurieSpeech Streaming ASR",
@@ -478,15 +478,15 @@ export const WORK_AGENTS: WorkAgentBlueprint[] = [
   },
   {
     id: "whatsapp",
-    name: "WhatsApp Field Dispatchers",
+    name: "WhatsApp Thread Agents",
     channel: "WhatsApp Business Voice + Text",
     summary:
-      "Ingest 60-second voice notes from haul drivers or community health workers, sync ERP or triage tickets, and answer back in clear voice or text.",
+      "Ingest 60-second voice notes or receipts from teammates, update tickets or spreadsheets, and reply in clear voice or text synced to web.",
     steps: [
       "Voice Note Ingest",
-      "Dialect Detection",
-      "ERP / Safety Ticket Sync",
-      "Multilingual Voice Reply",
+      "Language Detection",
+      "Ticket / Sheet Sync",
+      "Voice or Text Reply",
     ],
     avgThroughput: "1.4s end-to-end",
   },
@@ -495,7 +495,7 @@ export const WORK_AGENTS: WorkAgentBlueprint[] = [
     name: "Document Extraction Pipelines",
     channel: "S3 / Watch Folder / Email",
     summary:
-      "Parse scanned customs declarations, weighbridge tickets, and clinic registers into strict JSON validated against your schema.",
+      "Parse scanned invoices, packing lists, and intake forms into strict JSON validated against your team's schema.",
     steps: [
       "Skew & Scan Normalize",
       "WurieDoc Vision Parse",
@@ -528,8 +528,8 @@ client = OpenAI(
 response = client.chat.completions.create(
     model="wurie-llm-70b",
     messages=[
-        {"role": "system", "content": "Respond concisely with bilingual operational safety steps."},
-        {"role": "user", "content": "Summarize shift handover risks for rail corridor sector 4."}
+        {"role": "system", "content": "Be direct, concrete, and return clean markdown steps."},
+        {"role": "user", "content": "Review this Express route for race conditions and write the fix."}
     ],
     extra_headers={"X-Wurie-Retention": "zero"}
 )
@@ -546,8 +546,8 @@ const client = new OpenAI({
 const completion = await client.chat.completions.create({
   model: "wurie-llm-70b",
   messages: [
-    { role: "system", content: "Respond concisely for maritime terminal dispatch." },
-    { role: "user", content: "Verify customs manifest codes for berth 3 bulk vessel." },
+    { role: "system", content: "Summarize project risks concisely with owners and dates." },
+    { role: "user", content: "Turn these meeting notes into an action checklist." },
   ],
 });
 
@@ -559,7 +559,7 @@ console.log(completion.choices[0].message.content);`,
   -d '{
     "model": "wurie-llm-70b",
     "messages": [
-      {"role": "user", "content": "Translate safety alert into Pular and Susu."}
+      {"role": "user", "content": "Draft a concise weekly status update for engineering and ops."}
     ]
   }'`,
     },
@@ -571,11 +571,11 @@ client = OpenAI(
     api_key="${safeKey}"
 )
 
-with open("field_voice_note.ogg", "rb") as audio_file:
+with open("voice_note.ogg", "rb") as audio_file:
     transcript = client.audio.transcriptions.create(
         model="wurie-speech-v1",
         file=audio_file,
-        language="auto",  # Auto-detects spoken language and code-switching
+        language="auto",  # Auto-detects language and code-switching
         response_format="verbose_json"
     )
 
@@ -590,14 +590,14 @@ const client = new OpenAI({
 
 const transcript = await client.audio.transcriptions.create({
   model: "wurie-speech-v1",
-  file: fs.createReadStream("./clinic_intake.wav"),
+  file: fs.createReadStream("./meeting_clip.wav"),
   response_format: "verbose_json",
 });
 
 console.log(transcript.text);`,
       curl: `curl https://api.wurieai.com/v1/audio/transcriptions \\
   -H "Authorization: Bearer ${safeKey}" \\
-  -F file="@field_voice_note.ogg" \\
+  -F file="@voice_note.ogg" \\
   -F model="wurie-speech-v1" \\
   -F response_format="verbose_json"`,
     },
@@ -607,7 +607,7 @@ console.log(transcript.text);`,
 export interface PlaygroundChatSample {
   id: string;
   label: string;
-  language: "French" | "Pular" | "Susu" | "Maninka" | "English";
+  language: "English" | "French" | "Pular" | "Susu" | "Maninka";
   prompt: string;
   voiceTranscript: string;
   response: string;
@@ -617,69 +617,69 @@ export interface PlaygroundChatSample {
 
 export const PLAYGROUND_CHAT_SAMPLES: PlaygroundChatSample[] = [
   {
-    id: "mining-safety",
-    label: "Mining Safety Report",
+    id: "code-bug-triage",
+    label: "Code Review & Bug Fix",
+    language: "English",
+    prompt:
+      "My webhook handler processes duplicate Stripe/payment callbacks under concurrent retries. Give me a safe Postgres idempotency pattern with Drizzle.",
+    voiceTranscript:
+      "We are seeing duplicate webhook settlements when two retries hit at the same millisecond. How do we make it idempotent in Postgres?",
+    response:
+      "Use a conditional `UPDATE ... WHERE status != 'paid'` inside a database transaction:\n\n1. Wrap the settlement lookup and balance credit inside `db.transaction(async (tx) => ...)`.\n2. Gate the state flip with `and(eq(orders.id, id), ne(orders.status, 'paid'))` and `.returning()`.\n3. Only increment user credits if `updatedOrderRows.length === 1`; otherwise return `alreadyPaid: true` immediately.\n4. Enforce a unique constraint on `provider_event_id` so out-of-order replays fail fast at the row lock.",
+    models: "wurie-llm-70b",
+    latencyMs: 218,
+  },
+  {
+    id: "research-brief",
+    label: "Project Plan & Follow-Up",
+    language: "English",
+    prompt:
+      "Turn these messy launch notes into a crisp 5-day release checklist: database migration tested on staging, landing copy rewrite pending review, mobile drawer overflow on 375px screens, and customer email draft.",
+    voiceTranscript:
+      "We need a realistic five day launch plan covering staging migration, UI cleanup on mobile, copy review, and customer announcement.",
+    response:
+      "5-Day Release Checklist:\n\n- Day 1 (Database & API): Verify `drizzle` schema push on staging and run integration tests against live pool.\n- Day 2 (Mobile UI): Fix 375px drawer overflow and verify tap targets across home, workspace, and docs tabs.\n- Day 3 (Copy & SEO): Finalize plain-language headline, FAQ JSON-LD sync, and OpenGraph tags.\n- Day 4 (Dry Run): Smoke test auth, voice capture, document JSON export, and sponsor matching.\n- Day 5 (Ship & Notify): Deploy build, confirm `/api/health`, and send concise release note to active users.",
+    models: "wurie-llm-70b",
+    latencyMs: 196,
+  },
+  {
+    id: "client-french",
+    label: "Client Proposal (French)",
     language: "French",
     prompt:
-      "Rapport vocal secteur Nord-4 : fuite hydraulique détectée sur le tombereau HT-408 près de la rampe 3. Action immédiate ?",
+      "Rédige un court message clair pour un client qui demande pourquoi son extraction PDF a pris 3 minutes sur un lot de 40 factures, avec un plan simple pour accélérer.",
     voiceTranscript:
-      "Ici chef d'équipe secteur Nord-4, le camion HT-408 perd de l'huile hydraulique à la rampe 3, zone glissante.",
+      "Un client demande pourquoi ses quarante factures scannées ont mis trois minutes. Explique simplement comment on passe en traitement parallèle.",
     response:
-      "Alerte critique enregistrée (Secteur Nord-4 · HT-408).\n\n1. Immobilisation immédiate : Coupez le moteur du tombereau HT-408 et activez les freins de stationnement + cales de roue.\n2. Périmètre Rampe 3 : Posez les cônes à 25m en amont et déviez les convois vers la voie B.\n3. Dispatch maintenance : Bon d'intervention #MNT-408 généré pour l'équipe hydraulique avec kit absorbant hydrocarbures.\n4. Journal HSE : Incident horodaté en mode hors-ligne et prêt pour synchronisation superviseur.",
-    models: "wurie-speech-v1 + wurie-llm-70b",
-    latencyMs: 228,
+      "Objet : Accélération du traitement de vos lots PDF\n\nBonjour,\n\nVos 40 factures ont été analysées page par page en série pour préserver la validation stricte du schéma JSON. Nous pouvons diviser ce temps par quatre sans changer votre format de sortie :\n\n1. Envoi par lots parallèles de 8 fichiers sur `/v1/documents/extract`.\n2. Résolution recommandée à 200 DPI (suffisante pour les tampons et tableaux).\n3. Réception directe par webhook dès qu'une facture est validée.\n\nJe peux activer le mode parallèle sur votre clé dès aujourd'hui.",
+    models: "wurie-llm-70b",
+    latencyMs: 212,
   },
   {
     id: "rural-triage",
-    label: "Clinical Triage (Pular)",
+    label: "Multilingual Note (Pular)",
     language: "Pular",
     prompt:
       "Jom suudu ina jogii nguleeki 39.2°C balɗe tati, ina ɓeydoo ɓuuɓde e nder jemma. Hol ko haani ƴeewteede ko yaawi?",
     voiceTranscript:
       "Gorko oo ina jogii nguleeki mawki gila altine, omo welaa ko ñaami, omo ɗaanoo no feewi.",
     response:
-      "Ciimtol ƴeewndo adanngo (WurieMed Triage · Offline Edge) :\n\n• Ƴeewndo jaawngo : Waɗ TDR paludisme (RDT) e ƴeewndo ƴiiƴam ko yaawi.\n• Maandeeji kulɓiniiɗi : Ƴeew so tawii ina woodi tuutde, ŋakkere ndiyam e ɓanndu, walla muusol daande.\n• Ballal adanngal : Njaram SRO (ORS) e ustaade nguleeki so tawii ko doktoor jaɓi.\n• Note clinique générée en français : Fièvre persistante 39.2°C (J3), asthénie — TDR prioritaire.",
+      "Ciimtol ƴeewndo adanngo (WurieMed Triage · Offline Edge) :\n\n• Ƴeewndo jaawngo : Waɗ ƴeewndo ko yaawi (RDT) e ƴeewndo ƴiiƴam.\n• Maandeeji kulɓiniiɗi : Ƴeew so tawii ina woodi tuutde, ŋakkere ndiyam e ɓanndu, walla muusol daande.\n• Ballal adanngal : Njaram SRO (ORS) e ustaade nguleeki so tawii ko doktoor jaɓi.\n• Note clinique en français : Fièvre persistante 39.2°C (J3), asthénie. Consultation clinique prioritaire.",
     models: "wurie-speech-v1 + wurie-edge-3b-q4",
     latencyMs: 194,
   },
   {
     id: "voice-translation",
-    label: "Port Voice Translation (Susu)",
+    label: "Voice Memo Translation (Susu / Maninka)",
     language: "Susu",
     prompt:
-      "Traduire et résumer cette note vocale du terminal portuaire (Susu → Français & Anglais) : 'Kɔntɛnɛr na bɛrɛ 4 ma, a xa tɔnɲɛ sɛbɛli mu na a ra, wo xa sɛbɛli xɛɛ.'",
+      "Translate and summarize this spoken warehouse note (Susu -> French & English): 'Kɔntɛnɛr na bɛrɛ 4 ma, a xa tɔnɲɛ sɛbɛli mu na a ra, wo xa sɛbɛli xɛɛ.'",
     voiceTranscript:
       "Kɔntɛnɛr na bɛrɛ 4 ma, a xa tɔnɲɛ sɛbɛli mu na a ra, wo xa sɛbɛli xɛɛ.",
     response:
-      "Transcription Susu détectée (Confiance 98.4%) :\n« Kɔntɛnɛr na bɛrɛ 4 ma, a xa tɔnɲɛ sɛbɛli mu na a ra, wo xa sɛbɛli xɛɛ. »\n\n• Traduction Français : « Le conteneur est au quai 4, mais son manifeste de tonnage est manquant ; veuillez envoyer le document. »\n• English Translation : \"The container is at Berth 4, its tonnage manifest is missing; please dispatch the paperwork.\"",
+      "Transcript Detected (Susu · 98.4% confidence):\n« Kɔntɛnɛr na bɛrɛ 4 ma, a xa tɔnɲɛ sɛbɛli mu na a ra, wo xa sɛbɛli xɛɛ. »\n\n• French: « Le conteneur est au quai 4, mais son bordereau de tonnage manque ; merci d'envoyer le document. »\n• English: \"The container is at Bay 4, its weight slip is missing; please send the paperwork.\"",
     models: "wurie-speech-v1 + wurie-llm-14b",
     latencyMs: 245,
-  },
-  {
-    id: "maninka-agro",
-    label: "Agronomy Advisory (Maninka)",
-    language: "Maninka",
-    prompt:
-      "Sanji bɛ na tuma min na, an ka kan ka kɛnɛya kɛ di kafe ni kaju yiriw la?",
-    voiceTranscript:
-      "Sanji bɛ taa ka bɛn, an bɛ kaju yiriw ladon cogo di?",
-    response:
-      "Laadilikan sɛnɛkɛlaw ye (WurieChat Maninka) :\n\n1. Sɛnɛ kɛnɛya (Kaju & Kafe) : A ka kan ka bin juguw bɔ yiriw kɔrɔ sani sanji bɛɛ ka ben, ka nɔgɔya la yiri kɔrɔ.\n2. Sanji sira : A bɛ sira dɔw labɛn jii ka taa, janko jii kana jɔ yiri juw la.\n3. Traçabilité WurieTerra : Enregistrez les coordonnées de la parcelle hors ligne pour la conformité export sans déforestation.",
-    models: "wurie-speech-v1 + wurie-llm-70b",
-    latencyMs: 238,
-  },
-  {
-    id: "english-port",
-    label: "Terminal Operations Notice",
-    language: "English",
-    prompt:
-      "Draft an urgent bilingual shift notice (English + French) for deepwater terminal conveyor belt preventive maintenance at 02:00 UTC.",
-    voiceTranscript:
-      "Schedule preventive belt splice inspection at maritime terminal jetty two at 02:00 UTC.",
-    response:
-      "TERMINAL OPERATIONS NOTICE — JETTY 2 CONVEYOR\n\n[EN] Preventive Maintenance Window: 02:00–04:30 UTC. Lockout-Tagout (LOTO) mandatory on Drive Station B4 prior to splice inspection. Vessel loading resumes 04:45 UTC.\n\n[FR] Fenêtre de maintenance préventive : 02h00–04h30 UTC. Consignation LOTO obligatoire sur la station d'entraînement B4 avant l'inspection de jonction. Reprise du chargement navire à 04h45 UTC.",
-    models: "wurie-llm-70b",
-    latencyMs: 215,
   },
 ];
 
@@ -696,28 +696,68 @@ export interface PlaygroundDocSample {
 
 export const PLAYGROUND_DOC_SAMPLES: PlaygroundDocSample[] = [
   {
+    id: "vendor-invoice",
+    title: "Supplier Invoice & Tax Receipt",
+    docType: "Accounting Invoice · Multi-Currency Line Items",
+    sourceMeta: "PDF Scan 240 DPI · Clean Table + Stamp Extraction",
+    rawText: `ATLAS HARDWARE & CLOUD SUPPLY | INVOICE #INV-2027-0842
+Bill To: Northstar Studio Operations | Date: 2027-02-14 | Terms: Net 15
+Line 1: 12x Rackmount UPS Battery Kits | Unit: $185.00 | Subtotal: $2,220.00
+Line 2: 4x Managed Fiber Patch Panels (24-Port) | Unit: $140.00 | Subtotal: $560.00
+Shipping & Freight: $95.00 | Tax (8.5%): $236.30
+Total Due: $3,111.30 USD | Handwritten note: "Approved by M. Camara - split cost center IT-04"`,
+    extractedJson: {
+      document_type: "vendor_invoice",
+      invoice_number: "INV-2027-0842",
+      vendor: "Atlas Hardware & Cloud Supply",
+      bill_to: "Northstar Studio Operations",
+      issue_date: "2027-02-14",
+      payment_terms: "Net 15",
+      currency: "USD",
+      line_items: [
+        {
+          description: "Rackmount UPS Battery Kits",
+          quantity: 12,
+          unit_price: 185.0,
+          subtotal: 2220.0,
+        },
+        {
+          description: "Managed Fiber Patch Panels (24-Port)",
+          quantity: 4,
+          unit_price: 140.0,
+          subtotal: 560.0,
+        },
+      ],
+      shipping: 95.0,
+      tax_amount: 236.3,
+      total_due: 3111.3,
+      handwritten_note: "Approved by M. Camara - split cost center IT-04",
+    },
+    confidence: "99.2%",
+    latencyMs: 540,
+  },
+  {
     id: "customs-manifest",
-    title: "Port Customs Manifest PDF",
-    docType: "Maritime Manifest · French / English / Chinese",
-    sourceMeta: "Scan 240 DPI · Deepwater Bulk Terminal · Stamp Detected",
-    rawText: `DEEPWATER PORT AUTHORITY — MANIFESTE CARGO / 货物舱单
-Navire / Vessel: MV NIMBA HORIZON (IMO 9842110)
+    title: "Shipping Packing List (FR / EN / ZH)",
+    docType: "International Cargo Manifest · Trilingual Table",
+    sourceMeta: "Scan 240 DPI · Maritime Terminal Berth 3 · Stamp Verified",
+    rawText: `TERMINAL LOGISTICS AUTHORITY : MANIFESTE CARGO / 货物舱单
+Navire / Vessel: MV HORIZON STAR (IMO 9842110)
 Quai / Berth: Mineral Bulk Terminal Berth 3 | Date: 2027-01-18
 Consignataire: Meridian Maritime & Logistics SA
-Lot #1: 42x Vérins Hydrauliques Komatsu HD785 | Code SH: 8412.21.00 | Poids: 18,450 kg | Valeur CIF: 214,800 USD
-Lot #2: 12x Capteurs Vibration Rail-S1 (标准件) | Code SH: 9031.80.90 | Poids: 420 kg
-Visa Douane: VERIFIE - BRIGADE PORTUAIRE #MP-TRM-09`,
+Lot #1: 42x Hydraulic Cylinders HD785 | HS Code: 8412.21.00 | Weight: 18,450 kg | CIF: 214,800 USD
+Lot #2: 12x Vibration Sensors Rail-S1 (标准件) | HS Code: 9031.80.90 | Weight: 420 kg
+Customs Stamp: VERIFIE - OFFICE #MP-TRM-09`,
     extractedJson: {
       document_type: "maritime_customs_manifest",
-      terminal: "Deepwater Bulk Terminal",
-      vessel: { name: "MV NIMBA HORIZON", imo: "9842110", berth: "Berth 3" },
+      vessel: { name: "MV HORIZON STAR", imo: "9842110", berth: "Berth 3" },
       consignee: "Meridian Maritime & Logistics SA",
       clearance_date: "2027-01-18",
       languages_detected: ["fr", "en", "zh"],
       line_items: [
         {
           lot: 1,
-          description: "Vérins Hydrauliques Komatsu HD785",
+          description: "Hydraulic Cylinders HD785",
           quantity: 42,
           hs_code: "8412.21.00",
           weight_kg: 18450,
@@ -725,7 +765,7 @@ Visa Douane: VERIFIE - BRIGADE PORTUAIRE #MP-TRM-09`,
         },
         {
           lot: 2,
-          description: "Capteurs Vibration Rail-S1",
+          description: "Vibration Sensors Rail-S1",
           quantity: 12,
           hs_code: "9031.80.90",
           weight_kg: 420,
@@ -738,21 +778,21 @@ Visa Douane: VERIFIE - BRIGADE PORTUAIRE #MP-TRM-09`,
   },
   {
     id: "mine-inspection",
-    title: "Mine Equipment Inspection Log",
-    docType: "Field Safety & Maintenance Form · Handwritten + Printed",
+    title: "Field Equipment Inspection Log",
+    docType: "Safety & Maintenance Form · Handwritten + Printed",
     sourceMeta: "Mobile Camera Capture · Rail Corridor Sector 4",
-    rawText: `FICHE D'INSPECTION JOURNALIÈRE — ENGINS LOURDS
-Site: Corridor Ferroviaire Km 142 | Équipe: B-Matin
-Engin: Pelleteuse CAT 395 (#EXC-19) | Compteur Horaire: 14,822 h
-[✓] Niveau huile moteur: Nominal
-[!] Pression circuit auxiliaire: 192 bar (seuil min 210 bar) - Suintement raccord B
-[✓] Extincteur cabine: Scellé valide 08/2027
-Note manuscrite chef poste: "Remplacer flexible haute pression avant poste de nuit. Pular alert: ɗaɗol nebam ina siimta."
-Statut recommandé: MAINTENANCE REQUISE`,
+    rawText: `DAILY HEAVY EQUIPMENT INSPECTION LOG
+Site: Rail Corridor Km 142 | Shift: B-Morning
+Unit: CAT 395 Excavator (#EXC-19) | Engine Hours: 14,822 h
+[OK] Engine oil level: Nominal
+[WARN] Auxiliary hydraulic pressure: 192 bar (min 210 bar) - weeping fitting B
+[OK] Cab fire extinguisher: Seal valid 08/2027
+Handwritten shift note: "Replace high-pressure hose before night shift (ɗaɗol nebam ina siimta)."
+Status: MAINTENANCE_REQUIRED`,
     extractedJson: {
       document_type: "heavy_equipment_inspection",
-      site: "Corridor Ferroviaire Km 142",
-      shift: "B-Matin",
+      site: "Rail Corridor Km 142",
+      shift: "B-Morning",
       asset: { type: "CAT 395 Excavator", id: "EXC-19", engine_hours: 14822 },
       checks: [
         { system: "engine_oil_level", status: "nominal" },
@@ -761,7 +801,7 @@ Statut recommandé: MAINTENANCE REQUISE`,
           status: "warning",
           measured_bar: 192,
           threshold_min_bar: 210,
-          note: "Suintement raccord B",
+          note: "weeping fitting B",
         },
         { system: "cab_extinguisher", status: "nominal", valid_until: "2027-08" },
       ],
@@ -771,42 +811,5 @@ Statut recommandé: MAINTENANCE REQUISE`,
     },
     confidence: "97.8%",
     latencyMs: 675,
-  },
-  {
-    id: "clinic-prescription",
-    title: "Clinic Prescription Scan",
-    docType: "Handwritten Primary Care Intake · French + Medical Shorthand",
-    sourceMeta: "Flatbed Scan 200 DPI · Regional Health Center",
-    rawText: `CENTRE DE SANTÉ COMMUNAUTAIRE — UNITÉ TRIAGE
-Patient ID: RT-2027-4418 | Âge: 34 ans | Poids: 68 kg | T°: 38.9°C
-Motif: Fièvre intermittente 48h, céphalées. TDR Paludisme: POSITIF (+)
-Ordonnance:
-1. Artéméther / Luméfantrine 20/120 mg — 4 comp. x 2/j pendant 3 jours (avec repas)
-2. Paracétamol 1000 mg — 1 comp. si T° > 38.5°C (max 3/j)
-Contrôle clinique J+3 si persistance fièvre.`,
-    extractedJson: {
-      document_type: "clinical_prescription",
-      facility: "Centre de Santé Communautaire — Unité Triage",
-      patient: { id: "RT-2027-4418", age_years: 34, weight_kg: 68 },
-      vitals: { temperature_c: 38.9 },
-      diagnostics: [{ test: "TDR Paludisme (RDT)", result: "POSITIVE" }],
-      medications: [
-        {
-          name: "Artemether / Lumefantrine",
-          strength: "20/120 mg",
-          dosage: "4 tablets twice daily",
-          duration_days: 3,
-          instruction: "Take with meal",
-        },
-        {
-          name: "Paracetamol",
-          strength: "1000 mg",
-          dosage: "1 tablet PRN if temp > 38.5°C (max 3/day)",
-        },
-      ],
-      follow_up: "Day +3 clinical review if fever persists",
-    },
-    confidence: "98.6%",
-    latencyMs: 590,
   },
 ];

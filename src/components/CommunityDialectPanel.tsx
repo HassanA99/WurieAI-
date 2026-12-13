@@ -1,8 +1,9 @@
 import * as React from "react";
-import { Check, Flag, LogIn, Pause, Play, RefreshCw } from "lucide-react";
+import { Award, Check, Flag, LogIn, Pause, Play, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/src/components/ui/button";
 import { useAuth } from "@/src/contexts/AuthContext";
+import { useLanguage } from "@/src/contexts/LanguageContext";
 import { cn } from "@/src/lib/utils";
 
 export interface ReviewQueueItem {
@@ -15,6 +16,7 @@ export interface ReviewQueueItem {
   status: string;
   upvotesCount: number;
   flagsCount: number;
+  expertSignedBy?: string | null;
   createdAt: string;
 }
 
@@ -33,7 +35,14 @@ export interface CoverageSummaryData {
   bonusQuotaTokens: number;
 }
 
-const TARGET_LANGUAGES = ["Pular", "Susu", "Maninka", "Krio", "French", "English"];
+const TARGET_LANGUAGES = [
+  "Standard Fula",
+  "Susu",
+  "Maninka",
+  "Krio",
+  "French",
+  "English",
+];
 
 export function CommunityPeerReviewPane({
   onReviewed,
@@ -41,6 +50,7 @@ export function CommunityPeerReviewPane({
   onReviewed?: () => void;
 }) {
   const { user, signingIn, signInWithGoogle, getFreshToken } = useAuth();
+  const { t } = useLanguage();
   const [languageFilter, setLanguageFilter] = React.useState("All");
   const [queue, setQueue] = React.useState<ReviewQueueItem[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -185,21 +195,23 @@ export function CommunityPeerReviewPane({
     <div className="mt-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1">
-          {["All", "Pular", "Susu", "Maninka", "Krio", "French"].map((lang) => (
-            <button
-              key={lang}
-              type="button"
-              onClick={() => setLanguageFilter(lang)}
-              className={cn(
-                "rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors",
-                languageFilter === lang
-                  ? "bg-[#2836D8] text-white"
-                  : "border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] text-[#4E5668] dark:text-[#9CA5B8]"
-              )}
-            >
-              {lang}
-            </button>
-          ))}
+          {["All", "Standard Fula", "Susu", "Maninka", "Krio", "French"].map(
+            (lang) => (
+              <button
+                key={lang}
+                type="button"
+                onClick={() => setLanguageFilter(lang)}
+                className={cn(
+                  "rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors",
+                  languageFilter === lang
+                    ? "bg-[#2836D8] text-white"
+                    : "border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] text-[#4E5668] dark:text-[#9CA5B8]"
+                )}
+              >
+                {lang === "All" ? t("All", "Tous") : lang}
+              </button>
+            )
+          )}
         </div>
 
         <button
@@ -209,18 +221,20 @@ export function CommunityPeerReviewPane({
           className="inline-flex items-center gap-1 rounded-lg border border-[#CDD3E0] dark:border-white/10 px-2.5 py-1 text-xs text-[#4E5668] dark:text-[#9CA5B8] hover:text-[#0F1420] cursor-pointer"
         >
           <RefreshCw className={cn("h-3 w-3", loading && "animate-spin")} />
-          <span>Refresh</span>
+          <span>{t("Refresh", "Actualiser")}</span>
         </button>
       </div>
 
       {loading ? (
         <div className="py-10 text-center text-xs text-[#6B7280]">
-          Loading anonymized peer review queue...
+          {t("Loading anonymized peer review queue...", "Chargement de la file de relecture...")}
         </div>
       ) : queue.length === 0 ? (
         <div className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] p-6 text-center text-xs text-[#4E5668] dark:text-[#9CA5B8]">
-          All available dialect entries in this filter have already been
-          reviewed by you. Check back soon or submit a new phrase.
+          {t(
+            "All available entries in this filter have already been reviewed by you. Check back soon or submit a new phrase.",
+            "Toutes les entrées de ce filtre ont déjà été relues par vous."
+          )}
         </div>
       ) : (
         <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
@@ -229,12 +243,20 @@ export function CommunityPeerReviewPane({
               key={item.id}
               className="rounded-2xl border border-[#CDD3E0] dark:border-white/10 bg-white dark:bg-[#090A0E] p-4 space-y-2.5"
             >
-              <div className="flex items-center justify-between gap-2 text-[11px] text-[#6B7280] dark:text-[#7B8498]">
-                <span className="font-mono font-semibold text-[#2836D8] dark:text-[#5B76FF]">
-                  {item.language} · {item.status}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B7280] dark:text-[#7B8498]">
+                <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-[#2836D8] dark:text-[#5B76FF]">
+                  <span>
+                    {item.language} · {item.status}
+                  </span>
+                  {item.expertSignedBy && (
+                    <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                      · <Award className="h-3 w-3" /> {t("Expert signed", "Validé expert")}
+                    </span>
+                  )}
                 </span>
                 <span className="font-mono tabular-nums">
-                  {item.upvotesCount} accurate · {item.flagsCount} flagged
+                  {item.upvotesCount} {t("accurate", "exact")} · {item.flagsCount}{" "}
+                  {t("flagged", "signalé")}
                 </span>
               </div>
 

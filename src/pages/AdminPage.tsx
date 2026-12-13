@@ -1,6 +1,7 @@
 import * as React from "react";
 import {
   ArrowRight,
+  Award,
   CheckCircle2,
   Download,
   Flag,
@@ -14,6 +15,7 @@ import { Button } from "@/src/components/ui/button";
 import { WurieLogo } from "@/src/components/WurieLogo";
 import { AdminSponsorsPanel } from "@/src/components/AdminSponsorsPanel";
 import { AdminPaymentsPanel } from "@/src/components/AdminPaymentsPanel";
+import { AdminTruthProsPanel } from "@/src/components/AdminTruthProsPanel";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { cn } from "@/src/lib/utils";
 
@@ -51,6 +53,7 @@ interface AdminContribution {
   status: string;
   reviewedBy: string | null;
   reviewedAt: string | null;
+  expertSignedBy?: string | null;
   createdAt: string;
   contributorEmail: string | null;
   contributorName: string | null;
@@ -59,9 +62,14 @@ interface AdminContribution {
 const STATUS_TABS = ["all", "verified", "approved", "flagged"] as const;
 const EXPORT_LANGUAGES = [
   "all",
+  "Standard Fula",
+  "Pular (Guinea)",
+  "Pulaar (Senegal)",
+  "Fulfulde (Mali / Burkina)",
+  "Fulfulde (Nigeria / Cameroon)",
   "Pular",
   "Susu",
-  "Malinke",
+  "Maninka",
   "Kissi",
   "Krio",
   "Wolof",
@@ -218,6 +226,41 @@ export function AdminPage() {
       toast.error(
         err instanceof Error ? err.message : "Moderation update failed."
       );
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleExpertSignOff = async (id: string) => {
+    setUpdatingId(id);
+    try {
+      const token = await getFreshToken();
+      if (!token) throw new Error("Please sign in again.");
+      const res = await fetch(
+        `/api/admin/contributions/${id}/expert-signoff`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Expert sign-off failed.");
+      setContributions((prev) =>
+        prev.map((c) =>
+          c.id === id
+            ? {
+                ...c,
+                status: data.contribution.status,
+                expertSignedBy: data.contribution.expertSignedBy,
+                reviewedBy: data.contribution.reviewedBy,
+                reviewedAt: data.contribution.reviewedAt,
+              }
+            : c
+        )
+      );
+      toast.success("Contribution stamped with Dialect Expert sign-off");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Sign-off failed.");
     } finally {
       setUpdatingId(null);
     }
@@ -446,8 +489,8 @@ export function AdminPage() {
                     Dialect Review &amp; Audio Queue
                   </h2>
                   <p className="mt-1 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
-                    Audit native phrase corrections, listen to field voice
-                    recordings, and export training-ready JSONL corpora.
+                    Audit native phrase corrections, listen to voice
+                    recordings, and export training-ready JSONL datasets.
                   </p>
                 </div>
 
@@ -544,6 +587,15 @@ export function AdminPage() {
                               </span>
                             </>
                           )}
+                          {item.expertSignedBy && (
+                            <>
+                              <span className="text-[#7B8498]">·</span>
+                              <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
+                                <Award className="h-3 w-3" />
+                                <span>Expert signed ({item.expertSignedBy})</span>
+                              </span>
+                            </>
+                          )}
                         </div>
 
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -599,7 +651,7 @@ export function AdminPage() {
                         )}
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
                         <Button
                           type="button"
                           size="sm"
@@ -613,6 +665,16 @@ export function AdminPage() {
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>Approve</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={item.expertSignedBy ? "accent" : "outline"}
+                          disabled={updatingId === item.id}
+                          onClick={() => void handleExpertSignOff(item.id)}
+                        >
+                          <Award className="h-3.5 w-3.5" />
+                          <span>Expert Sign-Off</span>
                         </Button>
                         <Button
                           type="button"
@@ -663,6 +725,8 @@ export function AdminPage() {
                 </div>
               </div>
             )}
+
+            <AdminTruthProsPanel />
 
             <AdminPaymentsPanel />
 

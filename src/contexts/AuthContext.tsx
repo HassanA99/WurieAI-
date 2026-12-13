@@ -2,6 +2,7 @@ import * as React from "react";
 import {
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from "firebase/auth";
@@ -64,8 +65,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return credential.user;
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : "Google sign-in was cancelled.";
-      if (!message.includes("popup-closed-by-user")) {
+        err instanceof Error ? err.message : "Google sign-in failed.";
+      if (
+        message.includes("popup-closed-by-user") ||
+        message.includes("popup-blocked") ||
+        message.includes("INTERNAL ASSERTION FAILED")
+      ) {
+        try {
+          await signInWithRedirect(auth, googleAuthProvider);
+          return null;
+        } catch (redirectErr) {
+          const rMsg =
+            redirectErr instanceof Error
+              ? redirectErr.message
+              : "Redirect sign-in failed.";
+          toast.error(rMsg);
+        }
+      } else {
         toast.error(message);
       }
       return null;

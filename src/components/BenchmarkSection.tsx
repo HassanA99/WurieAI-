@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/src/components/ui/button";
 import { cn } from "@/src/lib/utils";
 import { useAuth } from "@/src/contexts/AuthContext";
+import { useLanguage } from "@/src/contexts/LanguageContext";
 
 interface BenchmarkMetric {
   label: string;
@@ -72,6 +73,7 @@ interface BenchmarkResponse {
 
 export function BenchmarkSection() {
   const { getFreshToken } = useAuth();
+  const { t } = useLanguage();
   const [data, setData] = React.useState<BenchmarkResponse | null>(null);
   const [loading, setLoading] = React.useState(true);
 
@@ -198,15 +200,18 @@ export function BenchmarkSection() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
-              {data?.region || "WurieCore Evaluations"} · Measured Numbers
+              {data?.region || "WurieCore"} · {t("Measured Numbers", "Mesures réelles")}
             </p>
             <h2 className="mt-2 max-w-xl text-balance font-display text-2xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA] sm:text-3xl">
-              Tested on real speech and everyday paperwork.
+              {t(
+                "Tested on real speech, messy PDFs, and everyday work.",
+                "Testé sur la voix réelle, les PDF complexes et le travail quotidien."
+              )}
             </h2>
           </div>
           {data?.updatedAt && (
             <span className="font-mono text-xs text-[#6B7280] dark:text-[#7B8498] tabular-nums">
-              Updated · {data.updatedAt}
+              {t("Updated", "Mis à jour")} · {data.updatedAt}
             </span>
           )}
         </div>
@@ -297,10 +302,13 @@ export function BenchmarkSection() {
           <div className="flex flex-col justify-between gap-4 border-b border-[#E3E6EE] dark:border-white/10 pb-5 lg:flex-row lg:items-end">
             <div>
               <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
-                WurieBench · Side-by-Side Check
+                {t("WurieBench · Side-by-Side Check", "WurieBench · Comparaison en direct")}
               </p>
               <h3 className="mt-1 font-display text-xl font-semibold tracking-tight text-[#0F1420] dark:text-[#F4F6FA]">
-                Try a live prompt and compare Wuuri with a general model.
+                {t(
+                  "Try a live prompt and compare Wuuri with a general model.",
+                  "Testez une requête en direct et comparez Wuuri à un modèle général."
+                )}
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-4 text-xs text-[#6B7280] dark:text-[#7B8498] font-mono tabular-nums">
@@ -356,7 +364,7 @@ export function BenchmarkSection() {
                 onChange={(e) => setCustomPrompt(e.target.value)}
                 placeholder={
                   activeScenario?.prompt ||
-                  "Enter any Pular, Susu, Maninka, French, or operational scenario..."
+                  "Enter any coding, writing, operations, or multilingual test prompt..."
                 }
                 aria-label="Custom benchmark scenario"
                 className="flex-1 rounded-xl border border-[#CDD3E0] dark:border-white/15 bg-[#FAFAFB] dark:bg-[#090A0E] px-3.5 py-2.5 text-sm text-[#0F1420] dark:text-[#F4F6FA] placeholder:text-[#6B7280] focus:border-[#2836D8] dark:focus:border-[#5B76FF] focus:outline-none"
@@ -370,8 +378,8 @@ export function BenchmarkSection() {
               >
                 <Play className="h-3.5 w-3.5" />
                 {evaluating
-                  ? "Running Comparison..."
-                  : "Run Side-by-Side Test"}
+                  ? t("Running Comparison...", "Comparaison en cours...")
+                  : t("Run Side-by-Side Test", "Lancer la comparaison")}
               </Button>
             </div>
 
@@ -400,9 +408,9 @@ export function BenchmarkSection() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className="rounded-2xl border border-[#2836D8]/25 dark:border-[#5B76FF]/25 bg-[#FAFAFB] dark:bg-[#090A0E] p-5">
-                  <div className="flex items-center justify-between gap-2 border-b border-[#E3E6EE] dark:border-white/10 pb-2.5">
+              <div className="grid grid-cols-1 divide-y divide-[#E3E6EE] dark:divide-white/10 lg:grid-cols-2 lg:divide-x lg:divide-y-0 border-y border-[#E3E6EE] dark:border-white/10">
+                <div className="py-5 lg:pr-6">
+                  <div className="flex items-center justify-between gap-2 pb-2.5">
                     <p className="text-xs font-semibold text-[#2836D8] dark:text-[#5B76FF]">
                       {comparison.wurie.modelLabel}
                     </p>
@@ -412,14 +420,14 @@ export function BenchmarkSection() {
                   </div>
                   <p
                     dir="auto"
-                    className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-[#0F1420] dark:text-[#F4F6FA]"
+                    className="whitespace-pre-wrap text-sm leading-relaxed text-[#0F1420] dark:text-[#F4F6FA]"
                   >
                     {comparison.wurie.output}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#E3E6EE] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#0D0F16] p-5">
-                  <div className="flex items-center justify-between gap-2 border-b border-[#E3E6EE] dark:border-white/10 pb-2.5">
+                <div className="py-5 lg:pl-6">
+                  <div className="flex items-center justify-between gap-2 pb-2.5">
                     <p className="text-xs font-semibold text-[#4E5668] dark:text-[#9CA5B8]">
                       {comparison.baseline.modelLabel}
                     </p>
@@ -429,7 +437,7 @@ export function BenchmarkSection() {
                   </div>
                   <p
                     dir="auto"
-                    className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]"
+                    className="whitespace-pre-wrap text-sm leading-relaxed text-[#4E5668] dark:text-[#9CA5B8]"
                   >
                     {comparison.baseline.output}
                   </p>
@@ -439,7 +447,7 @@ export function BenchmarkSection() {
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <span className="inline-flex items-center gap-1.5 text-xs text-[#4E5668] dark:text-[#9CA5B8]">
                   <Scale className="h-3.5 w-3.5 text-[#2836D8] dark:text-[#5B76FF]" />
-                  Which response handled regional phrasing and technical accuracy better?
+                  Which response gave a clearer, more accurate answer?
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
                   {(
@@ -510,7 +518,7 @@ export function BenchmarkSection() {
               {routes.map((route) => (
                 <div
                   key={route.modelId}
-                  className="border-t border-[#E3E6EE] dark:border-white/10 pt-3 sm:border-t-0 sm:border-l sm:pl-4 first:border-l-0 first:pl-0"
+                  className="border-t border-[#E3E6EE] dark:border-white/10 pt-3"
                 >
                   <p className="truncate font-mono text-xs font-medium text-[#0F1420] dark:text-[#F4F6FA]">
                     {route.modelId}
